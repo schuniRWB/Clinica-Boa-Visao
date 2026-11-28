@@ -314,6 +314,7 @@ tbody tr:last-child td{border-bottom:none;}
       </div>
       <button class="sb-logout" onclick="openChangePassword()" style="margin-bottom:6px;">🔑 Alterar password</button>
       <button class="sb-logout" onclick="logout()">↩ Terminar sessão</button>
+      <div class="cell-sub" style="text-align:center;margin-top:6px;opacity:.7;font-size:10.5px;" id="app-versao"></div>
     </div>
   </aside>
   <div class="main">
@@ -2329,6 +2330,7 @@ async function espCancelar(id){
 /* ---- autorizações (Administrador → Director) ---- */
 const autPendentes = ()=> invoices.filter(i=>i.estado==='Pendente' && ((i.autEstado==='Pedida' && (ehAdminClinica()||ehDirector())) || (i.autEstado==='AutorizadaAdmin' && ehDirector())));
 function autBadge(){
+  const vv = document.getElementById('app-versao'); if(vv) vv.textContent = 'Versão '+APP_VERSAO;
   const n = (currentUser && currentUser.role==='admin') ? autPendentes().length : 0;
   document.querySelectorAll('.sb-item[data-view="autorizacoes"]').forEach(b=>{ b.querySelectorAll('.tr-badge').forEach(x=>x.remove()); if(n) b.insertAdjacentHTML('beforeend', ` <span class="tag red tr-badge" style="margin-left:6px;">${n}</span>`); });
 }
@@ -2348,6 +2350,24 @@ function viewAutorizacoes(){
   ${todos.filter(i=>!ids.has(i.id)).map(i=>linha(i,'')).join('') || `<tr><td colspan="6"><div class="empty">Sem registos.</div></td></tr>`}</tbody></table></div></div>`;
 }
 const autVedado = ()=> !!(configDoc && configDoc.autAdminVedado);
+const APP_VERSAO = '2026-11-28 · v21 · subsídio com cobertura';
+/* reconciliação: autorizações já dadas (também as de versões anteriores) libertam o atendimento que ficou preso no Caixa */
+const _recEmCurso = new Set();
+async function espReconciliar(){
+  if(!currentUser || !['admin','recepcao','financeiro'].includes(currentUser.role)) return;
+  for(const i of invoices){
+    if(i.estado!=='Pendente' || !i.aut || _recEmCurso.has(i.id)) continue;
+    const ok = i.autEstado==='Autorizada' || (i.autEstado==='AutorizadaAdmin' && (i.aut.liberado || (i.aut.cobAtiva!==false && !autVedado() && i.aut.tipo==='subsidiado')));
+    const total = i.aut.tipo!=='subsidiado' || (Number(i.aut.entrada)||0)===0;
+    if(!ok || !total) continue;
+    const ap = i.apptId ? appointments.find(x=>x.id===i.apptId) : null;
+    const o = i.ordemId ? (i.ordemTipo==='tratamento' ? tratamentosPrescritos : pedidosExame).find(x=>x.id===i.ordemId) : null;
+    if(!((ap && ap.estado==='Aguarda pagamento') || (o && o.estado==='Aguarda pagamento'))) continue;
+    _recEmCurso.add(i.id);
+    try{ await espLibertar(i); }catch(e){ /* tenta de novo na próxima actualização */ }
+    _recEmCurso.delete(i.id);
+  }
+}
 /* liberta a consulta / o exame / o tratamento (sem pagamento no Caixa) quando a isenção é total */
 async function espLibertar(inv){
   if(inv.apptId){ const ap = appointments.find(x=>x.id===inv.apptId); if(ap && ap.estado==='Aguarda pagamento') await Store.setDoc('appointments', ap.id, {estado:'Confirmada', estadoPagamento:'Subsidiado (autorizado)', liberadoSubsidio:true}); }
@@ -3071,7 +3091,7 @@ function bootApp(){
   Store.listen('patients', arr=>{ patients = arr.sort((a,b)=>(parseInt(a.nid||a.id)||0)-(parseInt(b.nid||b.id)||0)); if(currentUser) render(); });
   Store.listen('appointments', arr=>{ appointments = arr; if(currentUser) render(); });
   Store.listen('queue', arr=>{ queue = arr; if(currentUser) render(); });
-  Store.listen('invoices', arr=>{ invoices = arr; autBadge(); if(currentUser) render(); });
+  Store.listen('invoices', arr=>{ invoices = arr; autBadge(); if(currentUser) render(); setTimeout(espReconciliar, 300); });
   Store.listen('recebimentosPlano', arr=>{ recebimentosPlano = arr; if(currentUser && ['turnorec','subsidios','financeiro'].includes(currentView)) render(); });
   Store.listen('prontuarios', arr=>{ prontuarios = arr; if(currentUser) render(); });
   Store.listen('receitas', arr=>{ receitas = arr; if(currentUser){ render(); rxAvisarMedico(); } });
