@@ -356,6 +356,10 @@ tbody tr:last-child td{border-bottom:none;}
           <div class="field"><label>Idade</label><input id="nc-novo-idade" type="number" min="0"></div>
         </div>
         <div class="field-row">
+          <div class="field"><label>Documento de identificação *</label><select id="nc-novo-doctipo"><option>BI</option><option>Passaporte</option><option>DIRE</option><option>Cartão de eleitor</option><option>Cédula</option><option>Carta de condução</option><option>Outro</option></select></div>
+          <div class="field"><label>Nº do documento *</label><input id="nc-novo-docnum" type="text"></div>
+        </div>
+        <div class="field-row">
           <div class="field"><label>Sexo</label><select id="nc-novo-sexo"><option>Feminino</option><option>Masculino</option></select></div>
           <div class="field"><label>Contacto</label><input id="nc-novo-contacto" type="text"></div>
           <div class="field"><label>Morada</label><input id="nc-novo-morada" type="text"></div>
@@ -446,7 +450,7 @@ tbody tr:last-child td{border-bottom:none;}
         <div class="field"><label>Tipo sanguíneo</label><select id="pf-sangue"><option>—</option><option>O+</option><option>O-</option><option>A+</option><option>A-</option><option>B+</option><option>B-</option><option>AB+</option><option>AB-</option></select></div>
       </div>
       <div class="field-row">
-        <div class="field"><label>BI / Passaporte</label><input id="pf-bi" type="text"></div>
+        <div class="field"><label>Documento de identificação *</label><div style="display:flex;gap:4px;"><select id="pf-doctipo" style="max-width:140px;"><option>BI</option><option>Passaporte</option><option>DIRE</option><option>Cartão de eleitor</option><option>Cédula</option><option>Carta de condução</option><option>Outro</option></select><input id="pf-bi" type="text" placeholder="Nº do documento"></div></div>
         <div class="field"><label>Telefone</label><input id="pf-tel" type="text"></div>
         <div class="field"><label>NUIT</label><input id="pf-nuit" type="text"></div>
       </div>
@@ -583,6 +587,7 @@ tbody tr:last-child td{border-bottom:none;}
       <div id="dd-box-existente" class="field"><label>Escolha o paciente</label><select id="dd-paciente" data-sqforce="1" onchange="ddAuto()"></select></div>
       <div id="dd-box-novo" style="display:none;">
         <div class="field-row"><div class="field"><label>Nome completo *</label><input id="dd-novo-nome" type="text"></div><div class="field"><label>Idade</label><input id="dd-novo-idade" type="number" min="0"></div></div>
+        <div class="field-row"><div class="field"><label>Documento de identificação *</label><select id="dd-novo-doctipo"><option>BI</option><option>Passaporte</option><option>DIRE</option><option>Cartão de eleitor</option><option>Cédula</option><option>Carta de condução</option><option>Outro</option></select></div><div class="field"><label>Nº do documento *</label><input id="dd-novo-docnum" type="text"></div></div>
         <div class="field-row"><div class="field"><label>Sexo</label><select id="dd-novo-sexo"><option value="M">M</option><option value="F">F</option></select></div><div class="field"><label>Contacto</label><input id="dd-novo-contacto" type="text"></div></div>
       </div>
       <div id="dd-benef-info"></div>
@@ -2356,7 +2361,7 @@ function viewAutorizacoes(){
   ${todos.filter(i=>!ids.has(i.id)).map(i=>linha(i,'')).join('') || `<tr><td colspan="6"><div class="empty">Sem registos.</div></td></tr>`}</tbody></table></div></div>`;
 }
 const autVedado = ()=> !!(configDoc && configDoc.autAdminVedado);
-const APP_VERSAO = '2026-12-02 · v22 · pesquisa, relatórios e regras';
+const APP_VERSAO = '2026-12-02 · v23 · um NID por paciente, apagar paciente, um doente de cada vez';
 /* reconciliação: autorizações já dadas (também as de versões anteriores) libertam o atendimento que ficou preso no Caixa */
 const _recEmCurso = new Set();
 async function espReconciliar(){
@@ -3664,7 +3669,7 @@ function openNovaConsulta(pre){
   ncFillMedicos();
   el('nc-data').value = todayStr();
   el('nc-obs').value = "";
-  ['nc-novo-nome','nc-novo-idade','nc-novo-contacto','nc-novo-morada','nc-referencia','nc-cartao','nc-autorizacao'].forEach(id=>el(id).value='');
+  ['nc-novo-nome','nc-novo-idade','nc-novo-docnum','nc-novo-contacto','nc-novo-morada','nc-referencia','nc-cartao','nc-autorizacao'].forEach(id=>el(id).value='');
   ncFillEntidades();
   ncSetTipo('existente');
   if(pre){
@@ -3783,8 +3788,11 @@ async function confirmNovaConsulta(){
   { const dupC = consultaDuplicada(tipo==='novo' ? '' : pacienteNid, esp.id, data, hora, m.dataset.editApptId||'', el('nc-tipo').value); if(dupC){ toast('⚠️ '+dupC, 6000); return; } }
   if(medicoOcupado(medicoId, data, hora) && !confirm(`${medico.nome} já tem uma consulta marcada nesse dia e hora. Marcar mesmo assim?`)) return;
   if(tipo==='novo'){
-    if(!pacienteVerificar({nome:pacienteNome, idade:Number(el('nc-novo-idade').value)||null, contacto:el('nc-novo-contacto').value}, '')) return;
+    const dN = {nome:pacienteNome, idade:Number(el('nc-novo-idade').value)||null, contacto:el('nc-novo-contacto').value, docTipo:el('nc-novo-doctipo').value, docNum:el('nc-novo-docnum').value.trim()};
+    if(!docValido(dN.docNum)){ toast("⚠️ Indique o documento de identificação do paciente (BI, passaporte, DIRE ou, na falta, cartão de eleitor)."); return; }
+    if(!pacienteVerificar(dN, '')) return;
     pacienteNid = await criarPacienteNid({
+      docTipo:dN.docTipo, docNum:dN.docNum, bi:dN.docNum,
       nome: pacienteNome, idade: Number(el('nc-novo-idade').value)||null,
       sexo: el('nc-novo-sexo').value, contacto: el('nc-novo-contacto').value,
       morada: el('nc-novo-morada').value, sangue:'—', alergias:'—', obs:'',
@@ -4327,15 +4335,39 @@ function patientRows(list){
       </td>
     </tr>`).join("");
 }
+const PAC_COLS = ['appointments','queue','invoices','recebimentosPlano','prontuarios','receitas','vendas','alertas','emails','tratamentosPrescritos','pedidosExame','internamentos','cardex','administracoes','diarioEnfermagem','sinaisVitais','receitasOculos','relatoriosMedicos','consentimentos','referenciacoes','beneficiarios','recebimentos','contasInt','tratamentosInt','internadosAtivos','planos','anexos'];
+/* apaga o paciente e TUDO o que lhe pertence (financeiro, prontuário, internamento, anexos…). Só o Administrador. */
 async function deletePatient(nid){
-  const p = patientByNid(nid);
-  if(!p) return;
-  const nidS = String(nid), temHist = appointments.some(a=>String(a.pacienteNid)===nidS) || prontuarios.some(x=>String(x.pacienteNid)===nidS) || receitas.some(x=>String(x.pacienteNid)===nidS) || invoices.some(x=>String(x.pacienteNid)===nidS) ||
-    internamentos.some(x=>String(x.pacienteNid)===nidS) || beneficiarios.some(x=>String(x.pacienteNid)===nidS) || vendas.some(x=>String(x.pacienteNid)===nidS);
-  if(temHist){ toast("⚠️ Este paciente tem histórico clínico ou financeiro e não pode ser apagado (a ficha única do paciente é preservada)."); return; }
-  if(!confirm(`Apagar a ficha de ${p.nome} (NID ${nid})? Só é possível porque não tem qualquer histórico associado.`)) return;
-  await Store.deleteDoc('patients', nid);
-  toast(`✅ Paciente ${esc(p.nome)} removido.`);
+  if(currentUser.role!=='admin'){ toast('⚠️ Só o Administrador pode apagar um paciente.'); return; }
+  const p = patientByNid(nid); if(!p) return;
+  const nidS = String(nid);
+  const msg = `Vai apagar PERMANENTEMENTE o paciente ${p.nome} (NID ${nid}) e TODOS os seus registos: consultas, prontuário, receitas, exames, tratamentos, internamentos, facturas/VD, pagamentos, anexos e vendas.\n\nSerá descarregada uma cópia de segurança antes.\n\nPara confirmar, escreva o NID: ${nid}`;
+  if((prompt(msg)||'').trim()!==nidS){ toast('Cancelado — nada foi apagado.'); return; }
+  toast('A recolher os registos do paciente…', 4000);
+  const achados = {}; let total = 0;
+  try{
+    const intIds = new Set();
+    for(const col of PAC_COLS){
+      const docs = await Store.getOnce(col, true);
+      const mine = docs.filter(x=>String(x.pacienteNid)===nidS || (col==='internadosAtivos' && String(x.id)===nidS) || (x.internamentoId && intIds.has(String(x.internamentoId))));
+      if(col==='internamentos') mine.forEach(x=>intIds.add(String(x.id)));
+      if(col==='invoices') { const ids = new Set(mine.map(x=>String(x.id))); achados._invIds = ids; }
+      if(col==='recebimentosPlano'){ const ids = achados._invIds||new Set(); docs.forEach(x=>{ if(!mine.includes(x) && (ids.has(String(x.invoiceId||x.faturaId||'')))) mine.push(x); }); }
+      if(mine.length){ achados[col] = mine; total += mine.length; }
+    }
+    delete achados._invIds;
+    const camas = (await Store.getOnce('camas', true)).filter(c=>c.internamentoId && intIds.has(String(c.internamentoId)));
+    const bk = {paciente:p, removidoPor:currentUser.nome, removidoEm:new Date().toISOString(), registos:achados};
+    baixarFicheiro(`paciente-${nid}-${xlNorm(p.nome).slice(0,20)}-apagado-${todayStr()}.json`, JSON.stringify(bk));
+    auditSuspended = true;
+    try{
+      for(const col of Object.keys(achados)) await Store.bulkDelete(col, achados[col].map(x=>x.id));
+      for(const c of camas) await Store.setDoc('camas', c.id, {estado:'Livre', internamentoId:''});
+      await Store.bulkDelete('patients', [nid]);
+    } finally { auditSuspended = false; }
+    audit('paciente_apagado', 'Paciente', p.nome, `NID ${nid} · ${total} registo(s) apagados (${Object.keys(achados).map(c=>c+':'+achados[c].length).join(', ')||'nenhum'}) · cópia descarregada`);
+    toast(`✅ ${esc(p.nome)} (NID ${nid}) apagado, com ${total} registo(s) associados. A cópia de segurança foi descarregada.`, 7000);
+  }catch(e){ auditSuspended = false; toast('⚠️ Erro ao apagar: '+esc(e.message||e)+'. Repita a operação.', 8000); }
 }
 function filterPatients(q){
   q = q.toLowerCase();
@@ -4355,7 +4387,7 @@ function openPatientModal(nid){
   document.getElementById('pf-idade').value = p ? (p.idade||'') : '';
   document.getElementById('pf-sexo').value = p ? (p.sexo||'Feminino') : 'Feminino';
   document.getElementById('pf-sangue').value = p ? (p.sangue||'—') : '—';
-  document.getElementById('pf-bi').value = p ? (p.bi||'') : '';
+  document.getElementById('pf-bi').value = p ? docNumDe(p) : ''; document.getElementById('pf-doctipo').value = p ? (docTipoDe(p)||'BI') : 'BI';
   document.getElementById('pf-tel').value = p ? (p.contacto||p.tel||'') : '';
   document.getElementById('pf-nuit').value = p ? (p.nuit||'') : '';
   document.getElementById('pf-morada').value = p ? (p.morada||'') : '';
@@ -4375,18 +4407,20 @@ async function savePatient(outro){
   const nome = document.getElementById('pf-nome').value.trim();
   if(!nome || (!isNew && !nid)){ toast("⚠️ Indique o nome do paciente."); return; }
   const existing = isNew ? null : patientByNid(nid), tel = document.getElementById('pf-tel').value.trim();
+  const docTipo = document.getElementById('pf-doctipo').value, docNum = document.getElementById('pf-bi').value.trim();
+  if(!docValido(docNum)){ toast("⚠️ O documento de identificação é obrigatório (BI, passaporte, DIRE ou, na falta, cartão de eleitor, cédula…). É ele que garante um só NID por paciente.", 6500); return; }
+  const dV = {nome, idade:Number(document.getElementById('pf-idade').value)||null, contacto:tel, docTipo, docNum, nuit:document.getElementById('pf-nuit').value};
   if(isNew){
     if(nid && patientByNid(nid)){ toast(`⚠️ O NID ${esc(nid)} já existe.`); return; }
-    if(!pacienteVerificar({nome, idade:Number(document.getElementById('pf-idade').value)||null, contacto:tel, bi:document.getElementById('pf-bi').value, nuit:document.getElementById('pf-nuit').value}, '')) return;
-  } else {
-    const sx = pacienteSemelhante({nome, idade:Number(document.getElementById('pf-idade').value)||null, contacto:tel, bi:document.getElementById('pf-bi').value, nuit:document.getElementById('pf-nuit').value}, nid);
-    if(sx && sx.forte){ toast(`⚠️ Estes dados coincidem com o paciente <b>${esc(sx.p.nome)}</b> (NID ${esc(String(sx.p.id))}). Um paciente não pode ter dois NID.`, 7000); return; }
+    if(!pacienteVerificar(dV, '')) return;
+  } else if(xlNorm(nome)!==xlNorm(existing.nome) || docKey(docNum)!==docKey(docNumDe(existing)) || docKey(dV.nuit)!==docKey(existing.nuit)){
+    if(!pacienteVerificar(dV, nid)) return;
   }
   const hist = document.getElementById('pf-hist').value.trim();
   const dados = {
     nome, idade: Number(document.getElementById('pf-idade').value)||null,
     sexo: document.getElementById('pf-sexo').value, sangue: document.getElementById('pf-sangue').value,
-    bi: document.getElementById('pf-bi').value, contacto: tel,
+    docTipo, docNum, bi: docNum, contacto: tel,
     nuit: document.getElementById('pf-nuit').value, morada: document.getElementById('pf-morada').value,
     ocupacao: document.getElementById('pf-ocup').value, emergNome: document.getElementById('pf-emerg-nome').value,
     emergParent: document.getElementById('pf-emerg-parent').value, emergTel: document.getElementById('pf-emerg-tel').value,
@@ -4633,17 +4667,11 @@ function viewFila(){
     </div>
   </div>`;
 }
+function medicoOcupadoCom(medicoId, exceptApptId){ return medicoId ? appointments.find(o=>o.id!==exceptApptId && o.medicoId===medicoId && o.estado==='Em atendimento') : null; }
 async function callQueue(id){
   const q = queue.find(x=>x.id===id);
   if(!q) return;
-  // só reverte para "A aguardar" outros pacientes do MESMO médico — cada médico atende em paralelo
-  for(const other of queue){
-    if(other.id!==id && other.estado==='Em atendimento' && other.medicoId===q.medicoId){
-      await Store.setDoc('queue', other.id, {...other, estado:'A aguardar'});
-      const oa = appointments.find(x=>x.id===other.apptId);
-      if(oa && oa.estado==='Em atendimento') await Store.setDoc('appointments', oa.id, {estado:'Em espera'});
-    }
-  }
+  { const oc = medicoOcupadoCom(q.medicoId, q.apptId); if(oc){ toast(`⚠️ ${esc(oc.medicoNome||'O médico')} ainda está a atender ${esc(nomeAt(oc))}. Só pode atender outro paciente depois de finalizar essa consulta.`, 7000); return; } }
   await Store.setDoc('queue', id, {...q, estado:'Em atendimento'});
   const a = appointments.find(x=>x.id===q.apptId);
   if(a) await Store.setDoc('appointments', a.id, {...a, estado:'Em atendimento'});
@@ -4856,14 +4884,8 @@ async function iniciarAtendimento(apptId){
   if(!a || !(currentUser.role==='admin' || a.medicoId===currentUser.id)) return;
   if(!liberada(a)){ toast("⚠️ A consulta ainda não foi confirmada no Caixa."); return; }
   if(!['Confirmada','Em espera'].includes(a.estado)){ toast("⚠️ Esta consulta não está pronta para atendimento."); return; }
-  // um médico atende um paciente de cada vez: o anterior volta à espera
-  for(const o of appointments){
-    if(o.id!==a.id && o.medicoId===a.medicoId && o.estado==='Em atendimento'){
-      await Store.setDoc('appointments', o.id, {estado:'Em espera'});
-      const oq = queue.find(x=>x.apptId===o.id);
-      if(oq) await Store.setDoc('queue', oq.id, {estado:'A aguardar'});
-    }
-  }
+  // um médico atende um paciente de cada vez: só começa outro depois de finalizar a consulta em curso
+  { const oc = medicoOcupadoCom(a.medicoId, a.id); if(oc){ toast(`⚠️ Ainda está a atender ${esc(nomeAt(oc))}. Finalize essa consulta antes de iniciar outra.`, 7000); return; } }
   await Store.setDoc('appointments', a.id, {estado:'Em atendimento'});
   const q = queue.find(x=>x.apptId===a.id);
   if(q) await Store.setDoc('queue', q.id, {estado:'Em atendimento'});
@@ -7453,8 +7475,8 @@ async function confirmOrdem(){
   if(!itens.length){ toast(isT ? (isProc ? "⚠️ Adicione pelo menos um procedimento." : "⚠️ Adicione pelo menos um tratamento.") : "⚠️ Adicione pelo menos um exame."); return; }
   { const dupO = ordemDuplicada(tipo, nid, itens, m.dataset.intId); if(dupO){ toast('⚠️ '+dupO, 6000); return; } }
   if(ext && ext.novo && !nid){   // paciente novo referido: regista-o agora que o pedido está confirmado
-    if(!pacienteVerificar({nome:ext.novo.nome, idade:ext.novo.idade, contacto:ext.novo.contacto}, '')) return;
-    nid = await criarPacienteNid({nome:ext.novo.nome, idade:ext.novo.idade, sexo:ext.novo.sexo, contacto:ext.novo.contacto, morada:'', sangue:'—', alergias:'—', obs:'Paciente referido de '+ext.unidade+'.', registadoPor:currentUser.nome, registadoEm:new Date().toISOString()});
+    if(!pacienteVerificar(ext.novo, '')) return;
+    nid = await criarPacienteNid({docTipo:ext.novo.docTipo, docNum:ext.novo.docNum, bi:ext.novo.docNum, nome:ext.novo.nome, idade:ext.novo.idade, sexo:ext.novo.sexo, contacto:ext.novo.contacto, morada:'', sangue:'—', alergias:'—', obs:'Paciente referido de '+ext.unidade+'.', registadoPor:currentUser.nome, registadoEm:new Date().toISOString()});
   }
   const total = r2(itens.reduce((t,i)=>t+i.subtotal, 0)), ref = r2(itens.reduce((t,i)=>t+i.precoRef*i.quantidade, 0));
   let usado = 0;
@@ -7509,7 +7531,7 @@ function ordemPagadorModal(m){ if(m.dataset.ext){ const e = JSON.parse(m.dataset
 function openDirecto(){
   if(!ehRecepcao()) return;
   el('dd-paciente').innerHTML = patients.map(p=>`<option value="${p.id}">${esc(p.nome)} — NID ${p.id}</option>`).join('');
-  ['dd-novo-nome','dd-novo-idade','dd-novo-contacto','dd-unidade','dd-profissional','dd-guia'].forEach(id=>el(id).value='');
+  ['dd-novo-nome','dd-novo-idade','dd-novo-docnum','dd-novo-contacto','dd-unidade','dd-profissional','dd-guia'].forEach(id=>el(id).value='');
   el('dd-tipo').value = 'existente'; ddTipoMudou();
   openModal('modal-directo');
 }
@@ -7538,7 +7560,9 @@ function ddContinuar(){
   if(novo){
     const nome = el('dd-novo-nome').value.trim();
     if(!nome){ toast("⚠️ Indique o nome do paciente."); return; }
-    ext.novo = {nome, idade:Number(el('dd-novo-idade').value)||null, sexo:el('dd-novo-sexo').value, contacto:el('dd-novo-contacto').value.trim()};
+    ext.novo = {nome, idade:Number(el('dd-novo-idade').value)||null, sexo:el('dd-novo-sexo').value, contacto:el('dd-novo-contacto').value.trim(), docTipo:el('dd-novo-doctipo').value, docNum:el('dd-novo-docnum').value.trim()};
+    if(!docValido(ext.novo.docNum)){ toast("⚠️ Indique o documento de identificação do paciente."); return; }
+    if(!pacienteVerificar(ext.novo, '')) return;
   } else { nid = el('dd-paciente').value; if(!nid){ toast("⚠️ Escolha o paciente."); return; } }
   const sv = el('dd-servico').value;
   closeModal('modal-directo');
@@ -9254,21 +9278,45 @@ function ordemDuplicada(tipo, nid, itens, intId){
   }
   return '';
 }
-function pacienteSemelhante(d, ignoreNid){
-  const nome = xlNorm(d.nome), so = x=>String(x||'').replace(/\D/g,''), tel = so(d.contacto), nuit = so(d.nuit), bi = String(d.bi||'').replace(/\s/g,'').toLowerCase(), idade = Number(d.idade)||0;
-  const outros = patients.filter(p=>String(p.id)!==String(ignoreNid||''));
-  const forte = outros.find(p=>(bi && String(p.bi||'').replace(/\s/g,'').toLowerCase()===bi) || (nuit && so(p.nuit)===nuit) || (nome && xlNorm(p.nome)===nome && ((tel && so(p.contacto||p.tel)===tel) || (idade && Number(p.idade)===idade))));
-  if(forte) return {forte:true, p:forte};
-  const fraco = nome ? outros.find(p=>xlNorm(p.nome)===nome) : null;
-  return fraco ? {forte:false, p:fraco} : null;
+const DOC_TIPOS = ['BI','Passaporte','DIRE','Cartão de eleitor','Cédula','Carta de condução','Outro'];
+const docKey = n => String(n||'').replace(/[^0-9a-z]/gi,'').toLowerCase();
+const docNumDe = p => p ? (p.docNum || p.bi || '') : '';
+const docTipoDe = p => p ? (p.docTipo || (p.bi ? 'BI' : '')) : '';
+const docValido = n => docKey(n).length >= 4;
+const nomeToks = n => String(n||'').normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase().split(/[^a-z0-9]+/).filter(Boolean);
+function lev(a,b){ const m=a.length,n=b.length; if(!m) return n; if(!n) return m; let pr=Array.from({length:n+1},(_,j)=>j); for(let i=1;i<=m;i++){ const cu=[i]; for(let j=1;j<=n;j++) cu[j]=Math.min(pr[j]+1, cu[j-1]+1, pr[j-1]+(a[i-1]===b[j-1]?0:1)); pr=cu; } return pr[n]; }
+/* "qualquer semelhança no nome": igual, mesmo 1.º e último nome, nomes contidos um no outro, ou quase iguais (erros de escrita) */
+function nomeSemelhante(a, b){
+  const ta = nomeToks(a), tb = nomeToks(b); if(!ta.length || !tb.length) return false;
+  const ja = ta.join(''), jb = tb.join(''); if(ja===jb) return true;
+  if(ta.length>=2 && tb.length>=2){
+    if(ta[0]===tb[0] && ta[ta.length-1]===tb[tb.length-1]) return true;
+    const [c,l] = ta.length<=tb.length ? [ta,tb] : [tb,ta];
+    if(c.every(t=>l.includes(t))) return true;
+  }
+  return lev(ja, jb) <= (Math.min(ja.length, jb.length) >= 12 ? 3 : (Math.min(ja.length, jb.length) >= 6 ? 2 : 1)) && Math.min(ja.length, jb.length) >= 5;
 }
-/* devolve true se o registo pode avançar */
+/* devolve true se o registo pode avançar: um paciente = um NID, confrontado sempre com o documento de identificação */
 function pacienteVerificar(d, ignoreNid){
-  const s = pacienteSemelhante(d, ignoreNid);
-  if(!s) return true;
-  const x = s.p;
-  if(s.forte){ toast(`⚠️ Este paciente já está registado: <b>${esc(x.nome)}</b> — NID <b>${esc(String(x.id))}</b>. Um paciente não pode ter dois NID: use o NID existente.`, 7000); return false; }
-  if(!confirm(`Já existe um paciente com o mesmo nome (NID ${x.id}${x.contacto?', '+x.contacto:''}${x.idade?', '+x.idade+' anos':''}).\n\nSó continue se for OUTRA pessoa (homónimo). Se for o mesmo paciente, cancele e use o NID existente.\n\nÉ outra pessoa?`)) return false;
+  const so = x=>String(x||'').replace(/\D/g,'');
+  const outros = patients.filter(p=>String(p.id)!==String(ignoreNid||''));
+  const dk = docKey(d.docNum||d.bi), nuit = so(d.nuit), tel = so(d.contacto);
+  const igDoc = dk && outros.find(p=>docKey(docNumDe(p))===dk);
+  if(igDoc){ toast(`⚠️ Este documento (${esc(docTipoDe(igDoc)||'doc.')} ${esc(docNumDe(igDoc))}) já pertence a <b>${esc(igDoc.nome)}</b> — NID <b>${esc(String(igDoc.id))}</b>. Um paciente só pode ter um NID: use o NID existente.`, 8000); return false; }
+  const igNuit = nuit && outros.find(p=>so(p.nuit)===nuit);
+  if(igNuit){ toast(`⚠️ Este NUIT já pertence a <b>${esc(igNuit.nome)}</b> — NID <b>${esc(String(igNuit.id))}</b>. Um paciente só pode ter um NID.`, 8000); return false; }
+  const sem = outros.filter(p=>nomeSemelhante(p.nome, d.nome));
+  for(const x of sem){
+    const xk = docKey(docNumDe(x));
+    const mesmoNome = nomeToks(x.nome).join('')===nomeToks(d.nome).join('');
+    if(mesmoNome && ((tel && so(x.contacto||x.tel)===tel) || (d.idade && Number(x.idade)===Number(d.idade)))){
+      toast(`⚠️ Este paciente já está registado: <b>${esc(x.nome)}</b> — NID <b>${esc(String(x.id))}</b> (mesmo nome e ${tel && so(x.contacto||x.tel)===tel ? 'contacto' : 'idade'}). Um paciente só pode ter um NID.`, 8000); return false; }
+    if(!xk){
+      if(ehDirector() || ehAdminClinica()){
+        if(!confirm(`Existe um paciente com nome semelhante e SEM documento: ${x.nome} (NID ${x.id}).\n\nO normal é abrir essa ficha e completar o documento. Só continue se for OUTRA pessoa.\n\nÉ outra pessoa?`)) return false;
+      } else { toast(`⚠️ Já existe um paciente com nome semelhante e sem documento registado: <b>${esc(x.nome)}</b> — NID <b>${esc(String(x.id))}</b>. Abra essa ficha (Pacientes → Editar) e complete o documento; se for mesmo outra pessoa, peça ao Administrador.`, 9000); return false; }
+    } else if(!confirm(`Existe um paciente com nome semelhante: ${x.nome} (NID ${x.id}, ${docTipoDe(x)||'doc.'} ${docNumDe(x)}).\n\nO documento é diferente do que indicou (${d.docTipo||'doc.'} ${d.docNum||d.bi||''}).\nSe for o MESMO paciente (por ex. tem BI e passaporte), cancele e use o NID existente.\n\nÉ outra pessoa?`)) return false;
+  }
   return true;
 }
 async function criarPacienteNid(base){
