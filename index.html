@@ -91,6 +91,9 @@ a{color:inherit;}
 .ord-row{display:grid;grid-template-columns:1.7fr .5fr .8fr auto;gap:7px;align-items:center;padding:8px 0;border-bottom:1px dashed var(--border);font-size:12.5px;}
 .ord-row.sem-qtd{grid-template-columns:1.9fr .8fr auto;}
 .ord-row select,.ord-row input{padding:7px 8px;font-size:12.5px;border-radius:6px;border:1.3px solid var(--border);width:100%;background:var(--surface-2);}
+.sq-wrap{display:flex;flex-direction:column;gap:4px;min-width:0;}
+.sq-wrap>select{width:100%;}
+.sq-in{width:100%;padding:6px 10px;font-size:12px;border:1.3px dashed var(--border);border-radius:6px;background:var(--surface);color:inherit;font-family:inherit;}
 .ord-card{padding:11px 0;border-bottom:1px solid var(--border-soft);}
 .ord-card:last-child{border-bottom:none;}
 @media (max-width:880px){.ord-row,.ord-row.sem-qtd{grid-template-columns:1fr;}}
@@ -345,7 +348,7 @@ tbody tr:last-child td{border-bottom:none;}
         <button class="toggle-btn" id="nc-toggle-novo" onclick="ncSetTipo('novo')">Paciente novo</button>
       </div>
       <div id="nc-existente-box">
-        <div class="field"><label>Paciente (nome ou NID)</label><select id="nc-paciente" onchange="ncAutoPagador()"></select></div>
+        <div class="field"><label>Paciente (nome ou NID)</label><select id="nc-paciente" data-sqforce="1" onchange="ncAutoPagador()"></select></div>
       </div>
       <div id="nc-novo-box" class="mini-form" style="display:none;">
         <div class="field-row">
@@ -577,7 +580,7 @@ tbody tr:last-child td{border-bottom:none;}
     <div class="modal-body">
       <div class="muted-note" style="margin-bottom:12px;">Para pacientes que vêm de outra unidade só fazer um tratamento, procedimento ou exame. <b>Não é preciso marcar consulta</b>: depois de escolher os itens, o paciente segue para o Caixa, paga (numerário, carteira móvel e/ou POS) e só então o serviço é realizado.</div>
       <div class="field"><label>Paciente</label><select id="dd-tipo" onchange="ddTipoMudou()"><option value="existente">Paciente já registado</option><option value="novo">Paciente novo</option></select></div>
-      <div id="dd-box-existente" class="field"><label>Escolha o paciente</label><select id="dd-paciente" onchange="ddAuto()"></select></div>
+      <div id="dd-box-existente" class="field"><label>Escolha o paciente</label><select id="dd-paciente" data-sqforce="1" onchange="ddAuto()"></select></div>
       <div id="dd-box-novo" style="display:none;">
         <div class="field-row"><div class="field"><label>Nome completo *</label><input id="dd-novo-nome" type="text"></div><div class="field"><label>Idade</label><input id="dd-novo-idade" type="number" min="0"></div></div>
         <div class="field-row"><div class="field"><label>Sexo</label><select id="dd-novo-sexo"><option value="M">M</option><option value="F">F</option></select></div><div class="field"><label>Contacto</label><input id="dd-novo-contacto" type="text"></div></div>
@@ -825,7 +828,7 @@ tbody tr:last-child td{border-bottom:none;}
   <div class="modal">
     <div class="modal-head"><h3>Prescrever tratamento / procedimento</h3><button class="modal-close" onclick="closeModal('modal-trat-int')">✕</button></div>
     <div class="modal-body">
-      <div class="field"><label>Tratamento / procedimento *</label><select id="ti-cat"></select></div>
+      <div class="field"><label>Tratamento / procedimento *</label><select id="ti-cat" data-sqforce="1"></select></div>
       <div class="field"><label>Quantidade *</label><input id="ti-qtd" type="number" min="1" value="1"></div>
       <div class="field"><label>Instruções</label><textarea id="ti-notas"></textarea></div>
       <div class="pass-rules">O custo só é lançado na conta do internamento quando o tratamento for realizado.</div>
@@ -959,8 +962,7 @@ tbody tr:last-child td{border-bottom:none;}
   <div class="modal wide">
     <div class="modal-head"><h3>Diagnóstico e registo clínico</h3><button class="modal-close" onclick="closeModal('modal-consulta-nota')">✕</button></div>
     <div class="modal-body">
-      <div class="field"><label>Queixa principal</label><textarea id="cn-queixa"></textarea></div>
-      <div class="field"><label>Exame / achados clínicos</label><textarea id="cn-exame"></textarea></div>
+      <div class="field"><label>Historial clínico</label><textarea id="cn-hist" rows="6" placeholder="Queixas, evolução, antecedentes e achados relevantes desta consulta"></textarea></div>
       <div class="field"><label>Diagnóstico *</label><textarea id="cn-diag" placeholder="Diagnóstico que ficará registado no prontuário"></textarea></div>
       <div class="field"><label>Plano terapêutico / notas</label><textarea id="cn-notas"></textarea></div>
     </div>
@@ -1057,7 +1059,7 @@ tbody tr:last-child td{border-bottom:none;}
   <div class="modal wide">
     <div class="modal-head"><h3>Nova venda (balcão)</h3><button class="modal-close" onclick="closeModal('modal-venda')">✕</button></div>
     <div class="modal-body">
-      <div class="field"><label>Paciente / Cliente (opcional)</label><select id="vd-paciente" onchange="vdAutoPagador()"><option value="">— Cliente avulso —</option></select></div>
+      <div class="field"><label>Paciente / Cliente (opcional)</label><select id="vd-paciente" data-sqforce="1" onchange="vdAutoPagador()"><option value="">— Cliente avulso —</option></select></div>
       <div class="field-row">
         <div class="field"><label>Tipo de cliente</label><select id="vd-tipo" onchange="vdTipoChanged()"><option value="individual">Cliente comum (VD)</option><option value="empresa">Empresa com contrato</option><option value="seguradora">Seguro / plano de saúde</option></select></div>
         <div class="field" id="vd-ent-box" style="display:none;"><label>Entidade</label><select id="vd-entidade" onchange="vdEntChanged()"></select></div>
@@ -1972,13 +1974,16 @@ async function anexoVer(id){
   if(!id) return;
   const a = await Store.getDocById('anexos', id);
   if(!a){ toast('⚠️ Documento não encontrado.'); return; }
-  if(a.refTipo==='consentimento' ? !(currentUser && (currentUser.role==='admin' || canSeePatient(a.pacienteNid))) : a.refTipo==='subsidio' ? !ehRecepcao() : !podeReq()) return;
+  const res = a.refTipo==='resultado';
+  if(res ? !(currentUser && (['admin','laboratorio'].includes(currentUser.role) || canSeePatient(a.pacienteNid))) : a.refTipo==='consentimento' ? !(currentUser && (currentUser.role==='admin' || canSeePatient(a.pacienteNid))) : a.refTipo==='subsidio' ? !ehRecepcao() : !podeReq()) return;
   let corpo;
-  if(a.mime==='application/pdf'){
+  if(/^image\//.test(a.mime||'')) corpo = `<img src="${a.dados}" alt="${res?'resultado':'comprovativo'}" style="max-width:100%;max-height:70vh;">`;
+  else {
     let url = '#'; try{ const b = await (await fetch(a.dados)).blob(); url = URL.createObjectURL(b); }catch(e){}
-    corpo = `<div>📎 ${esc(a.nome)} · <a href="${url}" target="_blank" rel="noopener">Abrir PDF</a></div>`;
-  } else corpo = `<img src="${a.dados}" alt="comprovativo" style="max-width:100%;max-height:70vh;">`;
-  gmodal('Comprovativo', [], 'Fechar', ()=>true, `${corpo}<div class="cell-sub" style="margin-top:6px;">Anexado por ${esc(a.por||'')} em ${a.em?new Date(a.em).toLocaleString('pt-PT'):''}</div>`);
+    const pdf = a.mime==='application/pdf', nomeDl = res ? `${a.pacienteNid||''}-${String(a.pacienteNome||'').replace(/[^\w\-]+/g,'_')}-${a.nome}` : a.nome;
+    corpo = `<div>📎 ${esc(a.nome)} · <a href="${url}" ${pdf?'target="_blank" rel="noopener"':`download="${esc(nomeDl)}"`}>${pdf?'Abrir PDF':'Transferir ficheiro'}</a></div>`;
+  }
+  gmodal(res ? 'Resultado — '+(a.pacienteNome||'') : 'Comprovativo', [], 'Fechar', ()=>true, `${res?`<div style="margin-bottom:8px;"><b>Paciente examinado:</b> ${esc(a.pacienteNome||'')} (NID ${esc(String(a.pacienteNid||''))})</div>`:''}${corpo}<div class="cell-sub" style="margin-top:6px;">Anexado por ${esc(a.por||'')} em ${a.em?new Date(a.em).toLocaleString('pt-PT'):''}</div>`);
 }
 /* ---- saldo de cada Financeiro nível 2 ---- */
 const fin2Lista = ()=> users.filter(u=>u.role==='financeiro' && nivelDe(u)==='2' && u.ativo!==false);
@@ -2113,6 +2118,7 @@ function turnoResumo(){
   const saldoInicial = ult ? (Number(ult.estado==='Aceite' && ult.recebidoContado!==undefined ? ult.recebidoContado : ult.numerarioContado)||0) : 0;
   const recebido = {}; FORMAS_PAG.forEach(f=>{ recebido[f] = r2(tm[f]||0); });
   Object.keys(tm).forEach(k=>{ if(recebido[k]===undefined) recebido[k] = r2(tm[k]); });
+  invoices.forEach(i=>(i.reembolsos||[]).forEach(r=>{ if((r.em||'')>desde) recebido[r.metodo] = r2((recebido[r.metodo]||0)-(Number(r.valor)||0)); }));
   const pend = invoices.filter(i=>i.estado==='Pendente').sort((a,b)=>(a.data||'').localeCompare(b.data||'')).map(i=>({paciente:i.pacienteNome||'', nid:i.pacienteNid||'', servico:i.servico||'', valor:valorPacienteDe(i), entidade:(i.pagador&&i.pagador.entidadeNome)||''}));
   const fila = queue.map(q=>{ const p = patientByNid(q.pacienteNid); return {senha:q.senha, paciente:p?p.nome:'', esp:q.especialidadeNome||'', estado:q.estado||''}; });
   const int = internamentos.filter(i=>i.estado==='Internado').map(i=>({paciente:i.pacienteNome||'', cama:i.camaNome||''}));
@@ -2228,7 +2234,7 @@ function fichaHtml(nid, imp){
   const sv = s => [s.temp!=null&&s.temp!==''?'T '+s.temp+'°C':'', s.pas?('TA '+s.pas+'/'+(s.pad||'?')):'', s.fc?'FC '+s.fc:'', s.fr?'FR '+s.fr:'', s.spo2?'SpO₂ '+s.spo2+'%':'', s.gli?'Gli '+s.gli:''].filter(Boolean).join(' · ');
   let h = '';
   h += sec('Consultas e marcações', f.consultas.length, tb(['Data','Hora','Especialidade / médico','Estado'], f.consultas.map(a=>[dd(a.data), esc(a.hora||''), esc(a.especialidadeNome||'')+' · '+esc(a.medicoNome||''), esc(a.estado||'')])));
-  h += sec('Notas clínicas e diagnósticos', f.notas.length, tb(['Data','Médico','Queixa','Exame','Diagnóstico','Notas','Destino'], f.notas.map(x=>[dd(x.data), esc(x.medicoNome||''), esc(x.queixa||'—'), esc(x.exame||'—'), '<b>'+esc(x.diagnostico||'—')+'</b>', esc(x.notas||'—'), esc(x.destino||'')])));
+  h += sec('Notas clínicas e diagnósticos', f.notas.length, tb(['Data','Médico','Historial clínico','Diagnóstico','Notas','Destino'], f.notas.map(x=>[dd(x.data), esc(x.medicoNome||''), esc(histClin(x)||'—'), '<b>'+esc(x.diagnostico||'—')+'</b>', esc(x.notas||'—'), esc(x.destino||'')])));
   h += sec('Receitas', f.receitas.length, tb(['Data','Nº','Médico','Medicamentos','Instruções','Estado'], f.receitas.map(r=>[dd(r.data), esc(r.numero||''), esc(r.medicoNome||''), (r.itens||[]).map(i=>esc(i.medicamento)+' '+esc(i.dose||'')+' '+esc(i.freq||'')+' '+esc(i.duracao||'')).join('<br>'), esc(r.instrucoes||''), esc(r.estado||'')+(r.motivoRejeicao?'<br>'+esc(r.motivoRejeicao):'')])));
   const ordRow = o => [dd(o.data||o.criadoEm), esc(o.medicoNome||(o.origemExterna?'Directo (sem médico)':'')), (o.categoria==='Procedimento'?'<b>Procedimento:</b> ':'')+itensOrd(o), esc(o.notas||''), esc(o.estado||'')+(o.concluidoEm?'<br>concluído '+dh(o.concluidoEm):'')];
   h += sec('Tratamentos e procedimentos', f.trat.length, tb(['Data','Médico','Itens','Notas','Estado'], f.trat.map(ordRow)));
@@ -2350,7 +2356,7 @@ function viewAutorizacoes(){
   ${todos.filter(i=>!ids.has(i.id)).map(i=>linha(i,'')).join('') || `<tr><td colspan="6"><div class="empty">Sem registos.</div></td></tr>`}</tbody></table></div></div>`;
 }
 const autVedado = ()=> !!(configDoc && configDoc.autAdminVedado);
-const APP_VERSAO = '2026-11-28 · v21 · subsídio com cobertura';
+const APP_VERSAO = '2026-12-02 · v22 · pesquisa, relatórios e regras';
 /* reconciliação: autorizações já dadas (também as de versões anteriores) libertam o atendimento que ficou preso no Caixa */
 const _recEmCurso = new Set();
 async function espReconciliar(){
@@ -2506,10 +2512,11 @@ function docAnular(id){
   const i = invoices.find(x=>x.id===id); if(!i || i.estado!=='Pago' || !i.numero) return;
   if(recebimentosPlano.some(r=>r.invoiceId===id)){ toast('⚠️ Já foram recebidas parcelas deste documento. Resolva os recibos antes de anular.'); return; }
   if(Number(i.valorEntidade)>0 && entPago(i)>0){ toast('⚠️ A entidade já pagou parte desta factura. Anule primeiro o recebimento.'); return; }
+  if(valorReembolsado(i)>0){ toast('⚠️ Este documento já tem reembolsos registados: não pode ser anulado.'); return; }
   gmodal(`Anular ${i.tipoDoc||'documento'} ${i.numero} — ${i.pacienteNome||''}`, [{id:'m', label:'Razão do cancelamento *', type:'textarea'}], 'Anular documento', async v=>{
     const motivo = v.m.trim(); if(motivo.length<5){ toast('⚠️ Explique a razão do cancelamento.'); return false; }
     try{ await Store.claim('invoices', id, 'estado', 'Pago', 'Anulada'); }catch(e){ toast('⚠️ Este documento já foi anulado.'); return; }
-    await Store.setDoc('invoices', id, {anulacaoMotivo:motivo, anuladaPor:currentUser.nome, anuladaEm:new Date().toISOString(), valorAnulado:valorPacienteDe(i)});
+    await Store.setDoc('invoices', id, {anulacaoMotivo:motivo, anuladaPor:currentUser.nome, anuladaEm:new Date().toISOString(), valorAnulado:valorPacienteDe(i), ...pedResolvido(i)});
     audit('documento_anulado', i.tipoDoc||'Documento', i.numero, `${fmtMZN(i.valor)} · motivo: ${motivo}`);
     toast('✅ Documento anulado. O número e o histórico ficam preservados.');
   }, 'O documento fica no arquivo como ANULADO, com a razão, quem anulou e quando, e consta do relatório. Os valores deixam de contar nas receitas.');
@@ -2525,7 +2532,7 @@ function docEditar(id){
     const antes = {pacienteNome:i.pacienteNome||'', pacienteNid:i.pacienteNid||'', servico:i.servico||''};
     if(Object.keys(novo).every(k=>novo[k]===antes[k])){ toast('Nada foi alterado.'); return false; }
     const edicoes = [...(i.edicoes||[]), {em:new Date().toISOString(), por:currentUser.nome, motivo, antes, depois:novo}];
-    await Store.setDoc('invoices', id, {...novo, edicoes});
+    await Store.setDoc('invoices', id, {...novo, edicoes, ...pedResolvido(i)});
     audit('documento_editado', i.tipoDoc||'Documento', i.numero, `motivo: ${motivo}`); toast('✅ Correcção registada (o histórico fica no documento).');
   }, 'Só se corrigem dados de identificação e a descrição. Para mudar valores, anule o documento e emita outro.');
 }
@@ -3602,6 +3609,7 @@ function viewRecepcao(){
   ${referenciacoes.filter(r=>r.estado==='Pendente').length ? `<div class="card" style="margin-bottom:14px;"><h3>Encaminhamentos pendentes</h3><div class="csub">Pacientes encaminhados pelos médicos para outra especialidade — marque a consulta</div>
     <div class="table-wrap"><table><thead><tr><th>Paciente</th><th>De</th><th>Para</th><th>Motivo</th><th></th></tr></thead><tbody>
     ${referenciacoes.filter(r=>r.estado==='Pendente').map(r=>`<tr><td class="cell-name">${esc(r.pacienteNome)}<div class="cell-sub">NID ${esc(r.pacienteNid)}</div></td><td>${esc(r.deEspecialidade)}<div class="cell-sub">${esc(r.medicoNome)}</div></td><td><span class="tag blue">${esc(r.paraEspecialidadeNome)}</span></td><td class="cell-sub">${esc(r.motivo)}</td><td><button class="btn sm solid" onclick="marcarEncaminhamento('${r.id}')">Marcar consulta</button></td></tr>`).join('')}</tbody></table></div></div>` : ''}
+  ${relAtCard()}
   <div class="card">
     <h3>Consultas de hoje</h3>
     <div class="csub">${todays.length} consultas · aguardando pagamento aparecem a amarelo</div>
@@ -3772,14 +3780,15 @@ async function confirmNovaConsulta(){
   }
   const c = calcPreco(pagador, 'consulta', esp.id, esp.preco, antigo ? pacienteNid : '');
   if(c.naoCoberto && !confirm(`Este serviço não está coberto: ${c.motivoNaoCoberto}.\nO valor (${fmtMZN(c.valor)}) fica a cargo do paciente e é cobrado no Caixa. Continuar?`)) return;
+  { const dupC = consultaDuplicada(tipo==='novo' ? '' : pacienteNid, esp.id, data, hora, m.dataset.editApptId||'', el('nc-tipo').value); if(dupC){ toast('⚠️ '+dupC, 6000); return; } }
   if(medicoOcupado(medicoId, data, hora) && !confirm(`${medico.nome} já tem uma consulta marcada nesse dia e hora. Marcar mesmo assim?`)) return;
   if(tipo==='novo'){
-    pacienteNid = String(nextNid());
-    await Store.setDoc('patients', pacienteNid, {
-      nid: pacienteNid, nome: pacienteNome, idade: Number(el('nc-novo-idade').value)||null,
+    if(!pacienteVerificar({nome:pacienteNome, idade:Number(el('nc-novo-idade').value)||null, contacto:el('nc-novo-contacto').value}, '')) return;
+    pacienteNid = await criarPacienteNid({
+      nome: pacienteNome, idade: Number(el('nc-novo-idade').value)||null,
       sexo: el('nc-novo-sexo').value, contacto: el('nc-novo-contacto').value,
       morada: el('nc-novo-morada').value, sangue:'—', alergias:'—', obs:'',
-      registadoPor: currentUser.nome
+      registadoPor: currentUser.nome, registadoEm: new Date().toISOString()
     });
   }
   if(pagador.tipo!=='individual' && !pagador.beneficiarioId){   // associação paciente ↔ entidade criada pela recepção (o administrador valida)
@@ -4062,6 +4071,7 @@ function viewCaixa(){
   <div class="page-head"><div><h1>Caixa</h1><div class="desc">Confirma as marcações, recebe pagamentos (numerário, carteira móvel ou POS) e emite a VD ou a factura em duplicado</div></div></div>
   ${(()=>{ const hoje = todayStr(), dd = invoices.filter(i=>i.estado==='Pago' && i.numero && diaDe(i)===hoje), tm = totaisPorMetodo(dd), tot = Object.values(tm).reduce((t,v)=>t+v,0);
     return `<div class="card" style="margin-bottom:14px;"><h3>Caixa de hoje</h3><div class="csub">Recebido dos pacientes, por forma de pagamento (${dd.length} documento(s))</div><div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:8px;">${FORMAS_PAG.map(f=>`<div class="price-chip">${f}: ${fmtMZN(tm[f]||0)}</div>`).join('')}<div class="price-chip" style="background:var(--ok-tint);color:var(--ok);">Total: ${fmtMZN(tot)}</div></div></div>`; })()}
+  ${ehRecepcao() ? cxRelCard() : ''}
   <div class="grid-2">
     <div class="card">
       <h3>A confirmar no Caixa</h3>
@@ -4367,8 +4377,10 @@ async function savePatient(outro){
   const existing = isNew ? null : patientByNid(nid), tel = document.getElementById('pf-tel').value.trim();
   if(isNew){
     if(nid && patientByNid(nid)){ toast(`⚠️ O NID ${esc(nid)} já existe.`); return; }
-    const sosia = patients.find(x=>xlNorm(x.nome)===xlNorm(nome) && (!tel || !(x.contacto||x.tel) || String(x.contacto||x.tel).replace(/\s/g,'')===tel.replace(/\s/g,'')));
-    if(sosia && !confirm(`Já existe um paciente com este nome (NID ${sosia.id}${sosia.contacto?', '+sosia.contacto:''}).\n\nRegistar mesmo assim, com um NID novo?`)) return;
+    if(!pacienteVerificar({nome, idade:Number(document.getElementById('pf-idade').value)||null, contacto:tel, bi:document.getElementById('pf-bi').value, nuit:document.getElementById('pf-nuit').value}, '')) return;
+  } else {
+    const sx = pacienteSemelhante({nome, idade:Number(document.getElementById('pf-idade').value)||null, contacto:tel, bi:document.getElementById('pf-bi').value, nuit:document.getElementById('pf-nuit').value}, nid);
+    if(sx && sx.forte){ toast(`⚠️ Estes dados coincidem com o paciente <b>${esc(sx.p.nome)}</b> (NID ${esc(String(sx.p.id))}). Um paciente não pode ter dois NID.`, 7000); return; }
   }
   const hist = document.getElementById('pf-hist').value.trim();
   const dados = {
@@ -4543,6 +4555,7 @@ async function saveEditAppt(){
     obs: document.getElementById('nc-obs').value
   };
   if((updated.data!==a.data || updated.hora!==a.hora || updated.medicoId!==a.medicoId) && medicoOcupado(updated.medicoId, updated.data, updated.hora, a.id) && !confirm(`${updated.medicoNome} já tem uma consulta nesse dia e hora. Guardar mesmo assim?`)) return;
+  { const dupE = consultaDuplicada(updated.pacienteNid, updated.especialidadeId, updated.data, updated.hora, a.id, updated.tipo); if(dupE){ toast('⚠️ '+dupE, 6000); return; } }
   if(!liberada(a)){
     const pr = lerPagadorForm();
     if(pr.erro){ toast("⚠️ "+pr.erro); return; }
@@ -4667,7 +4680,7 @@ function viewProntuario(){
   <div class="page-head">
     <div><h1>Prontuário Médico Eletrónico</h1><div class="desc">Histórico clínico centralizado por paciente</div></div>
     <div class="page-actions">
-      <select onchange="go('prontuario', this.value)" style="padding:8px 12px;border-radius:8px;border:1.5px solid var(--border);font-size:12.5px;">
+      <select data-sqforce="1" onchange="go('prontuario', this.value)" style="padding:8px 12px;border-radius:8px;border:1.5px solid var(--border);font-size:12.5px;">
         ${lista.map(pp=>`<option value="${pp.id}" ${pp.id===p.id?'selected':''}>${pp.nome} — NID ${pp.id}</option>`).join("")}
       </select>
       ${intAtivoDe(p.id) ? `<button class="btn sm solid" onclick="abrirInternado('${intAtivoDe(p.id).id}')">🛏 Abrir internamento</button>` : ''}
@@ -4713,7 +4726,7 @@ function viewProntuario(){
           <div class="tl-item">
             <div class="tl-date">${fmtDate(h.data)} · ${esc(h.medicoNome)} · ${esc(h.especialidade||'')} ${isMed && h.medicoId!==currentUser.id ? '<span class="tag grey">Outro médico</span>' : ''}</div>
             <div class="tl-title">${esc(h.diagnostico)||'Consulta registada'} ${h.destino?`<span class="tag ${h.destino==='Alta'?'green':(h.destino==='Internamento'?'amber':'blue')}">${esc(h.destino)}</span>`:''}</div>
-            <div class="tl-body"><b>Queixa:</b> ${esc(h.queixa)||'—'}<br><b>Exame:</b> ${esc(h.exame)||'—'}<br><b>Notas:</b> ${esc(h.notas)||'—'}</div>
+            <div class="tl-body"><b>Historial clínico:</b> <span style="white-space:pre-wrap;">${esc(histClin(h))||'—'}</span><br><b>Notas:</b> ${esc(h.notas)||'—'}</div>
           </div>`).join("") : `<div class="empty">Sem registos clínicos anteriores.</div>`}
       </div>
     </div>
@@ -4731,8 +4744,7 @@ function viewProntuario(){
 function openConsultaNota(apptId, pacienteNid){
   selectedConsultaCtx = {apptId, pacienteNid};
   const e = prontuarios.find(x=>x.apptId===apptId);
-  el('cn-queixa').value = e ? (e.queixa||'') : '';
-  el('cn-exame').value = e ? (e.exame||'') : '';
+  el('cn-hist').value = histClin(e);
   el('cn-diag').value = e ? (e.diagnostico||'') : '';
   el('cn-notas').value = e ? (e.notas||'') : '';
   openModal('modal-consulta-nota');
@@ -4747,7 +4759,7 @@ async function saveConsultaNota(){
     pacienteNid: selectedConsultaCtx.pacienteNid, apptId: selectedConsultaCtx.apptId,
     medicoId: a ? a.medicoId : currentUser.id, medicoNome: a ? a.medicoNome : currentUser.nome,
     especialidade: a ? a.especialidadeNome : '', data: e ? e.data : todayStr(),
-    queixa: el('cn-queixa').value, exame: el('cn-exame').value, diagnostico, notas: el('cn-notas').value,
+    historial: el('cn-hist').value, queixa: el('cn-hist').value, exame: '', diagnostico, notas: el('cn-notas').value,
     atualizadoEm: new Date().toISOString()
   };
   if(e) await Store.setDoc('prontuarios', e.id, data); else await Store.addDoc('prontuarios', data);
@@ -4762,7 +4774,7 @@ function finalizarConsulta(apptId){
   el('enc-info').innerHTML = `<b>${esc(a.pacienteNome||'')}</b> · NID ${esc(a.pacienteNid)} · Diagnóstico: ${esc(e.diagnostico)}`;
   el('enc-destino').value = 'Alta';
   ['enc-recom','enc-seguimento','enc-int-plano','enc-ref-motivo'].forEach(id=>el(id).value='');
-  el('enc-int-motivo').value = e.queixa||''; el('enc-int-diag').value = e.diagnostico||'';
+  el('enc-int-motivo').value = histClin(e); el('enc-int-diag').value = e.diagnostico||'';
   el('enc-ref-esp').innerHTML = especialidades.filter(x=>x.id!==a.especialidadeId).map(x=>`<option value="${x.id}">${esc(x.nome)}</option>`).join('');
   encFillCamas(); encFillDiarias(); encDestinoChanged();
   openModal('modal-encerrar');
@@ -5511,7 +5523,7 @@ function openDispensarModal(rxId){
     <div class="muted-note" style="margin-bottom:12px;">Tipo de paciente: <b>${esc(pagLabel(pg))}</b>${pg.tipo!=='individual'?' — o que estiver coberto pelo plano é facturado à entidade':''}</div>
     ${r.itens.map((it,idx)=>{ const sug = dispSugestao(it, venda);
       return `<div class="sale-row">
-        <select id="disp-prod-${idx}" onchange="dispRecalc()"><option value="">— escolher produto —</option>${venda.map(m=>`<option value="${m.id}" ${sug&&sug.id===m.id?'selected':''}>${esc(m.nome)} — ${fmtMZN(m.preco)} (stock ${m.stock})</option>`).join("")}</select>
+        <select id="disp-prod-${idx}" data-sqforce="1" onchange="dispRecalc()"><option value="">— escolher produto —</option>${venda.map(m=>`<option value="${m.id}" ${sug&&sug.id===m.id?'selected':''}>${esc(m.nome)} — ${fmtMZN(m.preco)} (stock ${m.stock})</option>`).join("")}</select>
         <input type="number" id="disp-qtd-${idx}" value="1" min="1" onchange="dispRecalc()" title="Quantidade a dispensar">
         <span class="cell-sub"><b>Receitado:</b> ${esc(it.medicamento)}</span><span class="cell-sub">${esc(it.dose||'')} · ${esc(it.duracao||'')}</span><span class="cell-sub" id="disp-linha-${idx}"></span>
       </div>`; }).join("")}
@@ -5881,6 +5893,7 @@ function relatorioFin(per){
   const porTipo = {}, porMetodo = {};
   inv.forEach(i=>{ const v = valorPacienteDe(i); porTipo[i.tipo] = (porTipo[i.tipo]||0) + v; pagsDe(i).forEach(x=>{ porMetodo[x.metodo] = r2((porMetodo[x.metodo]||0) + x.valor); }); });
   recebimentosPlano.filter(r=>dentro((r.pagoEm||'').slice(0,10))).forEach(r=>{ r.pagamentos.forEach(x=>{ porMetodo[x.metodo] = r2((porMetodo[x.metodo]||0)+x.valor); }); porTipo['Parcelas recebidas'] = (porTipo['Parcelas recebidas']||0) + r.valor; });
+  const reemb = []; invoices.forEach(i=>(i.reembolsos||[]).forEach(r=>{ if(dentro(diaLocal(r.em))){ const v = Number(r.valor)||0; reemb.push({numero:i.numero, paciente:i.pacienteNome||'', valor:v, metodo:r.metodo, motivo:r.motivo||'', por:r.por||'', dia:diaLocal(r.em)}); porMetodo[r.metodo] = r2((porMetodo[r.metodo]||0)-v); porTipo[i.tipo] = r2((porTipo[i.tipo]||0)-v); } }));
   const espDoc = inv.filter(i=>i.especial), espSub = r2(espDoc.filter(i=>i.especial.tipo==='subsidiado').reduce((t,i)=>t+i.especial.valorDiferido,0)), espCred = r2(espDoc.filter(i=>i.especial.tipo!=='subsidiado').reduce((t,i)=>t+i.especial.valorDiferido,0));
   const factEnt = inv.reduce((t,i)=>t+(Number(i.valorEntidade)||0),0);
   const recEnt = recebimentos.filter(r=>dentro((r.data||'').slice(0,10))).reduce((t,r)=>t+(Number(r.valor)||0),0);
@@ -5888,7 +5901,7 @@ function relatorioFin(per){
   desp.forEach(d=>{ const c = d.categoria||'Outras'; const o = porCat[c] = porCat[c] || {base:0, iva:0, total:0}; o.base += Number(d.base!==undefined?d.base:d.valor)||0; o.iva += Number(d.ivaValor)||0; o.total += despTotal(d); });
   const recPac = Object.values(porTipo).reduce((t,v)=>t+v,0), totDesp = desp.reduce((t,d)=>t+despTotal(d),0);
   return {pd, porTipo, porMetodo, recPac, factEnt, recEnt, porCat, totDesp, ivaDesp: desp.reduce((t,d)=>t+(Number(d.ivaValor)||0),0), resultado: r2(recPac+recEnt-totDesp),
-    ...relAnulacoesDados(dentro), espSub, espCred, espN:espDoc.length, espAberto:r2(invoices.reduce((t,i)=>t+espSaldo(i),0)), aberto: invoices.reduce((t,i)=>t+porCobrar(i),0), aPagar: despesas.filter(d=>d.estado==='Pendente').reduce((t,d)=>t+despTotal(d),0)};
+    ...relAnulacoesDados(dentro), reemb, espSub, espCred, espN:espDoc.length, espAberto:r2(invoices.reduce((t,i)=>t+espSaldo(i),0)), aberto: invoices.reduce((t,i)=>t+porCobrar(i),0), aPagar: despesas.filter(d=>d.estado==='Pendente').reduce((t,d)=>t+despTotal(d),0)};
 }
 function faturacaoPorEntidade(pd){
   const m = {};
@@ -5900,7 +5913,7 @@ function relatorioHtml(r){
   const linhas = o => Object.entries(o).map(([k,v])=>`<div><span>${esc(k)}</span><b>${fmtMZN(v)}</b></div>`).join('') || '<div><span>—</span><b>—</b></div>';
   return `<div class="doc-totais" style="width:100%;margin:0 0 12px;"><div style="font-weight:700;"><span>Receitas recebidas de pacientes</span><b>${fmtMZN(r.recPac)}</b></div>${linhas(r.porTipo)}</div>
     <div class="doc-totais" style="width:100%;margin:0 0 12px;"><div style="font-weight:700;"><span>Por método de pagamento</span><b></b></div>${linhas(r.porMetodo)}</div>
-    ${relAnulacoesHtml(r)}
+    ${relAnulacoesHtml(r)}${relReembHtml(r)}
     <div class="doc-totais" style="width:100%;margin:0 0 12px;"><div style="font-weight:700;"><span>Subsidiados, créditos e parcelados (${r.espN} documento(s))</span><b></b></div><div><span>Subsidiado (não cobrado)</span><b>${fmtMZN(r.espSub)}</b></div><div><span>Concedido a crédito / parcelado</span><b>${fmtMZN(r.espCred)}</b></div><div><span>Créditos e parcelas em aberto (total)</span><b>${fmtMZN(r.espAberto)}</b></div></div>
     <div class="doc-totais" style="width:100%;margin:0 0 12px;"><div style="font-weight:700;"><span>Empresas e seguradoras</span><b></b></div><div><span>Facturado no período</span><b>${fmtMZN(r.factEnt)}</b></div><div><span>Recebido no período</span><b>${fmtMZN(r.recEnt)}</b></div><div><span>Total em aberto (a cobrar)</span><b>${fmtMZN(r.aberto)}</b></div></div>
     <div class="doc-totais" style="width:100%;margin:0 0 12px;"><div style="font-weight:700;"><span>Mapa de facturação por entidade (facturado no período)</span><b></b></div>${peHtml || '<div><span>—</span><b>—</b></div>'}</div>
@@ -6025,7 +6038,7 @@ function gcampo(c){
   const id = 'g-'+c.id, val = c.val===undefined||c.val===null ? '' : c.val;
   if(c.type==='select') return `<div class="field"><label>${c.label}</label><select id="${id}" ${c.onchange?`onchange="${c.onchange}"`:''}>${c.opts.map(o=>{ const [v,t] = Array.isArray(o)?o:[o,o]; return `<option value="${esc(String(v))}" ${String(v)===String(val)?'selected':''}>${esc(String(t))}</option>`; }).join('')}</select></div>`;
   if(c.type==='textarea') return `<div class="field"><label>${c.label}</label><textarea id="${id}" rows="${c.rows||3}">${esc(String(val))}</textarea></div>`;
-  if(c.type==='file') return `<div class="field"><label>${c.label}</label><input id="${id}" type="file" accept="image/*,application/pdf"></div>`;
+  if(c.type==='file') return `<div class="field"><label>${c.label}</label><input id="${id}" type="file" accept="${c.accept||'image/*,application/pdf'}"></div>`;
   return `<div class="field"><label>${c.label}</label><input id="${id}" type="${c.type||'text'}" ${c.step?`step="${c.step}"`:''} value="${esc(String(val))}"></div>`;
 }
 function gmodal(titulo, campos, okTxt, onOk, info){
@@ -7410,7 +7423,7 @@ function addOrdemRow(){
   const m = el('modal-ordem'), tipo = m.dataset.tipo, cat = listaOrdem(tipo), ent = entidadeDoPagador(ordemPagadorModal(m));
   const row = document.createElement('div');
   row.className = 'ord-row' + (tipo==='exame' ? ' sem-qtd' : '');
-  row.innerHTML = `<select onchange="ordRecalc()">${cat.map(c=>{ const pr = precoContratual(ent, tipo, c.id, c.preco); return `<option value="${c.id}" data-preco="${pr}">${esc(c.nome)} — ${fmtMZN(pr)}</option>`; }).join("")}</select>
+  row.innerHTML = `<select data-sqforce="1" onchange="ordRecalc()">${cat.map(c=>{ const pr = precoContratual(ent, tipo, c.id, c.preco); return `<option value="${c.id}" data-preco="${pr}">${esc(c.nome)} — ${fmtMZN(pr)}</option>`; }).join("")}</select>
     ${tipo==='tratamento' ? '<input type="number" min="1" value="1" oninput="ordRecalc()" onchange="ordRecalc()" title="Quantidade / sessões">' : ''}
     <span class="cell-sub ord-sub">—</span>
     <button class="btn sm ghost" onclick="this.parentElement.remove();ordRecalc()">✕</button>`;
@@ -7420,7 +7433,7 @@ function addOrdemRow(){
 function ordRecalc(){
   let total = 0;
   document.querySelectorAll('#ordem-items .ord-row').forEach(row=>{
-    const sel = row.querySelector('select'), qi = row.querySelector('input');
+    const sel = row.querySelector('select'), qi = row.querySelector('input[type=number]');
     const preco = Number(sel.options[sel.selectedIndex].dataset.preco)||0, q = qi ? (Number(qi.value)||0) : 1;
     row.querySelector('.ord-sub').textContent = fmtMZN(preco*q);
     total += preco*q;
@@ -7433,14 +7446,15 @@ async function confirmOrdem(){
   if(ext){ if(!ehRecepcao()) return; } else if(!canSeePatient(nid)) return;
   const pg = ordemPagadorModal(m), ent = entidadeDoPagador(pg), cat = listaOrdem(tipo), itens = [], isProc = m.dataset.cat==='Procedimento';
   document.querySelectorAll('#ordem-items .ord-row').forEach(row=>{
-    const c = cat.find(x=>x.id===row.querySelector('select').value), qi = row.querySelector('input');
+    const c = cat.find(x=>x.id===row.querySelector('select').value), qi = row.querySelector('input[type=number]');
     const q = qi ? Math.floor(Number(qi.value)||0) : 1;
     if(c && q>0){ const pu = precoContratual(ent, tipo, c.id, c.preco); itens.push({catId:c.id, nome:c.nome, precoRef:r2(c.preco), precoUnit:pu, quantidade:q, subtotal:r2(pu*q), ...((isT && temComposicao(c)) ? {suprimentos:(c.suprimentos||[]).map(x=>({produtoId:x.produtoId, nome:x.nome, qtd:x.qtd, precoUnit:x.precoUnit})), maoObra:Number(c.maoObra)||0} : {})}); }
   });
   if(!itens.length){ toast(isT ? (isProc ? "⚠️ Adicione pelo menos um procedimento." : "⚠️ Adicione pelo menos um tratamento.") : "⚠️ Adicione pelo menos um exame."); return; }
+  { const dupO = ordemDuplicada(tipo, nid, itens, m.dataset.intId); if(dupO){ toast('⚠️ '+dupO, 6000); return; } }
   if(ext && ext.novo && !nid){   // paciente novo referido: regista-o agora que o pedido está confirmado
-    nid = String(nextNid());
-    await Store.setDoc('patients', nid, {nid, nome:ext.novo.nome, idade:ext.novo.idade, sexo:ext.novo.sexo, contacto:ext.novo.contacto, morada:'', sangue:'—', alergias:'—', obs:'Paciente referido de '+ext.unidade+'.', registadoPor:currentUser.nome});
+    if(!pacienteVerificar({nome:ext.novo.nome, idade:ext.novo.idade, contacto:ext.novo.contacto}, '')) return;
+    nid = await criarPacienteNid({nome:ext.novo.nome, idade:ext.novo.idade, sexo:ext.novo.sexo, contacto:ext.novo.contacto, morada:'', sangue:'—', alergias:'—', obs:'Paciente referido de '+ext.unidade+'.', registadoPor:currentUser.nome, registadoEm:new Date().toISOString()});
   }
   const total = r2(itens.reduce((t,i)=>t+i.subtotal, 0)), ref = r2(itens.reduce((t,i)=>t+i.precoRef*i.quantidade, 0));
   let usado = 0;
@@ -7578,7 +7592,7 @@ function labRows(){
     return `<tr><td class="cell-sub">${fmtDate(o.data)}</td>
       <td class="cell-name">${esc(o.pacienteNome||'')}<div class="cell-sub">NID ${esc(String(o.pacienteNid||''))}${o.origemExterna?' · referido de '+esc(o.origemExterna.unidade||''):''}</div></td>
       <td>${esc(o.medicoNome||(o.origemExterna&&o.origemExterna.profissional)||'—')}${o.notas?`<div class="cell-sub">${esc(o.notas)}</div>`:''}</td>
-      <td>${(o.itens||[]).map(i=>esc(i.nome)+(i.quantidade>1?' ×'+i.quantidade:'')+(i.resultado?' ✔':'')).join('<br>')}</td>
+      <td>${(o.itens||[]).map(i=>esc(i.nome)+(i.quantidade>1?' ×'+i.quantidade:'')+(i.resultado?' ✔':'')).join('<br>')}${(o.ficheiros||[]).length?`<div>${labFichLinks(o)}</div>`:''}</td>
       <td>${statusTag(o.estado)}${pago?`<div class="cell-sub">${feitos}/${(o.itens||[]).length} com resultado</div>`:''}</td>
       <td style="white-space:nowrap;">${pago ? `<button class="btn sm solid" onclick="openResultados('${o.id}')">${o.estado==='Concluído'?'Ver / corrigir':'Registar resultados'}</button> <button class="btn sm ghost" onclick="reimprimirOrdem('exame','${o.id}')">Imprimir</button>` : `<span class="cell-sub">⏳ Aguarda pagamento no Caixa</span>`}</td></tr>`;
   }).join('');
@@ -7635,15 +7649,20 @@ function openResultados(id){
   if(!o || !podeGerirOrdem(o)) return;
   if(!['Pago','Concluído'].includes(o.estado)){ toast("⚠️ Os resultados só se registam depois do pagamento no Caixa."); return; }
   el('modal-resultados').dataset.id = id;
-  el('resultados-body').innerHTML = o.itens.map((it,i)=>`<div class="field"><label>${esc(it.nome)}</label><textarea id="rs-${i}" placeholder="Resultado / valores">${esc(it.resultado||'')}</textarea></div>`).join("");
+  el('resultados-body').innerHTML = `<div class="muted-note" style="margin-bottom:10px;">Paciente examinado: <b>${esc(o.pacienteNome||'')}</b> · NID ${esc(String(o.pacienteNid||''))}</div>` + o.itens.map((it,i)=>`<div class="field"><label>${esc(it.nome)}</label><textarea id="rs-${i}" placeholder="Resultado / valores">${esc(it.resultado||'')}</textarea></div>`).join("") +
+    `<div class="field" style="margin-top:8px;"><label>📎 Ficheiro com o resultado — fica associado a <b>${esc(o.pacienteNome||'')}</b> (PDF, Excel ou Word · máx. 600 KB)</label>
+      <div class="row-flex" style="gap:8px;"><input id="rs-file" type="file" accept=".pdf,.xls,.xlsx,.csv,.doc,.docx,image/*"><button class="btn sm" type="button" onclick="labFicheiroAnexar('${o.id}')">Anexar ficheiro</button></div>
+      <div id="rs-ficheiros" style="margin-top:6px;">${labFichLinks(o, true)}</div>
+      <label style="display:flex;gap:6px;align-items:center;font-size:12.5px;margin-top:6px;"><input type="checkbox" id="rs-concluir-fich" style="width:auto;"> Os resultados estão no(s) ficheiro(s) anexado(s) — concluir o pedido</label></div>`;
   openModal('modal-resultados');
 }
 async function saveResultados(){
   const id = el('modal-resultados').dataset.id, o = pedidosExame.find(x=>x.id===id);
   if(!o || !podeGerirOrdem(o) || !['Pago','Concluído'].includes(o.estado)) return;
   const agora = new Date().toISOString();
+  const ckf = !!(el('rs-concluir-fich') && el('rs-concluir-fich').checked && (o.ficheiros||[]).length);
   const itens = o.itens.map((it,i)=>{
-    const r = el('rs-'+i).value.trim();
+    let r = el('rs-'+i).value.trim(); if(!r && ckf) r = 'Ver ficheiro anexado';
     return {...it, resultado: r, resultadoPor: r ? (r===(it.resultado||'') ? (it.resultadoPor||currentUser.nome) : currentUser.nome) : '', resultadoEm: r ? (r===(it.resultado||'') ? (it.resultadoEm||agora) : agora) : ''};
   });
   const completo = itens.every(i=>i.resultado);
@@ -7675,7 +7694,7 @@ function cardOrdens(nid){
     let acao = '';
     if(o.estado==='Aguarda pagamento') acao = `<span class="cell-sub">⏳ Aguarda pagamento no Caixa — ainda não pode ser realizado</span>${meuOuAdmin(o)?`<button class="btn sm" onclick="cancelarOrdem('exame','${o.id}')">Cancelar</button>`:''}`;
     else if(['Pago','Concluído'].includes(o.estado)) acao = podeGerirOrdem(o) ? `<button class="btn sm ${o.estado==='Pago'?'solid':''}" onclick="openResultados('${o.id}')">${o.estado==='Pago'?'Registar resultados':'Editar resultados'}</button>` : '';
-    const res = ['Pago','Concluído'].includes(o.estado) ? `<div class="tl-body" style="margin-top:4px;">${o.itens.map(i=>`<div><b>${esc(i.nome)}:</b> ${i.resultado?esc(i.resultado):'<span class="cell-sub">resultado por registar</span>'}</div>`).join("")}</div>` : '';
+    const res = ['Pago','Concluído'].includes(o.estado) ? `<div class="tl-body" style="margin-top:4px;">${o.itens.map(i=>`<div><b>${esc(i.nome)}:</b> ${i.resultado?esc(i.resultado):'<span class="cell-sub">resultado por registar</span>'}</div>`).join("")}${(o.ficheiros||[]).length?`<div style="margin-top:3px;">${labFichLinks(o)}</div>`:''}</div>` : '';
     return `<div class="ord-card">${cab(o)}${o.notas?`<div class="cell-sub" style="margin-top:3px;">Indicação: ${esc(o.notas)}</div>`:''}${res}
       <div class="row-flex" style="margin-top:6px;flex-wrap:wrap;">${acao}<button class="btn sm ghost" onclick="reimprimirOrdem('exame','${o.id}')">🖶</button></div></div>`;
   }).join("") || `<div class="empty">Sem exames solicitados.</div>`;
@@ -7782,7 +7801,7 @@ function textoProntuarioParaEmail(nid, antigo){
   const cab = `Alergias: ${p.alergias && p.alergias!=='—' ? p.alergias : 'nenhuma registada'}\nTipo sanguíneo: ${p.sangue||'—'}`;
   const hist = prontuarios.filter(x=>String(x.pacienteNid)===String(nid)).sort((a,b)=>(b.data||'').localeCompare(a.data||'')).slice(0,15);
   if(!hist.length) return cab + '\nSem registos clínicos no sistema (paciente registado anteriormente).' + (p.obs ? '\n'+p.obs : '');
-  return cab + '\n\n' + hist.map(h=>`• ${fmtDate(h.data)} — ${h.medicoNome||''} (${h.especialidade||''})\n  Queixa: ${h.queixa||'—'}\n  Exame: ${h.exame||'—'}\n  Diagnóstico: ${h.diagnostico||'—'}\n  Notas: ${h.notas||'—'}`).join('\n\n');
+  return cab + '\n\n' + hist.map(h=>`• ${fmtDate(h.data)} — ${h.medicoNome||''} (${h.especialidade||''})\n  Historial clínico: ${histClin(h)||'—'}\n  Diagnóstico: ${h.diagnostico||'—'}\n  Notas: ${h.notas||'—'}`).join('\n\n');
 }
 
 /* ================= AVISO AO MÉDICO POR WHATSAPP / SMS ================= */
@@ -8026,6 +8045,7 @@ function imprimirDocumentoCaixa0(inv, segundaVia){
 function viewDocumentos(){
   return `
   <div class="page-head"><div><h1>Facturas e VD</h1><div class="desc">Arquivo de todos os documentos emitidos no Caixa e na Farmácia — pesquise por número, paciente, entidade, tipo ou data e imprima a 2.ª via</div></div></div>
+  ${pedCorrBanner()}
   <div class="card">
     <div class="toolbar">
       <input id="doc-q" type="text" class="grow" placeholder="Nº do documento, paciente ou entidade…" oninput="filtrarDocumentos()">
@@ -8049,7 +8069,7 @@ function documentosRows(list){
       <td><span class="tag ${i.tipoDoc==='Factura'?'amber':'green'}">${esc(i.tipoDoc||'—')}</span></td>
       <td>${pg.tipo==='individual'?'<span class="cell-sub">—</span>':esc(pg.entidadeNome)}</td><td><b>${fmtMZN(i.valor)}</b></td><td>${fmtMZN(valorPacienteDe(i))}</td>
       <td>${ve>0 ? `${fmtMZN(ve)} ${entTag(i)}` : '—'}</td>
-      <td>${i.estado==='Anulada' ? `<span class="tag red">ANULADO</span><div class="cell-sub">${esc(i.anulacaoMotivo||'')}<br>${esc(i.anuladaPor||'')} · ${i.anuladaEm?fmtDate(diaLocal(i.anuladaEm)):''}</div>` : ''}${(i.edicoes||[]).length?`<span class="tag amber" title="Documento corrigido">corrigido ×${i.edicoes.length}</span> `:''}<button class="btn sm ghost" onclick="reimprimirDocumento('${i.id}')">🖶 2.ª via</button>${podeAnularDoc() && i.estado==='Pago' ? ` <button class="btn sm ghost" onclick="docEditar('${i.id}')">✎ Editar</button> <button class="btn sm danger" onclick="docAnular('${i.id}')">Anular</button>` : ''}</td></tr>`;
+      <td>${i.estado==='Anulada' ? `<span class="tag red">ANULADO</span><div class="cell-sub">${esc(i.anulacaoMotivo||'')}<br>${esc(i.anuladaPor||'')} · ${i.anuladaEm?fmtDate(diaLocal(i.anuladaEm)):''}</div>` : ''}${(i.edicoes||[]).length?`<span class="tag amber" title="Documento corrigido">corrigido ×${i.edicoes.length}</span> `:''}<button class="btn sm ghost" onclick="reimprimirDocumento('${i.id}')">🖶 2.ª via</button>${docAccoesHtml(i)}</td></tr>`;
   }).join('');
 }
 function filtrarDocumentos(){
@@ -8889,8 +8909,8 @@ function openExecTrat(id){
 }
 function addMatRow(prodId, qtd, inc){
   const d = document.createElement('div'); d.className = 'plano-row'; d.style.gridTemplateColumns = '1.6fr .6fr auto'; if(inc) d.dataset.inc = '1';
-  d.innerHTML = `<select>${medicamentos.filter(m=>m.ativo!==false).map(m=>`<option value="${m.id}">${esc(m.nome)} (stock ${m.stock})</option>`).join('') || '<option value="">— sem produtos —</option>'}</select><input type="number" min="1" value="1"><button class="btn sm ghost" onclick="this.parentElement.remove()">✕</button>`;
-  if(prodId) d.querySelector('select').value = prodId; if(qtd) d.querySelector('input').value = qtd;
+  d.innerHTML = `<select data-sqforce="1">${medicamentos.filter(m=>m.ativo!==false).map(m=>`<option value="${m.id}">${esc(m.nome)} (stock ${m.stock})</option>`).join('') || '<option value="">— sem produtos —</option>'}</select><input type="number" min="1" value="1"><button class="btn sm ghost" onclick="this.parentElement.remove()">✕</button>`;
+  if(prodId) d.querySelector('select').value = prodId; if(qtd) d.querySelector('input[type=number]').value = qtd;
   el('et-mats').appendChild(d);
 }
 async function confirmExecTrat(){
@@ -8901,7 +8921,7 @@ async function confirmExecTrat(){
   if(new Date(quando).getTime() > Date.now()+5*60000){ toast("⚠️ A data e hora da execução não pode estar no futuro."); return; }
   const mats = [];
   for(const row of document.querySelectorAll('#et-mats .plano-row')){
-    const prod = medById(row.querySelector('select').value), qq = Math.floor(Number(row.querySelector('input').value)||0);
+    const prod = medById(row.querySelector('select').value), qq = Math.floor(Number(row.querySelector('input[type=number]').value)||0);
     if(prod && qq>0) mats.push({produtoId:prod.id, nome:prod.nome, qtd:qq, preco:prod.preco, inc:row.dataset.inc==='1'});
   }
   const prev = t.estado;
@@ -9000,9 +9020,327 @@ function printDoc(html){
   st.textContent = a5 ? '@page{size:A5 landscape;margin:6mm;} @media print{ #print-area .doc{font-size:10.5px !important;max-width:none;} #print-area .doc-logo{max-height:46px;} #print-area .doc svg{max-width:46%;height:auto;max-height:90px;} }' : '@page{size:A4 portrait;margin:12mm;}';
   document.getElementById('print-area').innerHTML = html; setTimeout(()=>window.print(), 150); }
 
+/* ================= MELHORIAS: pesquisa nas listas, relatórios (Recepção e Caixa), ficheiros do laboratório, duplicações, reembolsos ================= */
+
+/* ---- pesquisa automática em listas (exames, tratamentos, procedimentos, medicamentos, pacientes) ---- */
+const sqNorm = s=>String(s||'').normalize('NFD').replace(/[̀-ͯ]/g,'').toLowerCase();
+function sqMelhorar(sel){
+  if(sel.dataset.sq || sel.dataset.nosq || sel.multiple || sel.querySelector('optgroup')) return;
+  const forca = sel.dataset.sqforce==='1', seguro = sel.parentElement && sel.parentElement.classList.contains('field');
+  if(!(forca ? sel.options.length>=2 : (seguro && sel.options.length>=8))) return;
+  const inp = document.createElement('input'); inp.type = 'search'; inp.className = 'sq-in'; inp.placeholder = '🔎 Pesquisar…'; inp.autocomplete = 'off'; inp.setAttribute('aria-label','Pesquisar na lista');
+  const wrap = document.createElement('div'); wrap.className = 'sq-wrap';
+  sel.parentNode.insertBefore(wrap, sel); wrap.appendChild(inp); wrap.appendChild(sel);
+  sel.dataset.sq = '1'; sel._all = Array.from(sel.options); sel._cur = sel._all.slice();
+  inp.addEventListener('input', ()=>sqFiltrar(sel, inp));
+}
+function sqFiltrar(sel, inp){
+  const ts = sqNorm(inp.value).split(/\s+/).filter(Boolean), ant = sel.value;
+  let ok = sel._all.filter(o=>o.value==='' || ts.every(t=>sqNorm(o.textContent).includes(t)));
+  const reais = ok.filter(o=>o.value!=='');
+  if(!reais.length){ const v = document.createElement('option'); v.value = ''; v.disabled = true; v.dataset.preco = '0'; v.textContent = '— nenhum resultado —'; ok = ok.concat([v]); }
+  sel.innerHTML = ''; ok.forEach(o=>sel.appendChild(o)); sel._cur = ok;
+  const mantem = ok.find(o=>o.value===ant && !o.disabled);
+  if(mantem) sel.value = ant; else if(reais.length) sel.value = reais[0].value; else sel.selectedIndex = ok.length-1;
+  if(sel.value!==ant) sel.dispatchEvent(new Event('change', {bubbles:true}));
+}
+function sqVarrer(){
+  document.querySelectorAll('select').forEach(sel=>{
+    if(!sel.dataset.sq){ sqMelhorar(sel); return; }
+    const cur = Array.from(sel.options), mine = sel._cur || [];
+    if(cur.length!==mine.length || cur.some((o,i)=>o!==mine[i])){   // a lista foi preenchida de novo por outro código
+      sel._all = cur; sel._cur = cur.slice(); const i = sel.parentNode && sel.parentNode.querySelector('.sq-in'); if(i) i.value = '';
+    }
+  });
+}
+let sqTimer = null;
+function sqIniciar(){
+  if(typeof MutationObserver==='undefined' || !document.body) return;
+  new MutationObserver(()=>{ clearTimeout(sqTimer); sqTimer = setTimeout(sqVarrer, 40); }).observe(document.body, {childList:true, subtree:true});
+  sqVarrer();
+}
+
+/* ---- exportação para Excel ---- */
+function exportarXlsx(nome, folhas){
+  if(typeof XLSX!=='undefined'){
+    const wb = XLSX.utils.book_new();
+    folhas.forEach(f=>{ const ws = XLSX.utils.aoa_to_sheet(f.linhas); if(f.larg) ws['!cols'] = f.larg.map(w=>({wch:w})); XLSX.utils.book_append_sheet(wb, ws, String(f.nome).slice(0,31)); });
+    XLSX.writeFile(wb, nome+'.xlsx'); return true;
+  }
+  const csv = folhas.map(f=>f.nome+'\n'+f.linhas.map(l=>l.map(c=>'"'+String(c===undefined||c===null?'':c).replace(/"/g,'""')+'"').join(';')).join('\n')).join('\n\n');
+  baixarFicheiro(nome+'.csv', '﻿'+csv, 'text/csv;charset=utf-8');
+  toast('⚠️ A biblioteca Excel não carregou: foi descarregado um ficheiro CSV (abre no Excel).', 5000); return false;
+}
+
+/* ---- Recepção: relatório de pacientes atendidos ---- */
+let relAt = {tipo:'dia', de:'', ate:''};
+const nomeAt = a => a.pacienteNome || (patientByNid(a.pacienteNid)||{}).nome || '';
+const AT_ATENDIDOS = ['Em espera','Em atendimento','Finalizada'];
+function relAtDados(){
+  const pd = periodoDatas(relAt), dentro = d => d>=pd.de && d<=pd.ate;
+  const ap = appointments.filter(a=>dentro(a.data||'')).sort((a,b)=>(a.data+(a.hora||'')).localeCompare(b.data+(b.hora||'')));
+  const atend = ap.filter(a=>AT_ATENDIDOS.includes(a.estado));
+  const directos = [...tratamentosPrescritos, ...pedidosExame].filter(o=>o.origemExterna && dentro(o.data||'') && !['Cancelado','Aguarda pagamento'].includes(o.estado));
+  const pacs = new Set([...atend.map(a=>String(a.pacienteNid)), ...directos.map(o=>String(o.pacienteNid))].filter(Boolean));
+  const conta = (lista, f)=>{ const o = {}; lista.forEach(x=>{ const k = f(x)||'—'; o[k] = (o[k]||0)+1; }); return Object.entries(o).sort((a,b)=>b[1]-a[1]); };
+  return {pd, ap, atend, directos, nPac:pacs.size,
+    cancel:ap.filter(a=>a.estado==='Cancelada').length, faltas:ap.filter(a=>a.estado==='Não compareceu').length,
+    porPagar:ap.filter(a=>a.estado==='Aguarda pagamento').length, porCheckin:ap.filter(a=>a.estado==='Confirmada').length,
+    novos:patients.filter(p=>p.registadoEm && dentro(diaLocal(p.registadoEm))).length,
+    porEsp:conta(atend, a=>a.especialidadeNome), porMed:conta(atend, a=>a.medicoNome), porRec:conta(ap, a=>a.recepcionistaNome)};
+}
+function relAtResumoHtml(r){
+  const bl = (t, arr)=>`<div style="flex:1;min-width:190px;"><div class="cell-sub" style="font-weight:700;margin-bottom:4px;">${t}</div>${arr.map(([k,v])=>`<div style="display:flex;justify-content:space-between;gap:10px;font-size:12.5px;"><span>${esc(k)}</span><b>${v}</b></div>`).join('')||'<span class="cell-sub">—</span>'}</div>`;
+  return `<div style="display:flex;gap:8px;flex-wrap:wrap;margin:8px 0;">
+    <div class="price-chip">👥 Pacientes atendidos: <b>${r.nPac}</b></div><div class="price-chip" style="background:var(--primary-tint);color:var(--primary-2);">Consultas atendidas: ${r.atend.length}</div>
+    <div class="price-chip" style="background:var(--primary-tint);color:var(--primary-2);">Procedimentos directos: ${r.directos.length}</div><div class="price-chip" style="background:var(--surface-2);color:var(--ink-soft);">Marcações: ${r.ap.length}</div>
+    <div class="price-chip" style="background:var(--warn-tint);color:#7a5710;">Aguardam pagamento: ${r.porPagar} · aguardam check-in: ${r.porCheckin}</div>
+    <div class="price-chip" style="background:var(--danger-tint);color:var(--danger);">Canceladas: ${r.cancel} · Faltas: ${r.faltas}</div><div class="price-chip" style="background:var(--surface-2);color:var(--ink-soft);">Novos pacientes registados: ${r.novos}</div></div>
+    <div style="display:flex;gap:18px;flex-wrap:wrap;margin-top:6px;">${bl('Atendidos por especialidade', r.porEsp)}${bl('Atendidos por médico', r.porMed)}${bl('Marcações por recepcionista', r.porRec)}</div>`;
+}
+function relAtCard(){
+  const r = relAtDados();
+  return `<div class="card" style="margin-bottom:14px;"><h3>Relatório de atendimentos</h3>
+    <div class="csub">Período: <b>${esc(r.pd.nome)}</b> (${fmtDate(r.pd.de)} a ${fmtDate(r.pd.ate)}) · "atendido" = fez check-in ou já foi visto pelo médico, mais os procedimentos directos pagos</div>
+    <div class="toolbar"><select onchange="relAt.tipo=this.value;render()" data-nosq="1">${[['dia','Hoje'],['semana','Últimos 7 dias'],['mes','Este mês'],['semestre','Últimos 6 meses'],['ano','Este ano'],['custom','Intervalo personalizado']].map(([v,l])=>`<option value="${v}" ${relAt.tipo===v?'selected':''}>${l}</option>`).join('')}</select>
+      ${relAt.tipo==='custom' ? `<input type="date" value="${esc(relAt.de||r.pd.de)}" onchange="relAt.de=this.value;render()" style="padding:7px 10px;border-radius:8px;border:1.5px solid var(--border);"><input type="date" value="${esc(relAt.ate||r.pd.ate)}" onchange="relAt.ate=this.value;render()" style="padding:7px 10px;border-radius:8px;border:1.5px solid var(--border);">` : ''}
+      <button class="btn" onclick="relAtImprimir()">🖶 Imprimir</button><button class="btn" onclick="relAtExcel()">📊 Excel</button></div>${relAtResumoHtml(r)}</div>`;
+}
+function relAtImprimir(){
+  const r = relAtDados();
+  printDoc(`<div class="doc">${docHeader('Relatório de atendimentos — Recepção', r.pd.de+'…'+r.pd.ate)}<div style="font-size:12px;margin-bottom:10px;">Período: <b>${esc(r.pd.nome)}</b> (${fmtDate(r.pd.de)} a ${fmtDate(r.pd.ate)}) · Emitido em ${fmtDate(todayStr())} por ${esc(currentUser.nome)}</div>
+    ${relAtResumoHtml(r)}
+    <h4 style="margin:12px 0 4px;">Pacientes atendidos (consultas)</h4>
+    <table class="doc-table"><thead><tr><th>Data</th><th>Hora</th><th>Paciente</th><th>NID</th><th>Especialidade</th><th>Médico</th><th>Estado</th></tr></thead><tbody>${r.atend.map(a=>`<tr><td>${fmtDate(a.data)}</td><td>${esc(a.hora||'')}</td><td>${esc(nomeAt(a))}</td><td>${esc(String(a.pacienteNid||''))}</td><td>${esc(a.especialidadeNome||'')}</td><td>${esc(a.medicoNome||'')}</td><td>${esc(a.estado)}</td></tr>`).join('') || '<tr><td colspan="7">—</td></tr>'}</tbody></table>
+    ${r.directos.length ? `<h4 style="margin:12px 0 4px;">Procedimentos directos</h4><table class="doc-table"><tbody>${r.directos.map(o=>`<tr><td>${fmtDate(o.data)}</td><td>${esc(o.pacienteNome||'')} (NID ${esc(String(o.pacienteNid||''))})</td><td>${(o.itens||[]).map(i=>esc(i.nome)).join(', ')}</td><td>${esc((o.origemExterna||{}).unidade||'')}</td></tr>`).join('')}</tbody></table>` : ''}
+    ${docFooter(currentUser.nome)}</div>`);
+}
+function relAtExcel(){
+  const r = relAtDados();
+  exportarXlsx('relatorio-atendimentos-'+r.pd.de+'_'+r.pd.ate, [
+    {nome:'Resumo', larg:[38,14], linhas:[['Relatório de atendimentos — Recepção'], ['Período', r.pd.de+' a '+r.pd.ate], [], ['Pacientes atendidos', r.nPac], ['Consultas atendidas', r.atend.length], ['Procedimentos directos', r.directos.length], ['Marcações', r.ap.length], ['Aguardam pagamento', r.porPagar], ['Aguardam check-in', r.porCheckin], ['Canceladas', r.cancel], ['Faltas', r.faltas], ['Novos pacientes registados', r.novos], [], ['Por especialidade'], ...r.porEsp, [], ['Por médico'], ...r.porMed, [], ['Marcações por recepcionista'], ...r.porRec]},
+    {nome:'Consultas', larg:[12,8,32,10,22,24,16,22,12], linhas:[['Data','Hora','Paciente','NID','Especialidade','Médico','Estado','Marcado por','Tipo'], ...r.ap.map(a=>[a.data, a.hora||'', nomeAt(a), String(a.pacienteNid||''), a.especialidadeNome||'', a.medicoNome||'', a.estado||'', a.recepcionistaNome||'', a.tipo||''])]},
+    {nome:'Directos', larg:[12,32,10,40,24], linhas:[['Data','Paciente','NID','Serviço','Unidade de origem'], ...r.directos.map(o=>[o.data||'', o.pacienteNome||'', String(o.pacienteNid||''), (o.itens||[]).map(i=>i.nome).join('; '), (o.origemExterna||{}).unidade||''])]}
+  ]);
+}
+
+/* ---- Caixa: relatório do dia (pacientes, o que pagaram, descrição do que foi pago) ---- */
+let cxRel = {dia:'', op:''};
+function cxRelDados(){
+  const dia = cxRel.dia || todayStr(), op = cxRel.op || '';
+  const quem = i=>i.pagoPor||i.emitidaPor||'—';
+  const todosDocs = invoices.filter(i=>i.estado==='Pago' && i.numero && diaDe(i)===dia);
+  const todasParc = recebimentosPlano.filter(r=>diaLocal(r.pagoEm||'')===dia);
+  const operadores = [...new Set([...todosDocs.map(quem), ...todasParc.map(r=>r.pagoPor||'—')])].sort();
+  const docs = todosDocs.filter(i=>!op || quem(i)===op).sort((a,b)=>(a.pagoEm||a.emitidaEm||'').localeCompare(b.pagoEm||b.emitidaEm||''));
+  const linhas = docs.map(i=>{
+    const ps = pagsDe(i), pagou = r2(ps.reduce((t,x)=>t+x.valor,0));
+    return {numero:i.numero, tipoDoc:i.tipoDoc||'', hora:(i.pagoEm||i.emitidaEm||'').slice(11,16), pacienteNid:i.pacienteNid||'', pacienteNome:i.pacienteNome||'—', quem:quem(i),
+      itens:(i.itens&&i.itens.length ? i.itens : [{nome:i.servico||i.tipo||'', quantidade:1, subtotal:Number(i.valor)||0}]).map(x=>({nome:x.nome, qtd:x.quantidade||1, valor:Number(x.subtotal)||0})),
+      total:Number(i.valor)||0, pagou, ps, entidade:(Number(i.valorEntidade)||0), entNome:(i.pagador&&i.pagador.entidadeNome)||'', naoCobrado:r2((Number(i.valor)||0)-pagou-(Number(i.valorEntidade)||0)), metodoEsp:i.especial?i.especial.tipo:''};
+  });
+  todasParc.filter(r=>!op || (r.pagoPor||'—')===op).forEach(r=>{
+    linhas.push({numero:r.numero||'', tipoDoc:'Parcela', hora:(r.pagoEm||'').slice(11,16), pacienteNid:r.pacienteNid||'', pacienteNome:r.pacienteNome||'—', quem:r.pagoPor||'—',
+      itens:[{nome:`Parcela ${r.parcela||''} do documento ${r.invoiceNumero||''}`, qtd:1, valor:Number(r.valor)||0}], total:Number(r.valor)||0, pagou:Number(r.valor)||0, ps:r.pagamentos||[], entidade:0, entNome:'', naoCobrado:0, metodoEsp:''});
+  });
+  const reemb = []; invoices.forEach(i=>(i.reembolsos||[]).forEach(r=>{ if(diaLocal(r.em)===dia && (!op || r.por===op)) reemb.push({...r, numero:i.numero, paciente:i.pacienteNome||'', nid:i.pacienteNid||''}); }));
+  const anul = invoices.filter(i=>i.estado==='Anulada' && i.numero && i.anuladaEm && diaLocal(i.anuladaEm)===dia && (!op || i.anuladaPor===op));
+  const pac = new Map();
+  linhas.forEach(l=>{ const k = String(l.pacienteNid)+'|'+l.pacienteNome; if(!pac.has(k)) pac.set(k, {nid:l.pacienteNid, nome:l.pacienteNome, linhas:[], pagou:0}); const g = pac.get(k); g.linhas.push(l); g.pagou = r2(g.pagou + l.pagou); });
+  const porMetodo = {}; linhas.forEach(l=>l.ps.forEach(x=>{ porMetodo[x.metodo] = r2((porMetodo[x.metodo]||0)+x.valor); }));
+  const totalBruto = r2(Object.values(porMetodo).reduce((t,v)=>t+v,0));
+  const totalReemb = r2(reemb.reduce((t,r)=>t+(Number(r.valor)||0),0));
+  const liqMetodo = {...porMetodo}; reemb.forEach(r=>{ liqMetodo[r.metodo] = r2((liqMetodo[r.metodo]||0)-r.valor); });
+  return {dia, op, operadores, linhas, pacientes:[...pac.values()].sort((a,b)=>String(a.nome).localeCompare(String(b.nome))), porMetodo, liqMetodo, totalBruto, totalReemb, liquido:r2(totalBruto-totalReemb),
+    entidade:r2(linhas.reduce((t,l)=>t+l.entidade,0)), naoCobrado:r2(linhas.reduce((t,l)=>t+Math.max(0,l.naoCobrado),0)), reemb, anul};
+}
+function cxRelCard(){
+  const r = cxRelDados();
+  return `<div class="card" style="margin-bottom:14px;"><h3>Relatório do dia</h3><div class="csub">Pacientes atendidos no Caixa, o que pagaram e a descrição do que foi pago — para imprimir ou exportar para Excel</div>
+    <div class="toolbar"><input type="date" value="${esc(r.dia)}" onchange="cxRel.dia=this.value;render()" style="padding:7px 10px;border-radius:8px;border:1.5px solid var(--border);">
+      <select onchange="cxRel.op=this.value;render()" data-nosq="1"><option value="">Todos os operadores</option>${r.operadores.map(o=>`<option ${o===r.op?'selected':''}>${esc(o)}</option>`).join('')}</select>
+      <button class="btn solid" onclick="cxRelImprimir()">🖶 Imprimir relatório do dia</button><button class="btn" onclick="cxRelExcel()">📊 Exportar Excel</button></div>
+    <div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:6px;"><div class="price-chip">👥 Pacientes: <b>${r.pacientes.length}</b></div><div class="price-chip" style="background:var(--primary-tint);color:var(--primary-2);">Documentos: ${r.linhas.length}</div>
+      <div class="price-chip">💵 Recebido: ${fmtMZN(r.totalBruto)}</div>${r.totalReemb>0?`<div class="price-chip" style="background:var(--danger-tint);color:var(--danger);">Reembolsos: −${fmtMZN(r.totalReemb)}</div><div class="price-chip">Líquido: ${fmtMZN(r.liquido)}</div>`:''}
+      ${Object.entries(r.porMetodo).map(([k,v])=>`<div class="price-chip" style="background:var(--surface-2);color:var(--ink-soft);">${esc(k)}: ${fmtMZN(v)}</div>`).join('')}</div></div>`;
+}
+function cxRelCorpoHtml(r){
+  const lin = (t, v, b)=>`<tr><td${b?' style="font-weight:700;"':''}>${t}</td><td style="text-align:right;${b?'font-weight:700;':''}">${v}</td></tr>`;
+  return `<div style="display:flex;gap:8px;flex-wrap:wrap;margin-bottom:8px;font-size:12px;"><span><b>Pacientes atendidos:</b> ${r.pacientes.length}</span> · <span><b>Documentos:</b> ${r.linhas.length}</span> · <span><b>Recebido:</b> ${fmtMZN(r.totalBruto)}</span>${r.totalReemb>0?` · <span><b>Reembolsos:</b> −${fmtMZN(r.totalReemb)}</span> · <span><b>Líquido:</b> ${fmtMZN(r.liquido)}</span>`:''}</div>
+    ${r.pacientes.map(g=>`<div style="margin-bottom:9px;page-break-inside:avoid;"><div style="font-weight:700;font-size:12.5px;border-bottom:1px solid #999;padding-bottom:2px;">${esc(g.nome)} <span style="font-weight:400;">· NID ${esc(String(g.nid||'—'))}</span><span style="float:right;">Pagou ${fmtMZN(g.pagou)}</span></div>
+      <table class="doc-table" style="font-size:11.5px;"><tbody>${g.linhas.map(l=>`<tr><td style="width:15%;">${esc(l.numero)}<br><small>${esc(l.tipoDoc)} ${esc(l.hora)}</small></td><td>${l.itens.map(x=>`${esc(x.nome)}${x.qtd>1?' ×'+x.qtd:''} — ${fmtMZN(x.valor)}`).join('<br>')}${l.entidade>0?`<br><small>À entidade (${esc(l.entNome)}): ${fmtMZN(l.entidade)}</small>`:''}${l.naoCobrado>0.004?`<br><small>Não cobrado${l.metodoEsp?' ('+esc(l.metodoEsp)+')':''}: ${fmtMZN(l.naoCobrado)}</small>`:''}</td><td style="width:26%;text-align:right;">${l.ps.length ? l.ps.map(x=>`${esc(x.metodo)}: ${fmtMZN(x.valor)}`).join('<br>') : '<small>sem pagamento imediato</small>'}</td></tr>`).join('')}</tbody></table></div>`).join('') || '<div>Sem movimentos neste dia.</div>'}
+    <table class="doc-table" style="margin-top:8px;max-width:360px;"><tbody>${Object.entries(r.porMetodo).map(([k,v])=>lin('Recebido em '+esc(k), fmtMZN(v))).join('')}${lin('Total recebido', fmtMZN(r.totalBruto), true)}${r.totalReemb>0 ? lin('Reembolsos', '−'+fmtMZN(r.totalReemb)) + lin('Total líquido', fmtMZN(r.liquido), true) : ''}${r.entidade>0 ? lin('A facturar às entidades', fmtMZN(r.entidade)) : ''}${r.naoCobrado>0.004 ? lin('Subsidiado / a crédito (não cobrado)', fmtMZN(r.naoCobrado)) : ''}</tbody></table>
+    ${r.reemb.length ? `<h4 style="margin:10px 0 3px;">Reembolsos</h4><table class="doc-table" style="font-size:11.5px;"><tbody>${r.reemb.map(x=>`<tr><td>${esc(x.numero)} · ${esc(x.paciente)}</td><td>${esc(x.motivo||'')} (${esc(x.por||'')})</td><td style="text-align:right;">−${fmtMZN(x.valor)} (${esc(x.metodo)})</td></tr>`).join('')}</tbody></table>` : ''}
+    ${r.anul.length ? `<h4 style="margin:10px 0 3px;">Documentos anulados</h4><table class="doc-table" style="font-size:11.5px;"><tbody>${r.anul.map(i=>`<tr><td>${esc(i.numero)} · ${esc(i.pacienteNome||'')}</td><td>${esc(i.anulacaoMotivo||'')} (${esc(i.anuladaPor||'')})</td><td style="text-align:right;">${fmtMZN(i.valorAnulado!==undefined?i.valorAnulado:valorPacienteDe(i))}</td></tr>`).join('')}</tbody></table>` : ''}`;
+}
+function cxRelImprimir(){
+  if(!ehRecepcao()) return;
+  const r = cxRelDados();
+  printDoc(`<div class="doc" style="font-size:12px;">${docHeader('Relatório do dia — Caixa', r.dia)}<div style="font-size:12px;margin-bottom:8px;">Dia: <b>${fmtDate(r.dia)}</b> · Operador: <b>${esc(r.op||'todos')}</b> · Emitido em ${new Date().toLocaleString('pt-PT')} por ${esc(currentUser.nome)}</div>${cxRelCorpoHtml(r)}
+    <div style="display:flex;gap:40px;margin-top:34px;"><div style="flex:1;border-top:1px solid #000;padding-top:4px;">Caixa — ${esc(currentUser.nome)}</div><div style="flex:1;border-top:1px solid #000;padding-top:4px;">Conferido por</div></div></div>`);
+}
+function cxRelExcel(){
+  if(!ehRecepcao()) return;
+  const r = cxRelDados(), det = [];
+  r.linhas.forEach(l=>{ l.itens.forEach((x,k)=>{ det.push([r.dia, l.hora, l.numero, l.tipoDoc, l.pacienteNome, String(l.pacienteNid||''), x.nome, x.qtd, x.valor, k===0?l.total:'', k===0?l.pagou:'', k===0?l.ps.map(p=>p.metodo+' '+p.valor).join(' + '):'', k===0?l.entidade:'', k===0?l.entNome:'', k===0?l.quem:'']); }); });
+  exportarXlsx('relatorio-caixa-'+r.dia, [
+    {nome:'Resumo', larg:[36,16], linhas:[['Relatório do dia — Caixa'], ['Dia', r.dia], ['Operador', r.op||'todos'], [], ['Pacientes atendidos', r.pacientes.length], ['Documentos', r.linhas.length], ...Object.entries(r.porMetodo).map(([k,v])=>['Recebido em '+k, v]), ['Total recebido', r.totalBruto], ['Reembolsos', r.totalReemb], ['Total líquido', r.liquido], ['A facturar às entidades', r.entidade], ['Subsidiado / a crédito (não cobrado)', r.naoCobrado]]},
+    {nome:'Por paciente', larg:[34,10,10,50,14,36], linhas:[['Paciente','NID','Nº doc.','Descrição do que foi pago','Pagou (MZN)','Forma de pagamento'], ...r.pacientes.flatMap(g=>g.linhas.map(l=>[g.nome, String(g.nid||''), l.numero, l.itens.map(x=>x.nome+(x.qtd>1?' x'+x.qtd:'')).join('; '), l.pagou, l.ps.map(p=>p.metodo+' '+p.valor).join(' + ')])), ['TOTAL','','','', r.totalBruto, '']]},
+    {nome:'Detalhe', larg:[12,7,14,10,32,10,44,6,12,12,12,30,12,22,18], linhas:[['Data','Hora','Nº doc.','Tipo','Paciente','NID','Item','Qtd','Valor do item','Total do doc.','Pago pelo paciente','Forma de pagamento','À entidade','Entidade','Operador'], ...det]},
+    {nome:'Reembolsos e anulações', larg:[14,30,14,40,20,14], linhas:[['Nº doc.','Paciente','Valor','Motivo','Por','Tipo'], ...r.reemb.map(x=>[x.numero, x.paciente, -x.valor, x.motivo||'', x.por||'', 'Reembolso ('+x.metodo+')']), ...r.anul.map(i=>[i.numero, i.pacienteNome||'', i.valorAnulado!==undefined?i.valorAnulado:valorPacienteDe(i), i.anulacaoMotivo||'', i.anuladaPor||'', 'Anulado'])]}
+  ]);
+}
+
+/* ---- Laboratório: ficheiros com os resultados (PDF, Excel, Word) ---- */
+const LAB_EXT = ['pdf','xls','xlsx','csv','doc','docx','jpg','jpeg','png'], LAB_MAX = 600*1024;
+async function labFicheiroPreparar(file){
+  if(!file) throw new Error('Escolha o ficheiro (PDF, Excel ou Word).');
+  const ext = (String(file.name||'').split('.').pop()||'').toLowerCase();
+  if(!LAB_EXT.includes(ext)) throw new Error('Formato não aceite. Use PDF, Excel (.xls, .xlsx, .csv) ou Word (.doc, .docx).');
+  if(/^image\//.test(file.type||'')) return await anexoPreparar(file);
+  if(file.size>LAB_MAX) throw new Error('Ficheiro demasiado grande (máximo 600 KB). Reduza ou divida o ficheiro.');
+  return {dados:await lerDataUrl(file), mime:file.type||'application/octet-stream', nome:file.name};
+}
+function labFichLinks(o, comRemover){
+  const f = o.ficheiros||[];
+  return f.length ? f.map(x=>`<span class="tag blue" style="margin:2px 4px 2px 0;"><a href="#" onclick="anexoVer('${x.id}');return false;" style="color:inherit;text-decoration:none;">📎 ${esc(x.nome)}</a>${comRemover?` <a href="#" title="Remover" onclick="labFicheiroRemover('${o.id}','${x.id}');return false;" style="color:var(--danger);text-decoration:none;">✕</a>`:''}</span>`).join('') : '';
+}
+async function labFicheiroAnexar(id){
+  const o = pedidosExame.find(x=>x.id===id);
+  if(!o || !podeGerirOrdem(o) || !['Pago','Concluído'].includes(o.estado)) return;
+  const inp = el('rs-file'), file = inp && inp.files && inp.files[0];
+  try{
+    const a = await labFicheiroPreparar(file);
+    const em = new Date().toISOString(), aid = await Store.addDoc('anexos', {...a, refTipo:'resultado', pedidoId:id, pacienteNid:o.pacienteNid, pacienteNome:o.pacienteNome||'', por:currentUser.nome, em});
+    const fich = [...(o.ficheiros||[]), {id:aid, nome:a.nome, mime:a.mime, por:currentUser.nome, em}];
+    await Store.setDoc('pedidosExame', id, {ficheiros:fich});
+    audit('resultado_ficheiro', 'Exame', o.numero||id, `${o.pacienteNome||''} · ${a.nome}`);
+    inp.value = ''; if(el('rs-ficheiros')) el('rs-ficheiros').innerHTML = labFichLinks({...o, ficheiros:fich}, true);
+    toast(`✅ Ficheiro anexado ao paciente <b>${esc(o.pacienteNome||'')}</b>.`);
+  }catch(e){ toast('⚠️ '+e.message); }
+}
+async function labFicheiroRemover(id, aid){
+  const o = pedidosExame.find(x=>x.id===id);
+  if(!o || !podeGerirOrdem(o) || !confirm('Remover este ficheiro do pedido?')) return;
+  const fich = (o.ficheiros||[]).filter(x=>x.id!==aid);
+  await Store.setDoc('pedidosExame', id, {ficheiros:fich});
+  audit('resultado_ficheiro_removido', 'Exame', o.numero||id, o.pacienteNome||'');
+  if(el('rs-ficheiros')) el('rs-ficheiros').innerHTML = labFichLinks({...o, ficheiros:fich}, true);
+}
+
+/* ---- Historial clínico (substitui "queixa" e "exame" no prontuário) ---- */
+const histClin = x => (x && (x.historial!==undefined && x.historial!==null ? x.historial : [x.queixa, x.exame].filter(Boolean).join(' · '))) || '';
+
+/* ---- Duplicações: o mesmo paciente não paga duas vezes o mesmo serviço; um paciente tem um só NID ---- */
+function _invAnulada(o, a){ return invoices.some(i=>i.estado==='Anulada' && ((o && i.ordemId===o.id) || (a && i.apptId===a.id))); }
+function consultaDuplicada(nid, espId, data, hora, ignoreId, tipo){
+  if(!nid) return '';
+  const vivas = appointments.filter(a=>a.id!==ignoreId && String(a.pacienteNid)===String(nid) && a.data===data && !['Cancelada','Não compareceu'].includes(a.estado) && !_invAnulada(null, a));
+  const mesma = vivas.find(a=>a.especialidadeId===espId && !(tipo==='Retorno' && a.estado==='Finalizada'));
+  if(mesma) return `Este paciente já tem uma consulta de ${mesma.especialidadeNome} marcada para ${fmtDate(data)} às ${mesma.hora} (${mesma.estado}). A mesma consulta não pode ser cobrada duas vezes.`;
+  const mesmaHora = vivas.find(a=>a.hora===hora);
+  if(mesmaHora) return `Este paciente já tem uma consulta de ${mesmaHora.especialidadeNome} marcada para ${fmtDate(data)} às ${hora}. Não pode ter duas consultas à mesma hora.`;
+  return '';
+}
+function ordemDuplicada(tipo, nid, itens, intId){
+  const ids = new Set();
+  for(const it of itens){ if(ids.has(it.catId)) return `"${it.nome}" está repetido neste pedido.${tipo==='tratamento' ? ' Aumente a quantidade em vez de repetir a linha.' : ''}`; ids.add(it.catId); }
+  if(!nid || intId) return '';
+  const hoje = todayStr();
+  for(const o of ordemLista(tipo)){
+    if(String(o.pacienteNid)!==String(nid) || o.data!==hoje || o.estado==='Cancelado' || o.internamentoId || _invAnulada(o, null)) continue;
+    const rep = (o.itens||[]).find(x=>ids.has(x.catId));
+    if(rep) return `"${rep.nome}" já foi pedido para este paciente hoje (${o.numero||''} · ${o.estado}). O mesmo serviço não pode ser cobrado duas vezes no mesmo dia.`;
+  }
+  return '';
+}
+function pacienteSemelhante(d, ignoreNid){
+  const nome = xlNorm(d.nome), so = x=>String(x||'').replace(/\D/g,''), tel = so(d.contacto), nuit = so(d.nuit), bi = String(d.bi||'').replace(/\s/g,'').toLowerCase(), idade = Number(d.idade)||0;
+  const outros = patients.filter(p=>String(p.id)!==String(ignoreNid||''));
+  const forte = outros.find(p=>(bi && String(p.bi||'').replace(/\s/g,'').toLowerCase()===bi) || (nuit && so(p.nuit)===nuit) || (nome && xlNorm(p.nome)===nome && ((tel && so(p.contacto||p.tel)===tel) || (idade && Number(p.idade)===idade))));
+  if(forte) return {forte:true, p:forte};
+  const fraco = nome ? outros.find(p=>xlNorm(p.nome)===nome) : null;
+  return fraco ? {forte:false, p:fraco} : null;
+}
+/* devolve true se o registo pode avançar */
+function pacienteVerificar(d, ignoreNid){
+  const s = pacienteSemelhante(d, ignoreNid);
+  if(!s) return true;
+  const x = s.p;
+  if(s.forte){ toast(`⚠️ Este paciente já está registado: <b>${esc(x.nome)}</b> — NID <b>${esc(String(x.id))}</b>. Um paciente não pode ter dois NID: use o NID existente.`, 7000); return false; }
+  if(!confirm(`Já existe um paciente com o mesmo nome (NID ${x.id}${x.contacto?', '+x.contacto:''}${x.idade?', '+x.idade+' anos':''}).\n\nSó continue se for OUTRA pessoa (homónimo). Se for o mesmo paciente, cancele e use o NID existente.\n\nÉ outra pessoa?`)) return false;
+  return true;
+}
+async function criarPacienteNid(base){
+  const n = nextNid();
+  for(let k=0;k<60;k++){ const cand = String(n+k); try{ await Store.createOnce('patients', cand, {...base, nid:cand}); return cand; }catch(e){} }
+  throw new Error('Não foi possível atribuir um NID. Tente de novo.');
+}
+
+/* ---- Correcção, anulação e reembolso: só o Administrador autoriza; a Recepção/Caixa pede ---- */
+function pedResolvido(i, estado){ return i.pedidoCorreccao ? {pedidoCorreccao:{...i.pedidoCorreccao, estado:estado||'Resolvido', resolvidoPor:currentUser.nome, resolvidoEm:new Date().toISOString()}} : {}; }
+const pedPendente = i => !!(i.pedidoCorreccao && i.pedidoCorreccao.estado==='Pendente');
+const valorPagoDe = i => r2(pagsDe(i).reduce((t,x)=>t+x.valor,0));
+const valorReembolsado = i => r2((i.reembolsos||[]).reduce((t,x)=>t+(Number(x.valor)||0),0));
+function docAccoesHtml(i){
+  if(i.estado!=='Pago') return '';
+  const reemb = valorReembolsado(i) ? ` <span class="tag amber" title="Reembolsado">reembolsado ${fmtMZN(valorReembolsado(i))}</span>` : '';
+  if(podeAnularDoc()){
+    return `${reemb} <button class="btn sm ghost" onclick="docEditar('${i.id}')">✎ Editar</button>${valorPagoDe(i)-valorReembolsado(i)>0.004 ? ` <button class="btn sm ghost" onclick="docReembolsar('${i.id}')">↩ Reembolsar</button>` : ''} <button class="btn sm danger" onclick="docAnular('${i.id}')">Anular</button>${pedPendente(i) ? ` <button class="btn sm ghost" onclick="docRecusarPedido('${i.id}')">Recusar pedido</button>` : ''}`;
+  }
+  if(!ehRecepcao()) return reemb;
+  return reemb + (pedPendente(i) ? ` <span class="tag amber" title="${esc(i.pedidoCorreccao.motivo||'')}">pedido enviado ao Administrador</span>` : ` <button class="btn sm ghost" onclick="docPedirCorreccao('${i.id}')">Pedir correcção</button>`);
+}
+function docPedirCorreccao(id){
+  if(!ehRecepcao() || podeAnularDoc()) return;
+  const i = invoices.find(x=>x.id===id); if(!i || i.estado!=='Pago' || !i.numero || pedPendente(i)) return;
+  gmodal(`Pedir correcção — ${i.tipoDoc||'documento'} ${i.numero}`, [{id:'t', label:'O que é necessário?', type:'select', opts:[['corrigir','Corrigir dados (nome, NID, descrição)'],['anular','Anular o documento'],['reembolsar','Reembolsar o paciente']]}, {id:'m', label:'Explique o motivo *', type:'textarea'}], 'Enviar ao Administrador', async v=>{
+    const motivo = v.m.trim(); if(motivo.length<5){ toast('⚠️ Explique o motivo do pedido.'); return false; }
+    await Store.setDoc('invoices', id, {pedidoCorreccao:{tipo:v.t, motivo, por:currentUser.nome, em:new Date().toISOString(), estado:'Pendente'}});
+    audit('pedido_correccao', i.tipoDoc||'Documento', i.numero, `${v.t} · ${motivo}`); toast('✅ Pedido enviado. Só o Administrador pode autorizar a correcção, a anulação ou o reembolso.', 5000);
+  }, 'A Recepção e o Caixa não corrigem nem anulam documentos: o pedido fica registado e o Administrador decide.');
+}
+async function docRecusarPedido(id){
+  if(!podeAnularDoc()) return;
+  const i = invoices.find(x=>x.id===id); if(!i || !pedPendente(i)) return;
+  await Store.setDoc('invoices', id, pedResolvido(i, 'Recusado')); toast('Pedido recusado.');
+}
+function docReembolsar(id){
+  if(!podeAnularDoc()) return;
+  const i = invoices.find(x=>x.id===id); if(!i || i.estado!=='Pago' || !i.numero) return;
+  const maximo = r2(valorPagoDe(i)-valorReembolsado(i));
+  if(maximo<=0.004){ toast('⚠️ Este documento não tem valor pago por reembolsar.'); return; }
+  gmodal(`Reembolso — ${i.tipoDoc||'documento'} ${i.numero} · ${i.pacienteNome||''}`, [
+    {id:'v', label:`Valor a reembolsar (MZN) — máximo ${fmtMZN(maximo)}`, type:'number', step:'0.01', val:maximo},
+    {id:'f', label:'Forma de reembolso', type:'select', opts:[...FORMAS_PAG, 'Transferência bancária']},
+    {id:'r', label:'Referência (opcional)'}, {id:'m', label:'Motivo do reembolso *', type:'textarea'}], 'Registar reembolso', async v=>{
+    const val = r2(Number(v.v)), motivo = v.m.trim();
+    if(!(val>0) || val>maximo+0.004){ toast('⚠️ Indique um valor entre 0 e '+fmtMZN(maximo)+'.'); return false; }
+    if(motivo.length<5){ toast('⚠️ Explique o motivo do reembolso.'); return false; }
+    const reg = {id:'R'+Date.now(), em:new Date().toISOString(), por:currentUser.nome, valor:val, metodo:v.f, ref:v.r.trim(), motivo};
+    await Store.setDoc('invoices', id, {reembolsos:[...(i.reembolsos||[]), reg], ...pedResolvido(i)});
+    audit('reembolso', i.tipoDoc||'Documento', i.numero, `${fmtMZN(val)} · ${v.f} · motivo: ${motivo}`);
+    toast('✅ Reembolso registado. Consta do relatório do dia e do relatório financeiro.');
+    printDoc(`<div class="doc">${docHeader('Comprovativo de reembolso (sem efeitos fiscais)', i.numero)}<div style="font-size:13px;line-height:1.7;">Paciente: <b>${esc(i.pacienteNome||'')}</b> (NID ${esc(String(i.pacienteNid||''))})<br>Documento original: <b>${esc(i.numero)}</b> — ${esc(i.servico||'')}<br>Valor reembolsado: <b>${fmtMZN(val)}</b> · ${esc(v.f)}${reg.ref?' · Ref. '+esc(reg.ref):''}<br>Motivo: ${esc(motivo)}<br>Autorizado por: ${esc(currentUser.nome)} em ${new Date().toLocaleString('pt-PT')}</div>
+      <div style="display:flex;gap:40px;margin-top:40px;"><div style="flex:1;border-top:1px solid #000;padding-top:4px;">Administrador</div><div style="flex:1;border-top:1px solid #000;padding-top:4px;">Paciente (recebi)</div></div></div>`);
+  }, 'O documento mantém-se válido; o valor reembolsado é descontado das receitas no dia de hoje.');
+}
+function pedCorrBanner(){
+  if(!podeAnularDoc()) return '';
+  const l = invoices.filter(pedPendente);
+  if(!l.length) return '';
+  const nome = {corrigir:'corrigir dados', anular:'anular', reembolsar:'reembolsar'};
+  return `<div class="card" style="margin-bottom:12px;border-color:var(--warn);"><h3>Pedidos de correcção (${l.length})</h3><div class="csub">Pedidos da Recepção/Caixa que aguardam a decisão do Administrador</div>${l.slice(0,12).map(i=>`<div class="row-flex" style="justify-content:space-between;gap:8px;flex-wrap:wrap;padding:4px 0;border-top:1px dashed var(--border);"><div style="font-size:12.5px;"><b>${esc(i.numero)}</b> · ${esc(i.pacienteNome||'')} — <b>${nome[i.pedidoCorreccao.tipo]||esc(i.pedidoCorreccao.tipo)}</b>: ${esc(i.pedidoCorreccao.motivo||'')} <span class="cell-sub">(${esc(i.pedidoCorreccao.por||'')}, ${fmtDate(diaLocal(i.pedidoCorreccao.em))})</span></div><div>${i.pedidoCorreccao.tipo==='corrigir'?`<button class="btn sm" onclick="docEditar('${i.id}')">✎ Corrigir</button>`:i.pedidoCorreccao.tipo==='reembolsar'?`<button class="btn sm" onclick="docReembolsar('${i.id}')">↩ Reembolsar</button>`:`<button class="btn sm danger" onclick="docAnular('${i.id}')">Anular</button>`} <button class="btn sm ghost" onclick="docRecusarPedido('${i.id}')">Recusar</button></div></div>`).join('')}</div>`;
+}
+function relReembHtml(r){
+  const l = r.reemb||[];
+  return `<div class="doc-totais" style="width:100%;margin:0 0 12px;"><div style="font-weight:700;"><span>Reembolsos (${l.length})</span><b>${fmtMZN(l.reduce((t,x)=>t+x.valor,0))}</b></div>${l.map(x=>`<div><span>${esc(x.numero)} · ${esc(x.paciente)} — <small>${esc(x.motivo)} (${esc(x.por)}, ${fmtDate(x.dia)}, ${esc(x.metodo)})</small></span><b>${fmtMZN(x.valor)}</b></div>`).join('') || '<div><span>—</span><b>—</b></div>'}</div>`;
+}
+
 /* ================= Init ================= */
 document.addEventListener('keydown', e=>{ if(e.key==='Escape' && !forcedPassChange){ document.querySelectorAll('.modal-bg.active').forEach(m=>m.classList.remove('active')); }});
 bootApp();
+sqIniciar();
 </script>
 </body>
 </html>

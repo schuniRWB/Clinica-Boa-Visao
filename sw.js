@@ -1,5 +1,5 @@
 /* Clínica Boa Visão — service worker: abre a aplicação sem internet (os dados ficam no Firestore offline) */
-const VERSAO = 'bv-v1';
+const VERSAO = 'bv-v3';
 const CDN = [
   'https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js',
   'https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore-compat.js',
@@ -25,7 +25,7 @@ self.addEventListener('fetch', e=>{
     e.respondWith((async()=>{
       const c = await caches.open(VERSAO);
       try{
-        const r = await Promise.race([fetch(req), new Promise((_,ko)=>setTimeout(()=>ko(new Error('lento')), 4000))]);
+        const r = await Promise.race([fetch(req, {cache:'no-store'}), new Promise((_,ko)=>setTimeout(()=>ko(new Error('lento')), 4000))]);
         if(r && r.ok) c.put('index.html', r.clone());
         return r;
       }catch(err){ return (await c.match(req, {ignoreSearch:true})) || (await c.match('index.html')) || (await c.match('./')) || Response.error(); }
