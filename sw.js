@@ -1,5 +1,5 @@
 /* Clínica Boa Visão — service worker: abre a aplicação sem internet (os dados ficam no Firestore offline) */
-const VERSAO = 'bv-v3';
+const VERSAO = 'bv-v4';
 const CDN = [
   'https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js',
   'https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore-compat.js',
