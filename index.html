@@ -2361,7 +2361,7 @@ function viewAutorizacoes(){
   ${todos.filter(i=>!ids.has(i.id)).map(i=>linha(i,'')).join('') || `<tr><td colspan="6"><div class="empty">Sem registos.</div></td></tr>`}</tbody></table></div></div>`;
 }
 const autVedado = ()=> !!(configDoc && configDoc.autAdminVedado);
-const APP_VERSAO = '2026-12-02 · v23 · um NID por paciente, apagar paciente, um doente de cada vez';
+const APP_VERSAO = '2026-12-02 · v25 · nome repetido não é aceite';
 /* reconciliação: autorizações já dadas (também as de versões anteriores) libertam o atendimento que ficou preso no Caixa */
 const _recEmCurso = new Set();
 async function espReconciliar(){
@@ -3850,6 +3850,7 @@ function openCheckin(apptId){
 
 /* ================= IMPORTAÇÃO DE FICHEIROS EXCEL (administrador) ================= */
 const XL_TIPOS = {
+  funcionarios:{nome:'Funcionários / colaboradores (nome, função e salário base)', cols:[['nome','Nome',1,'Maria José Chuni'],['cargo','Função',0,'Enfermeira'],['salarioBase','Salário base',1,'12000'],['departamento','Departamento',0,'Externos'],['tipoContrato','Modalidade de contrato (Tempo indeterminado/A termo certo/A termo incerto)',0,'A termo incerto']]},
   pacientes:{nome:'Pacientes', cols:[['nid','NID',1,'1001'],['nome','Nome',1,'Maria José Chuni'],['idade','Idade',0,'34'],['sexo','Sexo',0,'F'],['contacto','Contacto',0,'841234567'],['morada','Morada',0,'Mocuba'],['ocupacao','Ocupação',0,'Professora'],['bi','BI',0,''],['nuit','NUIT',0,''],['historicoClinico','Historial clínico',0,'Cirurgia de catarata OD em 2021']]},
   despesas:{nome:'Despesas', cols:[['data','Data',0,'2026-11-05'],['categoria','Categoria',1,'Renda'],['descricao','Descrição',1,'Renda de Novembro'],['fornecedor','Fornecedor',0,'Imobiliária X'],['fornecedorNuit','NUIT do fornecedor',0,''],['docFornecedor','Documento do fornecedor',0,'FT-123'],['base','Valor base',1,'25000'],['iva','IVA %',0,'0'],['estado','Estado (Paga/Pendente)',0,'Paga'],['metodo','Método de pagamento',0,'Numerário'],['ref','Referência',0,'']]},
   especialidades:{nome:'Especialidades (com preço da consulta)', cat:'', cat_:'catalogo', cols:[['nome','Nome',1,'Oftalmologia'],['preco','Preço da consulta',1,'500']]},
@@ -3908,10 +3909,20 @@ async function xlLer(){
       const ln = i+2, o = {}; Object.entries(mapa).forEach(([h,k])=>{ o[k] = r[h]; });
       if(Object.values(o).every(v=>String(v==null?'':v).trim()==='')) return;
       const erro = m=>erros.push({ln, msg:m});
-      if(tipo==='pacientes'){
+      if(tipo==='funcionarios'){
+        const nome = String(o.nome||'').replace(/\s+/g,' ').trim(), sal = xlNum(o.salarioBase), ch = xlNorm(nome);
+        if(!nome) return erro('Nome obrigatório.');
+        if(isNaN(sal) || sal<0) return erro('Salário base inválido.');
+        if(funcionarios.some(f=>xlNorm(f.nome)===ch)) return erro(`"${nome}" já existe nos funcionários (não é alterado).`);
+        if(vistos.has(ch)) return erro(`"${nome}" aparece repetido no ficheiro.`);
+        const tc = String(o.tipoContrato||'').trim(), tcOk = TIPOS_CONTRATO.find(x=>xlNorm(x)===xlNorm(tc)) || 'A termo incerto';
+        vistos.add(ch);
+        ok.push({nome, cargo:String(o.cargo||'').trim(), departamento:String(o.departamento||'').trim(), tipoContrato:tcOk, salarioBase:r2(sal)});
+      } else if(tipo==='pacientes'){
         const nid = String(o.nid==null?'':o.nid).trim(), nome = String(o.nome||'').trim();
         if(!nid || !nome) return erro('NID e nome são obrigatórios.');
         if(nids.has(nid) || vistos.has(nid)) return erro(`NID ${nid} já existe (não é alterado).`);
+        { const nk = nomeToks(nome).join(''); const dup = patients.find(x=>nomeToks(x.nome).join('')===nk); if(dup) return erro(`Já existe um paciente com o nome "${nome}" (NID ${dup.id}) — verifique os dados.`); if(vistos.has('n:'+nk)) return erro(`O nome "${nome}" aparece repetido no ficheiro.`); vistos.add('n:'+nk); }
         vistos.add(nid); const idade = xlNum(o.idade);
         ok.push({id:nid, nid, nome, idade: isNaN(idade)?null:Math.round(idade), sexo:String(o.sexo||'').trim().toUpperCase().slice(0,1), contacto:String(o.contacto||'').trim(), morada:String(o.morada||'').trim(), ocupacao:String(o.ocupacao||'').trim(), bi:String(o.bi||'').trim(), nuit:String(o.nuit||'').trim(), sangue:'—', emergNome:'', emergParent:'', emergTel:'', alergias:'—', registadoPor:currentUser.nome, obs:'Importado de ficheiro Excel.', historicoClinico:String(o.historicoClinico||'').trim()});
       } else if(tipo==='despesas'){
@@ -3975,7 +3986,7 @@ async function xlLer(){
       }
     });
     xlState = {tipo, ok, erros};
-    const amostra = ok.slice(0,6).map(x=>`<tr>${(tipo==='pacientes'?[x.nid,x.nome,x.contacto]:tipo==='despesas'?[x.data,x.categoria,x.descricao,fmtMZN(x.total)]:['especialidades','tratamentos','exames'].includes(tipo)?[x.nome,x.categoria||'',fmtMZN(x.preco),x._upd?'(actualiza preço)':'novo']:[x.nome,x.subtipo,fmtMZN(x.preco),x.stock]).map(c=>`<td>${esc(String(c))}</td>`).join('')}</tr>`).join('');
+    const amostra = ok.slice(0,6).map(x=>`<tr>${(tipo==='funcionarios'?[x.nome,x.cargo,fmtMZN(x.salarioBase)]:tipo==='pacientes'?[x.nid,x.nome,x.contacto]:tipo==='despesas'?[x.data,x.categoria,x.descricao,fmtMZN(x.total)]:['especialidades','tratamentos','exames'].includes(tipo)?[x.nome,x.categoria||'',fmtMZN(x.preco),x._upd?'(actualiza preço)':'novo']:[x.nome,x.subtipo,fmtMZN(x.preco),x.stock]).map(c=>`<td>${esc(String(c))}</td>`).join('')}</tr>`).join('');
     el('xl-prev').innerHTML = `<div class="muted-note" style="margin:10px 0;"><b>${ok.length}</b> linha(s) válida(s) · <b>${erros.length}</b> com problemas (ignoradas).</div>
       ${ok.length?`<div class="table-wrap"><table><tbody>${amostra}</tbody></table></div><div class="cell-sub">Pré-visualização das primeiras ${Math.min(6,ok.length)} linhas.</div>`:''}
       ${erros.length?`<div style="margin-top:8px;font-size:12.5px;color:var(--danger,#b42318);">${erros.slice(0,15).map(e=>`Linha ${e.ln}: ${esc(e.msg)}`).join('<br>')}${erros.length>15?`<br>… e mais ${erros.length-15}.`:''}</div>`:''}
@@ -3988,7 +3999,10 @@ async function xlImportar(){
   const prog = (n,t)=>{ st.textContent = `A importar… ${n} de ${t}`; };
   try{
     const stamp = Date.now(), agora = new Date().toISOString();
-    if(tipo==='pacientes') await Store.bulkSet('patients', ok, prog);
+    if(tipo==='funcionarios'){
+      await Store.bulkSet('funcionarios', ok.map((f,i)=>({...f, id:'imp'+stamp+'_'+i, dataAdmissao:todayStr(), faltasMes:0, dependentes:[], ativo:true, historico:[{em:agora, por:currentUser.nome, acao:'Admissão', detalhe:`${f.cargo||'—'} · ${f.departamento||'—'} · ${f.tipoContrato} (importação Excel)`}]})), prog);
+    }
+    else if(tipo==='pacientes') await Store.bulkSet('patients', ok, prog);
     else if(['especialidades','tratamentos','exames'].includes(tipo)){
       const col = tipo, docs = ok.map((r,i)=>{ const {_upd, id, ...resto} = r; return {...resto, id: id || 'imp'+stamp+'_'+i, ...(tipo==='especialidades' && !id ? {ativo:true} : {})}; });
       await Store.bulkSet(col, docs, prog);
@@ -9309,8 +9323,8 @@ function pacienteVerificar(d, ignoreNid){
   for(const x of sem){
     const xk = docKey(docNumDe(x));
     const mesmoNome = nomeToks(x.nome).join('')===nomeToks(d.nome).join('');
-    if(mesmoNome && ((tel && so(x.contacto||x.tel)===tel) || (d.idade && Number(x.idade)===Number(d.idade)))){
-      toast(`⚠️ Este paciente já está registado: <b>${esc(x.nome)}</b> — NID <b>${esc(String(x.id))}</b> (mesmo nome e ${tel && so(x.contacto||x.tel)===tel ? 'contacto' : 'idade'}). Um paciente só pode ter um NID.`, 8000); return false; }
+    if(mesmoNome){
+      toast(`⚠️ Já existe um paciente com este nome: <b>${esc(x.nome)}</b> — NID <b>${esc(String(x.id))}</b>${x.idade?` · ${esc(String(x.idade))} anos`:''}${x.contacto?` · ${esc(String(x.contacto))}`:''}. <b>Verifique os dados</b> e use o NID existente. O registo não foi aceite; se for mesmo outra pessoa, escreva o nome completo (com todos os nomes) para o distinguir.`, 10000); return false; }
     if(!xk){
       if(ehDirector() || ehAdminClinica()){
         if(!confirm(`Existe um paciente com nome semelhante e SEM documento: ${x.nome} (NID ${x.id}).\n\nO normal é abrir essa ficha e completar o documento. Só continue se for OUTRA pessoa.\n\nÉ outra pessoa?`)) return false;
