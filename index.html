@@ -2361,7 +2361,7 @@ function viewAutorizacoes(){
   ${todos.filter(i=>!ids.has(i.id)).map(i=>linha(i,'')).join('') || `<tr><td colspan="6"><div class="empty">Sem registos.</div></td></tr>`}</tbody></table></div></div>`;
 }
 const autVedado = ()=> !!(configDoc && configDoc.autAdminVedado);
-const APP_VERSAO = '2026-12-02 · v25 · nome repetido não é aceite';
+const APP_VERSAO = '2026-12-02 · v26 · edição do fundo de maneio';
 /* reconciliação: autorizações já dadas (também as de versões anteriores) libertam o atendimento que ficou preso no Caixa */
 const _recEmCurso = new Set();
 async function espReconciliar(){
@@ -6520,8 +6520,63 @@ function finFundo(){
   <div class="card"><div class="row-flex" style="justify-content:space-between;flex-wrap:wrap;"><h3 style="margin:0;">Movimentos do fundo de maneio</h3><div class="row-flex" style="flex-wrap:wrap;">
     <button class="btn solid" onclick="fmReforco()">+ Reforço</button><button class="btn" onclick="fmDespesa()">+ Despesa paga do fundo</button><button class="btn" onclick="fmTransf()">⇄ Transferência interna</button><button class="btn" onclick="fmDevolucao()">↩ Devolução</button><button class="btn" onclick="fmImprimir()">🖶 Imprimir</button></div></div>
     <div class="csub">O fundo é constituído com dinheiro da <b>conta da empresa</b> ou do <b>caixa</b> e fica discriminado em numerário e em carteira móvel (M-Pesa / e-Mola). As despesas pagas do fundo entram nas despesas da clínica.</div>
-    <div class="table-wrap"><table><thead><tr><th>Data</th><th>Tipo</th><th>Origem / destino</th><th>Suporte</th><th>Descrição</th><th>Valor</th></tr></thead><tbody>
-    ${l.map(m=>`<tr><td class="cell-sub">${fmtDate(m.data)}</td><td><span class="tag ${m.tipo==='Reforço'?'green':m.tipo==='Despesa'?'amber':'blue'}">${m.tipo}</span></td><td>${m.tipo==='Transferência interna'?esc(m.suporte)+' → '+esc(m.destino):esc(m.fonte||'—')}</td><td>${esc(m.suporte)}</td><td>${esc(m.descricao||'')}${m.ref?` <span class="cell-sub">· ${esc(m.ref)}</span>`:''}</td><td><b>${m.tipo==='Reforço'?'+':m.tipo==='Transferência interna'?'':'−'} ${fmtMZN(m.valor)}</b></td></tr>`).join('') || `<tr><td colspan="6"><div class="empty">Ainda não há movimentos. Comece por registar o reforço inicial do fundo.</div></td></tr>`}</tbody></table></div></div>`;
+    <div class="table-wrap"><table><thead><tr><th>Data</th><th>Tipo</th><th>Origem / destino</th><th>Suporte</th><th>Descrição</th><th>Valor</th>${ehFin()?'<th></th>':''}</tr></thead><tbody>
+    ${l.map(m=>`<tr><td class="cell-sub">${fmtDate(m.data)}</td><td><span class="tag ${m.tipo==='Reforço'?'green':m.tipo==='Despesa'?'amber':'blue'}">${m.tipo}</span></td><td>${m.tipo==='Transferência interna'?esc(m.suporte)+' → '+esc(m.destino):esc(m.fonte||'—')}</td><td>${esc(m.suporte)}</td><td>${esc(m.descricao||'')}${m.ref?` <span class="cell-sub">· ${esc(m.ref)}</span>`:''}${(m.historico||[]).length?` <span class="tag grey" title="${esc((m.historico||[]).map(h=>fmtDate((h.em||'').slice(0,10))+' '+h.por+': '+h.motivo).join(' | '))}">editado</span>`:''}</td><td><b>${m.tipo==='Reforço'?'+':m.tipo==='Transferência interna'?'':'−'} ${fmtMZN(m.valor)}</b></td>${ehFin()?`<td style="white-space:nowrap;"><button class="btn sm ghost" onclick="fmEditar('${m.id}')">Editar</button><button class="btn sm danger" onclick="fmEliminar('${m.id}')">Eliminar</button></td>`:''}</tr>`).join('') || `<tr><td colspan="7"><div class="empty">Ainda não há movimentos. Comece por registar o reforço inicial do fundo.</div></td></tr>`}</tbody></table></div></div>`;
+}
+function fmSaldosDe(lista){
+  const s = {}; FM_SUP.forEach(x=>{ s[x] = 0; });
+  lista.forEach(m=>{ const v = Number(m.valor)||0;
+    if(m.tipo==='Reforço') s[m.suporte] += v; else if(m.tipo==='Despesa' || m.tipo==='Devolução') s[m.suporte] -= v;
+    else if(m.tipo==='Transferência interna'){ s[m.suporte] -= v; s[m.destino] += v; } });
+  return s;
+}
+/* devolve o suporte que ficaria negativo com esta lista de movimentos ('' se nenhum) */
+function fmNegativo(lista){ const s = fmSaldosDe(lista); return FM_SUP.find(x=>r2(s[x])<-0.004) || ''; }
+/* O Financeiro (e o Administrador) corrige movimentos do fundo; fica o histórico da alteração e a auditoria */
+function fmEditar(id){
+  const m = fundoManeio.find(x=>x.id===id); if(!m || !ehFin()) return;
+  const campos = [{id:'data', label:'Data', type:'date', val:m.data||todayStr()}];
+  if(m.tipo==='Transferência interna'){ campos.push({id:'sup', label:'De', type:'select', opts:FM_SUP, val:m.suporte}, {id:'dest', label:'Para', type:'select', opts:FM_SUP, val:m.destino}); }
+  else {
+    if(m.tipo!=='Despesa') campos.push({id:'fonte', label:m.tipo==='Reforço'?'Fonte do dinheiro':'Devolvido para', type:'select', opts:FM_FONTES, val:m.fonte||FM_FONTES[0]});
+    campos.push({id:'sup', label:m.tipo==='Reforço'?'Entra em':'Sai de / pago com', type:'select', opts:FM_SUP, val:m.suporte});
+  }
+  campos.push({id:'valor', label:'Valor (MZN)', type:'number', step:'0.01', val:m.valor}, {id:'desc', label:'Descrição', val:m.descricao||''}, {id:'ref', label:'Referência / comprovativo', val:m.ref||''}, {id:'motivo', label:'Motivo da correcção *'});
+  gmodal('Editar movimento — '+m.tipo, campos, 'Guardar alteração', async v=>{
+    const valor = r2(v.valor), motivo = (v.motivo||'').trim();
+    if(!(valor>0)){ toast('⚠️ Indique o valor.'); return false; }
+    if(motivo.length<3){ toast('⚠️ Indique o motivo da correcção.'); return false; }
+    if(m.tipo==='Transferência interna' && v.sup===v.dest){ toast('⚠️ Os suportes têm de ser diferentes.'); return false; }
+    const novo = {...m, data:v.data||m.data, suporte:v.sup, valor, descricao:(v.desc||'').trim(), ref:(v.ref||'').trim()};
+    if(m.tipo==='Transferência interna') novo.destino = v.dest; else if(m.tipo!=='Despesa') novo.fonte = v.fonte;
+    const neg = fmNegativo(fundoManeio.map(x=>x.id===id ? novo : x));
+    if(neg){ toast(`⚠️ Com esta alteração o saldo em ${neg} ficaria negativo.`, 6000); return false; }
+    const mudou = ['data','suporte','destino','fonte','valor','descricao','ref'].filter(k=>String(m[k]===undefined?'':m[k])!==String(novo[k]===undefined?'':novo[k]));
+    if(!mudou.length){ toast('Nada foi alterado.'); return; }
+    const antes = mudou.map(k=>`${k}: ${m[k]===undefined?'—':m[k]} → ${novo[k]===undefined?'—':novo[k]}`).join('; ');
+    const hist = (m.historico||[]).concat([{em:new Date().toISOString(), por:currentUser.nome, motivo, alteracoes:antes}]);
+    const {id:_i, ...resto} = novo;
+    await Store.setDoc('fundoManeio', id, {...resto, historico:hist});
+    if(m.tipo==='Despesa' && m.despesaId){
+      const d = despesas.find(x=>x.id===m.despesaId);
+      if(d){ const taxa = Number(d.ivaTaxa)||0, base = r2(valor/(1+taxa/100)), dsc = novo.descricao.includes(': ') ? novo.descricao.split(': ').slice(1).join(': ') : novo.descricao;
+        await Store.setDoc('despesas', d.id, {data:novo.data, pagaEm:novo.data, descricao:dsc, desc:dsc, docFornecedor:novo.ref, refPagamento:novo.ref, base, ivaValor:r2(valor-base), total:valor, valor, suporteFundo:novo.suporte}); }
+    }
+    audit('fundo_maneio_editado', 'Fundo de maneio', m.tipo, `${antes} · motivo: ${motivo}`);
+    toast('✅ Movimento corrigido.');
+  });
+}
+async function fmEliminar(id){
+  const m = fundoManeio.find(x=>x.id===id); if(!m || !ehFin()) return;
+  const neg = fmNegativo(fundoManeio.filter(x=>x.id!==id));
+  if(neg){ toast(`⚠️ Não é possível eliminar: o saldo em ${neg} ficaria negativo. Corrija primeiro os movimentos seguintes.`, 6500); return; }
+  const dsp = m.tipo==='Despesa' && m.despesaId ? despesas.find(x=>x.id===m.despesaId) : null;
+  const motivo = (prompt(`Eliminar o movimento "${m.tipo} · ${fmtMZN(m.valor)} · ${m.descricao||''}"${dsp?' e a despesa ligada ('+(dsp.numero||'')+')':''}?\n\nEscreva o motivo para confirmar:`)||'').trim();
+  if(motivo.length<3){ toast('Cancelado — nada foi eliminado.'); return; }
+  await Store.deleteDoc('fundoManeio', id);
+  if(dsp) await Store.deleteDoc('despesas', dsp.id);
+  audit('fundo_maneio_eliminado', 'Fundo de maneio', m.tipo, `${fmtMZN(m.valor)} · ${m.suporte} · ${m.descricao||''}${dsp?' · despesa '+(dsp.numero||''):''} · motivo: ${motivo}`);
+  toast('✅ Movimento eliminado.');
 }
 function fmGravar(m){ return Store.addDoc('fundoManeio', {...m, valor:r2(m.valor), por:currentUser.nome, criadoEm:new Date().toISOString()}); }
 function fmSaldoOk(sup, valor){ const s = fmSaldos()[sup]; if(r2(valor) > s){ toast(`⚠️ Saldo insuficiente em ${sup} (disponível: ${fmtMZN(s)}).`); return false; } return true; }
