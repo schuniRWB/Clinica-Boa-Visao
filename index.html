@@ -1770,13 +1770,14 @@ async function apgApagar(){
 
 /* ================= REQUISIÇÕES INTERNAS DE PAGAMENTO =================
    Fluxo: Financeiro (nível 2) emite → Tesoureiro (Financeiro nível 1) verifica a conformidade (e autoriza se a despesa for corrente e pontual)
-   → Administrador Director autoriza/rejeita (ou dá visto, se a tesoureira já autorizou). O Administrador da Clínica não tem acesso. */
+   → Administrador Director autoriza/rejeita (ou dá visto, se a tesoureira já autorizou). O Administrador da Clínica também pode emitir requisições (não paga nem autoriza). */
 let requisicoes = [];
 const nivelDe = u => !u ? '' : (u.role==='admin' ? (u.nivel==='clinica' ? 'clinica' : 'director') : (u.role==='financeiro' ? (u.nivel==='1' ? '1' : '2') : ''));
 const ehDirector = ()=> !!currentUser && currentUser.role==='admin' && nivelDe(currentUser)==='director';
 const ehTesoureiro = ()=> !!currentUser && currentUser.role==='financeiro' && nivelDe(currentUser)==='1';
 const ehFin2 = ()=> !!currentUser && currentUser.role==='financeiro' && nivelDe(currentUser)==='2';
-const podeReq = ()=> ehDirector() || ehTesoureiro() || ehFin2();
+const ehEmissor = ()=> ehFin2() || ehAdminClinica();   // quem pode elaborar requisições
+const podeReq = ()=> ehDirector() || ehTesoureiro() || ehFin2() || ehAdminClinica();
 function roleLabel(u){
   if(!u) return '';
   if(u.role==='admin') return nivelDe(u)==='director' ? 'Administrador — Director' : 'Administrador da Clínica';
@@ -1795,7 +1796,7 @@ const num2 = n => Number(n||0).toLocaleString('pt-PT',{minimumFractionDigits:2, 
 function reqPendentesMinhas(){
   if(ehTesoureiro()) return requisicoes.filter(r=>r.estado==='Emitida');
   if(ehDirector()) return requisicoes.filter(r=>r.estado==='Emitida' || r.estado==='Conforme' || (r.estado==='Autorizada' && r.autorizadoNivel==='tesoureira' && !r.vistoDirector));
-  if(ehFin2()) return requisicoes.filter(r=>r.estado==='Não conforme');
+  if(ehEmissor()) return requisicoes.filter(r=>r.estado==='Não conforme');
   return [];
 }
 let _reqUltimo;
@@ -1825,11 +1826,12 @@ let reqFiltro = 'tratar';
 function reqSetFiltro(v){ reqFiltro = v; render(); }
 function viewRequisicoes(){
   if(!podeReq()) return `<div class="card"><div class="empty">Sem acesso às requisições.</div></div>`;
+  if(ehAdminClinica() && reqFiltro==='fundos') reqFiltro = 'tratar';
   const minhas = reqPendentesMinhas(), ids = new Set(minhas.map(r=>r.id));
   const l = [...requisicoes].filter(r=>reqFiltro==='todas' || ids.has(r.id)).sort((a,b)=>(b.numero||'').localeCompare(a.numero||''));
-  return `<div class="page-head"><div><h1>Requisições de pagamento</h1><div class="desc">${ehFin2()?'Emita a requisição; a tesoureira verifica a conformidade e o Director autoriza.':ehTesoureiro()?'Verifique a conformidade. Pode autorizar despesas correntes e pontuais; as restantes são autorizadas pelo Director.':'Autorize ou rejeite as requisições. Se a tesoureira já autorizou, dê o seu visto.'}</div></div>
-    ${ehFin2()?`<div class="page-actions"><button class="btn solid" onclick="reqForm()">+ Nova requisição</button></div>`:''}</div>
-  <div class="tabs"><div class="tab ${reqFiltro==='tratar'?'active':''}" onclick="reqSetFiltro('tratar')">Por tratar (${minhas.length})</div><div class="tab ${reqFiltro==='todas'?'active':''}" onclick="reqSetFiltro('todas')">Todas (${requisicoes.length})</div><div class="tab ${reqFiltro==='fundos'?'active':''}" onclick="reqSetFiltro('fundos')">Fundos e pagamentos</div></div>
+  return `<div class="page-head"><div><h1>Requisições de pagamento</h1><div class="desc">${ehEmissor()?'Emita a requisição; a tesoureira verifica a conformidade e o Director autoriza.':ehTesoureiro()?'Verifique a conformidade. Pode autorizar despesas correntes e pontuais; as restantes são autorizadas pelo Director.':'Autorize ou rejeite as requisições. Se a tesoureira já autorizou, dê o seu visto.'}</div></div>
+    ${ehEmissor()?`<div class="page-actions"><button class="btn solid" onclick="reqForm()">+ Nova requisição</button></div>`:''}</div>
+  <div class="tabs"><div class="tab ${reqFiltro==='tratar'?'active':''}" onclick="reqSetFiltro('tratar')">Por tratar (${minhas.length})</div><div class="tab ${reqFiltro==='todas'?'active':''}" onclick="reqSetFiltro('todas')">Todas (${requisicoes.length})</div>${ehAdminClinica()?'':`<div class="tab ${reqFiltro==='fundos'?'active':''}" onclick="reqSetFiltro('fundos')">Fundos e pagamentos</div>`}</div>
   ${reqFiltro==='fundos' ? viewReqFundos() : `<div class="card"><div class="table-wrap"><table><thead><tr><th>Nº</th><th>Data</th><th>Fornecedor</th><th>Propósito</th><th>Total</th><th>Natureza</th><th>Estado</th><th></th></tr></thead><tbody>
   ${l.map(r=>`<tr><td>${esc(r.numero)}</td><td class="cell-sub">${fmtDate(r.elaboradoEm)}</td><td class="cell-name">${esc(r.fornecedor)}</td><td class="cell-sub">${esc((r.proposito||'').slice(0,60))}</td><td><b>MZN ${num2(r.total)}</b></td><td class="cell-sub">${r.natureza==='corrente'?'Corrente e pontual':'Não corrente'}</td>
     <td>${reqTag(r)}${r.estado==='Rejeitada'||r.estado==='Não conforme'?`<div class="cell-sub" style="color:#b00;max-width:220px;">${esc(r.motivo||'')}</div>`:''}${r.vistoDirector?`<div class="cell-sub">Visto do Director${r.vistoDirector.nota?': '+esc(r.vistoDirector.nota):''}</div>`:''}</td>
@@ -1837,7 +1839,7 @@ function viewRequisicoes(){
 }
 function reqAcoes(r){
   const b = [`<button class="btn sm ghost" onclick="reqVer('${r.id}')">Ver</button>`], pend = r.estado==='Emitida' || r.estado==='Conforme';
-  if(ehFin2() && (r.estado==='Emitida' || r.estado==='Não conforme')){ b.push(`<button class="btn sm" onclick="reqForm('${r.id}')">Editar</button><button class="btn sm danger" onclick="reqCancelar('${r.id}')">Cancelar</button>`); }
+  if(ehEmissor() && (r.estado==='Emitida' || r.estado==='Não conforme')){ b.push(`<button class="btn sm" onclick="reqForm('${r.id}')">Editar</button><button class="btn sm danger" onclick="reqCancelar('${r.id}')">Cancelar</button>`); }
   if(ehTesoureiro() && r.estado==='Emitida'){ b.push(`<button class="btn sm solid" onclick="reqConforme('${r.id}')">Conforme</button><button class="btn sm danger" onclick="reqNaoConforme('${r.id}')">Não conforme</button>`); }
   if(ehTesoureiro() && pend && r.natureza==='corrente'){ b.push(`<button class="btn sm solid" onclick="reqAutorizar('${r.id}')">Autorizar</button>`); }
   if(ehDirector() && pend){ b.push(`<button class="btn sm solid" onclick="reqAutorizar('${r.id}')">Autorizar</button><button class="btn sm danger" onclick="reqRejeitar('${r.id}')">Rejeitar</button>`); }
@@ -1879,7 +1881,7 @@ function reqRecalc(){
 }
 function reqAddLinha(i){ if(document.querySelectorAll('#rq-itens [data-rql]').length>=8){ toast('⚠️ O modelo tem no máximo 8 linhas.'); return; } el('rq-itens').insertAdjacentHTML('beforeend', reqLinhaHtml(i||{})); reqRecalc(); }
 function reqForm(id){
-  if(!ehFin2()) return;
+  if(!ehEmissor()) return;
   const r = id ? requisicoes.find(x=>x.id===id) : null;
   if(id && (!r || !(r.estado==='Emitida' || r.estado==='Não conforme'))) return;
   let m = el('modal-req');
@@ -1902,7 +1904,7 @@ function reqForm(id){
   reqRecalc(); openModal('modal-req');
 }
 async function reqGuardar(id){
-  if(!ehFin2()) return;
+  if(!ehEmissor()) return;
   const forn = el('rq-forn').value.trim(), prop = el('rq-prop').value.trim();
   const t = reqTotais(reqLerLinhas().filter(i=>i.descricao.trim()||Number(i.qtd)||Number(i.preco)), Number(el('rq-imposto').value)||0);
   if(!forn){ toast('⚠️ Indique o fornecedor.'); return; }
@@ -1933,7 +1935,7 @@ async function reqMover(id, froms, to, patch){
   await Store.setDoc('requisicoes', id, patch); return true;
 }
 const reqGet = id => requisicoes.find(x=>x.id===id);
-async function reqCancelar(id){ const r = reqGet(id); if(!r || !ehFin2() || !confirm('Cancelar esta requisição?')) return; if(await reqMover(id, ['Emitida','Não conforme'], 'Cancelada', {canceladaPor:currentUser.nome, canceladaEm:new Date().toISOString()})) audit('requisicao_cancelada','Requisição',r.numero,''); }
+async function reqCancelar(id){ const r = reqGet(id); if(!r || !ehEmissor() || !confirm('Cancelar esta requisição?')) return; if(await reqMover(id, ['Emitida','Não conforme'], 'Cancelada', {canceladaPor:currentUser.nome, canceladaEm:new Date().toISOString()})) audit('requisicao_cancelada','Requisição',r.numero,''); }
 async function reqConforme(id){
   const r = reqGet(id); if(!r || !ehTesoureiro() || r.estado!=='Emitida') return;
   if(await reqMover(id, ['Emitida'], 'Conforme', {conformidade:'Conforme', verificadoPor:currentUser.nome, verificadoEm:new Date().toISOString(), motivo:''})){ audit('requisicao_conforme','Requisição',r.numero,''); toast('✅ Conformidade dada.'); }
@@ -2390,7 +2392,7 @@ function viewAutorizacoes(){
   ${todos.filter(i=>!ids.has(i.id)).map(i=>linha(i,'')).join('') || `<tr><td colspan="6"><div class="empty">Sem registos.</div></td></tr>`}</tbody></table></div></div>`;
 }
 const autVedado = ()=> !!(configDoc && configDoc.autAdminVedado);
-const APP_VERSAO = '2026-12-02 · v27 · novos perfis e pagamento de requisições';
+const APP_VERSAO = '2026-12-02 · v28 · edição de receitas e pedidos, dispensa parcial';
 /* reconciliação: autorizações já dadas (também as de versões anteriores) libertam o atendimento que ficou preso no Caixa */
 const _recEmCurso = new Set();
 async function espReconciliar(){
@@ -4810,7 +4812,7 @@ function viewProntuario(){
     <div class="card">
       <h3>Receitas emitidas</h3>
       <div style="display:flex;flex-direction:column;gap:8px;">
-        ${receitasPaciente.map(r=>`<div class="row-flex" style="justify-content:space-between;"><div><div class="cell-name" style="font-size:12.5px;">${r.numero}</div><div class="cell-sub">${fmtDate(r.data)} · ${esc(r.medicoNome)}</div></div><div class="row-flex">${statusTag(r.estado)}<button class="btn sm ghost" onclick="reimprimirReceita('${r.id}')">🖶</button></div></div>`).join("") || `<div class="empty">Sem receitas.</div>`}
+        ${receitasPaciente.map(r=>`<div class="row-flex" style="justify-content:space-between;"><div><div class="cell-name" style="font-size:12.5px;">${r.numero}</div><div class="cell-sub">${fmtDate(r.data)} · ${esc(r.medicoNome)}</div></div><div class="row-flex">${statusTag(r.estado)}${rxEditavel(r)?`<button class="btn sm" onclick="rxEditar('${r.id}')">✎ Editar</button>`:''}<button class="btn sm ghost" onclick="reimprimirReceita('${r.id}')">🖶</button></div></div>`).join("") || `<div class="empty">Sem receitas.</div>`}
       </div>
     </div>
   </div>
@@ -4960,7 +4962,19 @@ function renderProntuarioDoc(nid){
 
 /* ---- Prescrição ---- */
 let rxCounter = 0;
+const rxEditavel = r => !!r && r.estado==='Pendente' && !!currentUser && (currentUser.role==='admin' || r.medicoId===currentUser.id);
+function rxEditar(id){
+  const r = receitas.find(x=>x.id===id); if(!rxEditavel(r)){ toast('⚠️ Só se edita uma receita ainda não dispensada.'); return; }
+  openRxModal(r.pacienteNid, r.apptId||''); window._rxEdit = id;
+  document.getElementById('rx-items').innerHTML = ''; rxCounter = 0;
+  r.itens.forEach(it=>{ addRxItem(); const row = document.getElementById('rxi-'+rxCounter), inp = row.querySelectorAll('input'); inp[0].value = it.medicamento||''; inp[1].value = it.dose||''; inp[2].value = it.duracao||''; if(it.freq) row.querySelector('select').value = it.freq; });
+  document.getElementById('rx-instr').value = r.instrucoes||'';
+  document.querySelector('#modal-rx .modal-head h3').textContent = 'Editar receita '+r.numero;
+  document.querySelector('#modal-rx .modal-foot .solid').textContent = 'Guardar alterações';
+}
 function openRxModal(pacienteNid, apptId){
+  window._rxEdit = null;
+  document.querySelector('#modal-rx .modal-head h3').textContent = 'Nova prescrição'; document.querySelector('#modal-rx .modal-foot .solid').textContent = 'Emitir receita';
   window._rxPatient = pacienteNid; window._rxAppt = apptId;
   document.getElementById('rx-items').innerHTML = ""; rxCounter = 0;
   addRxItem();
@@ -4990,6 +5004,16 @@ async function issueRx(){
   }).filter(i=>i.medicamento);
   if(!itens.length){ toast("⚠️ Adicione pelo menos um medicamento."); return; }
   const p = patientByNid(window._rxPatient);
+  if(window._rxEdit){
+    const r0 = receitas.find(x=>x.id===window._rxEdit);
+    if(!rxEditavel(r0)){ closeModal('modal-rx'); toast('⚠️ Esta receita já foi dispensada e não pode ser editada.'); return; }
+    const hist = (r0.historico||[]).concat([{em:new Date().toISOString(), por:currentUser.nome, antes:r0.itens.map(i=>i.medicamento).join(', ')}]);
+    await Store.setDoc('receitas', r0.id, {itens, instrucoes:document.getElementById('rx-instr').value, editadaPor:currentUser.nome, editadaEm:new Date().toISOString(), historico:hist});
+    audit('receita_editada','Receita',r0.numero,`${r0.pacienteNome} · ${itens.map(i=>i.medicamento).join(', ')}`);
+    window._rxEdit = null; closeModal('modal-rx'); toast(`✅ Receita <b>${r0.numero}</b> actualizada.`);
+    printDoc(renderRxDoc({...r0, itens, instrucoes:document.getElementById('rx-instr').value}));
+    return;
+  }
   const numero = await docSeq("RX");
   await Store.addDoc('receitas', {
     numero, pacienteNid: window._rxPatient, pacienteNome: p.nome, apptId: window._rxAppt||'',
@@ -5009,6 +5033,7 @@ function renderRxDoc(r){
       <tbody>${r.itens.map(i=>`<tr><td>${esc(i.medicamento)}</td><td>${esc(i.dose)||'—'}</td><td>${i.freq}</td><td>${esc(i.duracao)||'—'}</td></tr>`).join("")}</tbody></table>
     </div>
     ${r.estado==='Rejeitada'?`<div class="doc-section" style="border:1px solid #999;padding:8px;font-size:12px;"><b>Nota:</b> receita não dispensada na farmácia da clínica — ${esc(r.motivoRejeicao||'')}. Pode ser aviada noutra farmácia.</div>`:''}
+    ${r.dispensaParcial&&r.notaFarmacia?`<div class="doc-section" style="border:1px solid #999;padding:8px;font-size:12px;"><b>Nota da farmácia:</b> ${esc(r.notaFarmacia)}</div>`:''}
     ${r.instrucoes?`<div class="doc-section"><div class="lab">Instruções</div><div style="font-size:12.5px;">${esc(r.instrucoes)}</div></div>`:''}
     ${docFooter(r.medicoNome)}
   </div>`;
@@ -5635,8 +5660,8 @@ function viewMinhasReceitas(){
   return `<div class="page-head"><div><h1>Minhas receitas</h1><div class="desc">Estado de cada receita enviada à farmácia. As rejeitadas mostram o motivo e podem ser impressas.</div></div></div>
   <div class="card"><div class="table-wrap"><table><thead><tr><th>Nº</th><th>Paciente</th><th>Data</th><th>Medicamentos</th><th>Estado</th><th></th></tr></thead><tbody>
   ${l.map(r=>`<tr ${r.estado==='Rejeitada'&&!r.rejeicaoVista?'style="background:#fff4f4;"':''}><td>${r.numero}</td><td class="cell-name">${esc(r.pacienteNome)}</td><td class="cell-sub">${fmtDate(r.data)}</td><td class="cell-sub">${r.itens.map(i=>esc(i.medicamento)).join(', ')}</td>
-    <td>${statusTag(r.estado)}${r.estado==='Rejeitada'?`<div class="cell-sub" style="color:#b00;max-width:280px;">${esc(r.motivoRejeicao||'')}<br>por ${esc(r.rejeitadaPor||'')} · ${fmtDate(r.rejeitadaEm)}</div>`:''}</td>
-    <td style="white-space:nowrap;"><button class="btn sm" onclick="rxImprimirMedico('${r.id}')">🖶 Imprimir</button>${r.estado==='Rejeitada'&&!r.rejeicaoVista?` <button class="btn sm ghost" onclick="rxVista('${r.id}')">Marcar como vista</button>`:''}</td></tr>`).join('') || `<tr><td colspan="6"><div class="empty">Ainda não emitiu receitas.</div></td></tr>`}</tbody></table></div></div>`;
+    <td>${statusTag(r.estado)}${r.dispensaParcial?`<div class="cell-sub" style="max-width:280px;"><span class="tag amber">Dispensa parcial</span> ${esc(r.notaFarmacia||'')}</div>`:''}${r.estado==='Rejeitada'?`<div class="cell-sub" style="color:#b00;max-width:280px;">${esc(r.motivoRejeicao||'')}<br>por ${esc(r.rejeitadaPor||'')} · ${fmtDate(r.rejeitadaEm)}</div>`:''}</td>
+    <td style="white-space:nowrap;"><button class="btn sm" onclick="rxImprimirMedico('${r.id}')">🖶 Imprimir</button>${rxEditavel(r)?` <button class="btn sm solid" onclick="rxEditar('${r.id}')">✎ Editar</button>`:''}${r.estado==='Rejeitada'&&!r.rejeicaoVista?` <button class="btn sm ghost" onclick="rxVista('${r.id}')">Marcar como vista</button>`:''}</td></tr>`).join('') || `<tr><td colspan="6"><div class="empty">Ainda não emitiu receitas.</div></td></tr>`}</tbody></table></div></div>`;
 }
 function rxImprimirMedico(id){ const r = receitas.find(x=>x.id===id); if(r && (r.medicoId===currentUser.id || currentUser.role==='admin')) printDoc(renderRxDoc(r)); }
 async function rxVista(id){ const r = receitas.find(x=>x.id===id); if(r && r.medicoId===currentUser.id) await Store.setDoc('receitas', id, {rejeicaoVista:true}); }
@@ -5663,15 +5688,16 @@ function openDispensarModal(rxId){
   el('dispensar-body').innerHTML = `
     <div class="doc-grid" style="font-size:13px;margin-bottom:14px;"><div><b>Paciente:</b> ${esc(r.pacienteNome)}</div><div><b>Médico:</b> ${esc(r.medicoNome||'')}</div></div>
     <div class="muted-note" style="margin-bottom:12px;">Tipo de paciente: <b>${esc(pagLabel(pg))}</b>${pg.tipo!=='individual'?' — o que estiver coberto pelo plano é facturado à entidade':''}</div>
-    ${r.itens.map((it,idx)=>{ const sug = dispSugestao(it, venda);
+    ${r.itens.map((it,idx)=>{ const sug0 = dispSugestao(it, venda), sug = sug0 && Number(sug0.stock)>=1 ? sug0 : null;
       return `<div class="sale-row">
-        <select id="disp-prod-${idx}" data-sqforce="1" onchange="dispRecalc()"><option value="">— escolher produto —</option>${venda.map(m=>`<option value="${m.id}" ${sug&&sug.id===m.id?'selected':''}>${esc(m.nome)} — ${fmtMZN(m.preco)} (stock ${m.stock})</option>`).join("")}</select>
+        <select id="disp-prod-${idx}" data-sqforce="1" onchange="dispRecalc()"><option value="">— não disponível: não dispensar —</option>${venda.map(m=>`<option value="${m.id}" ${sug&&sug.id===m.id?'selected':''}>${esc(m.nome)} — ${fmtMZN(m.preco)} (${Number(m.stock)>=1?'stock '+m.stock:'SEM STOCK'})</option>`).join("")}</select>
         <input type="number" id="disp-qtd-${idx}" value="1" min="1" onchange="dispRecalc()" title="Quantidade a dispensar">
         <span class="cell-sub"><b>Receitado:</b> ${esc(it.medicamento)}</span><span class="cell-sub">${esc(it.dose||'')} · ${esc(it.duracao||'')}</span><span class="cell-sub" id="disp-linha-${idx}"></span>
       </div>`; }).join("")}
     <div class="field-row" style="margin-top:12px;"><div class="field" id="disp-metodo-box" style="flex:2 1 300px;"><label>Forma(s) de pagamento (parte do paciente)</label>${pmHtml("disp-pm")}</div>
       <div class="field"><label style="visibility:hidden;">Total</label><div class="price-chip" id="disp-total">Total: MZN 0</div></div></div>
-    <div class="muted-note">Confirme o produto e a quantidade a dispensar. Produtos expirados ou inactivos não aparecem.</div>`;
+    <div class="field" style="margin-top:10px;"><label>Nota da farmácia (medicamentos que não foram dispensados)</label><textarea id="disp-nota" rows="2" oninput="this.dataset.manual='1'" placeholder="Preenchida automaticamente com os medicamentos sem stock"></textarea></div>
+    <div class="muted-note">Dispense o que existe em stock: os medicamentos marcados "não disponível" ficam na nota (o médico vê-a) e só se factura o que é dispensado. Produtos expirados ou inactivos não aparecem.</div>`;
   dispRecalc();
   openModal('modal-dispensar');
 }
@@ -5695,12 +5721,14 @@ function dispItens(r){
   }
   return itens;
 }
+function dispFaltas(r){ return r.itens.filter((_,idx)=>{ const sel = el('disp-prod-'+idx), q = Math.floor(Number(el('disp-qtd-'+idx)&&el('disp-qtd-'+idx).value)||0); return !sel || !sel.value || q<1; }); }
 function dispRecalc(){
   const r = receitas.find(x=>x.id===window._dispRx); if(!r) return;
   const itens = dispItens(r), pg = window._dispPg;
   let usado = 0; itens.forEach(it=>{ const cv = dividirCobertura(it.subtotal, pg, it.cat, it.produtoId, r.pacienteNid, null, usado); it.valorEntidade = cv.valorEntidade; usado += cv.valorEntidade; });
   r.itens.forEach((_,idx)=>{ const l = el('disp-linha-'+idx), sel = el('disp-prod-'+idx), m = sel ? medById(sel.value) : null, q = Math.floor(Number(el('disp-qtd-'+idx).value)||0);
-    if(l) l.innerHTML = m && q>0 ? `${q} × ${fmtMZN(m.preco)} = <b>${fmtMZN(r2((Number(m.preco)||0)*q))}</b>${Number(m.stock)<q?' <span style="color:#b00;">· sem stock suficiente</span>':''}` : '<span style="color:#b00;">sem produto escolhido</span>'; });
+    if(l) l.innerHTML = m && q>0 ? `${q} × ${fmtMZN(m.preco)} = <b>${fmtMZN(r2((Number(m.preco)||0)*q))}</b>${Number(m.stock)<q?' <span style="color:#b00;">· sem stock suficiente</span>':''}` : '<span style="color:#b00;">não será dispensado nem facturado (fica na nota)</span>'; });
+  { const nota = el('disp-nota'); if(nota && nota.dataset.manual!=='1'){ const f = dispFaltas(r); nota.value = f.length ? 'Não dispensado por falta de stock: '+f.map(i=>i.medicamento+(i.dose?' '+i.dose:'')).join('; ')+'. Adquirir noutra farmácia.' : ''; } }
   const total = r2(itens.reduce((t,i)=>t+i.subtotal,0)), ve = r2(itens.reduce((t,i)=>t+(i.valorEntidade||0),0)), sb = r2(itens.filter(i=>i.isento).reduce((t,i)=>t+i.subtotal,0));
   el('disp-total').textContent = 'Total: '+fmtMZN(total)+(pg.tipo!=='individual' ? ` · Entidade ${fmtMZN(ve)} · Paciente ${fmtMZN(total-ve)}` : '')+(sb>0 ? ` · Isento (subsídio) ${fmtMZN(sb)} · Paciente paga ${fmtMZN(r2(total-ve-sb))}` : '');
   el('disp-metodo-box').style.display = total-ve-sb>0 ? '' : 'none';
@@ -5711,7 +5739,7 @@ async function confirmDispensar(){
   if(!r || r.estado!=='Pendente'){ closeModal('modal-dispensar'); toast("⚠️ Esta receita já foi dispensada."); return; }
   const itens = dispItens(r), pg = window._dispPg;
   if(!itens.length){ toast("⚠️ Seleccione os produtos a dispensar."); return; }
-  if(itens.length < r.itens.length && !confirm(`${r.itens.length-itens.length} medicamento(s) da receita ficam sem produto escolhido e NÃO serão dispensados nem facturados. Continuar?`)) return;
+  const faltas = dispFaltas(r), parcial = faltas.length>0, notaF = ((el('disp-nota')&&el('disp-nota').value)||'').trim() || (parcial ? 'Não dispensado: '+faltas.map(i=>i.medicamento).join('; ')+'.' : '');
   for(const it of itens){ const m = medById(it.produtoId); if(prodExpirado(m) || !prodAtivo(m)){ toast(`⚠️ ${m.nome} está expirado ou inactivo e não pode ser dispensado.`); return; } if(Number(m.stock)<it.qtd){ toast(`⚠️ Stock insuficiente de ${m.nome} (disponível: ${m.stock}).`); return; } }
   let usado = 0; itens.forEach(it=>{ const cv = dividirCobertura(it.subtotal, pg, it.cat, it.produtoId, r.pacienteNid, null, usado); it.valorEntidade = cv.valorEntidade; usado += cv.valorEntidade; });
   const total = r2(itens.reduce((t,i)=>t+i.subtotal,0)), ve = r2(itens.reduce((t,i)=>t+i.valorEntidade,0)), subs = r2(itens.filter(i=>i.isento).reduce((t,i)=>t+i.subtotal,0)), vp = r2(total-ve-subs), ref = r2(itens.reduce((t,i)=>t+i.precoRef*i.qtd,0));
@@ -5727,13 +5755,14 @@ async function confirmDispensar(){
     return;
   }
   await Store.addDoc('vendas', {numero, itens:itens.map(i=>({produtoId:i.produtoId, nome:i.nome, qtd:i.qtd, precoUnit:i.precoUnit, subtotal:i.subtotal})), total, metodo, pagamentos:pm.pagamentos, valorPaciente:vp, pacienteNid:r.pacienteNid, pacienteNome:r.pacienteNome, data:todayStr(), em:agora, por:currentUser.nome, pagador:pg, receita:r.numero});
-  const invoice = {numero, tipoDoc, pacienteNid:r.pacienteNid, pacienteNome:r.pacienteNome, tipo:'Farmácia', servico:`Dispensa de receita ${r.numero}`, itens:itens.map(i=>({nome:i.nome, quantidade:i.qtd, precoUnit:i.precoUnit, subtotal:i.subtotal})),
+  const invoice = {numero, tipoDoc, pacienteNid:r.pacienteNid, pacienteNome:r.pacienteNome, tipo:'Farmácia', servico:`Dispensa de receita ${r.numero}${parcial?' (parcial)':''}`, ...(parcial ? {obs:notaF} : {}), itens:itens.map(i=>({nome:i.nome, quantidade:i.qtd, precoUnit:i.precoUnit, subtotal:i.subtotal})),
     valor:total, precoReferencia:ref, valorEntidade:ve, valorPaciente:vp, pagador:pg, metodo, pagamentos:pm.pagamentos, refPagamento:pm.refPagamento, estado:'Pago', estadoEntidade: ve>0 ? 'Pendente' : '', data:todayStr(), pagoEm:agora, pagoPor:currentUser.nome, emitidaEm:agora, emitidaPor:currentUser.nome};
   if(subs>0 && cobD){ invoice.naoFiscal = subPuroF; invoice.especial = especialDeAut({...cobD, motivo:'Cobertura prevista no subsídio '+(cobD.numeroAut||''), isentosNomes:itens.filter(i=>i.isento).map(i=>i.nome+(i.qtd>1?' ×'+i.qtd:''))}, r2(vp+subs), subs, subPuroF ? numero : await docSeq('AS')); invoice.especial.cobertura = null; }
   await Store.addDoc('invoices', invoice);
-  await Store.setDoc('receitas', r.id, {dispensadaPor:currentUser.nome, dispensadaEm:agora});
+  await Store.setDoc('receitas', r.id, {dispensadaPor:currentUser.nome, dispensadaEm:agora, ...(parcial ? {dispensaParcial:true, naoDispensados:faltas.map(i=>({medicamento:i.medicamento, dose:i.dose||''})), notaFarmacia:notaF} : {})});
+  if(parcial) audit('dispensa_parcial','Receita',r.numero,`${r.pacienteNome} · não dispensado: ${faltas.map(i=>i.medicamento).join('; ')}`);
   closeModal('modal-dispensar');
-  toast(`✅ Receita dispensada — ${tipoDoc==='VD'?'VD':'factura'} ${numero}.`);
+  toast(`✅ Receita ${parcial?'dispensada parcialmente':'dispensada'} — ${tipoDoc==='VD'?'VD':'factura'} ${numero}.${parcial?' Nota registada para o médico.':''}`);
   imprimirDocumentoCaixa(invoice, false);
 }
 
@@ -7595,7 +7624,25 @@ function ordemFiltroMudou(){
   const m = el('modal-ordem'); m.dataset.esp = el('ordem-todas').checked ? '' : (m.dataset.espCtx||'');
   el('ordem-items').innerHTML = ''; addOrdemRow();
 }
+function ordemEditavel(tipo, o){
+  if(!o || !currentUser || o.estado!=='Aguarda pagamento' || o.internamentoId || o.liberadoSubsidio) return false;
+  if(!(currentUser.role==='admin' || o.medicoId===currentUser.id)) return false;
+  const inv = invoices.find(x=>x.id===o.invoiceId);
+  return !!inv && inv.estado==='Pendente' && !inv.aut;
+}
+function ordemEditar(tipo, id){
+  const o = ordemLista(tipo).find(x=>x.id===id);
+  if(!ordemEditavel(tipo, o)){ toast('⚠️ Já não é possível editar: o pedido foi pago, cancelado ou tem subsídio associado.', 5000); return; }
+  openOrdem(tipo, o.pacienteNid, o.apptId||'', '', o.categoria==='Procedimento'?'Procedimento':'', o.origemExterna?{unidade:o.origemExterna.unidade, profissional:o.origemExterna.profissional, pagador:o.pagador}:null);
+  const m = el('modal-ordem'); if(!m.classList.contains('active')) return;
+  m.dataset.editId = id; el('ordem-items').innerHTML = '';
+  o.itens.forEach(it=>{ addOrdemRow(); const row = el('ordem-items').lastElementChild; row.querySelector('select').value = it.catId; const q = row.querySelector('input[type=number]'); if(q) q.value = it.quantidade||1; });
+  ordRecalc(); el('ordem-notas').value = o.notas||'';
+  el('ordem-title').textContent = 'Editar '+(tipo==='tratamento'?(o.categoria==='Procedimento'?'procedimento ':'tratamento '):'pedido de exames ')+(o.numero||'');
+  el('ordem-confirm').textContent = 'Guardar alterações';
+}
 function openOrdem(tipo, pacienteNid, apptId, intId, categoria, ext){
+  if(el('modal-ordem')) el('modal-ordem').dataset.editId = '';
   if(ext ? !ehRecepcao() : (!['admin','medico'].includes(currentUser.role) || !canSeePatient(pacienteNid))) return;
   const m = el('modal-ordem'), ap = apptId ? appointments.find(x=>x.id===apptId) : null, espCtx = ap && ap.especialidadeId ? ap.especialidadeId : '';
   m.dataset.tipo = tipo; m.dataset.nid = pacienteNid; m.dataset.apptId = apptId||''; m.dataset.intId = intId||''; m.dataset.cat = categoria||''; m.dataset.espCtx = espCtx; m.dataset.esp = espCtx; m.dataset.ext = ext ? JSON.stringify(ext) : '';
@@ -7649,7 +7696,7 @@ async function confirmOrdem(){
     if(c && q>0){ const pu = precoContratual(ent, tipo, c.id, c.preco); itens.push({catId:c.id, nome:c.nome, precoRef:r2(c.preco), precoUnit:pu, quantidade:q, subtotal:r2(pu*q), ...((isT && temComposicao(c)) ? {suprimentos:(c.suprimentos||[]).map(x=>({produtoId:x.produtoId, nome:x.nome, qtd:x.qtd, precoUnit:x.precoUnit})), maoObra:Number(c.maoObra)||0} : {})}); }
   });
   if(!itens.length){ toast(isT ? (isProc ? "⚠️ Adicione pelo menos um procedimento." : "⚠️ Adicione pelo menos um tratamento.") : "⚠️ Adicione pelo menos um exame."); return; }
-  { const dupO = ordemDuplicada(tipo, nid, itens, m.dataset.intId); if(dupO){ toast('⚠️ '+dupO, 6000); return; } }
+  { const dupO = ordemDuplicada(tipo, nid, itens, m.dataset.intId, m.dataset.editId); if(dupO){ toast('⚠️ '+dupO, 6000); return; } }
   if(ext && ext.novo && !nid){   // paciente novo referido: regista-o agora que o pedido está confirmado
     if(!pacienteVerificar(ext.novo, '')) return;
     nid = await criarPacienteNid({docTipo:ext.novo.docTipo, docNum:ext.novo.docNum, bi:ext.novo.docNum, nome:ext.novo.nome, idade:ext.novo.idade, sexo:ext.novo.sexo, contacto:ext.novo.contacto, morada:'', sangue:'—', alergias:'—', obs:'Paciente referido de '+ext.unidade+'.', registadoPor:currentUser.nome, registadoEm:new Date().toISOString()});
@@ -7658,6 +7705,19 @@ async function confirmOrdem(){
   let usado = 0;
   itens.forEach(it=>{ const cv = dividirCobertura(it.subtotal, pg, tipo, it.catId, nid, null, usado); it.valorEntidade = cv.valorEntidade; it.valorPaciente = cv.valorPaciente; if(cv.naoCoberto) it.naoCoberto = cv.motivoNaoCoberto; usado += cv.valorEntidade; });
   const div = {valorEntidade:r2(itens.reduce((t,i)=>t+i.valorEntidade,0))}; div.valorPaciente = r2(total-div.valorEntidade);
+  if(m.dataset.editId){   // edição de um pedido ainda por pagar: actualiza o pedido e a factura pendente
+    const o0 = ordemLista(tipo).find(x=>x.id===m.dataset.editId);
+    if(!ordemEditavel(tipo, o0)){ closeModal('modal-ordem'); toast('⚠️ Já não é possível editar este pedido (foi pago ou cancelado).', 5000); return; }
+    const inv0 = invoices.find(x=>x.id===o0.invoiceId), ref0 = r2(itens.reduce((t,i)=>t+i.precoRef*i.quantidade, 0));
+    const servico0 = (isT ? (isProc ? 'Procedimento: ' : 'Tratamento: ') : 'Exames: ') + itens.map(i=>i.nome + (i.quantidade>1 ? ' ×'+i.quantidade : '')).join(', ') + (ext ? ' — referido de '+ext.unidade : '');
+    const hist0 = (o0.historico||[]).concat([{em:new Date().toISOString(), por:currentUser.nome, antes:(o0.itens||[]).map(i=>i.nome+(i.quantidade>1?' ×'+i.quantidade:'')).join(', '), totalAntes:o0.total}]);
+    await Store.setDoc(ordemCol(tipo), o0.id, {itens, total, notas:el('ordem-notas').value.trim(), editadoPor:currentUser.nome, editadoEm:new Date().toISOString(), historico:hist0});
+    await Store.setDoc('invoices', inv0.id, {itens:itens.map(i=>({nome:i.nome, quantidade:i.quantidade, precoUnit:i.precoUnit, subtotal:i.subtotal})), servico:servico0, valor:total, precoReferencia:ref0, valorEntidade:div.valorEntidade, valorPaciente:div.valorPaciente});
+    audit('pedido_editado', isT?'Tratamento':'Exame', o0.numero||o0.id, `${o0.pacienteNome||''} · ${fmtMZN(o0.total)} → ${fmtMZN(total)}`);
+    m.dataset.editId = ''; closeModal('modal-ordem'); toast(`✅ ${isT?'Prescrição':'Pedido de exames'} ${o0.numero||''} actualizado${isT?'a':''}. O Caixa vê o valor novo.`, 5000);
+    printDoc(renderOrdemDoc(tipo, {...o0, itens, total, notas:el('ordem-notas').value.trim()}));
+    return;
+  }
   const p = patientByNid(nid) || (ext && ext.novo ? {nome:ext.novo.nome} : null), numero = await docSeq(isT ? 'TR' : 'EX');
   const ordem = {
     numero, pacienteNid: nid, pacienteNome: p?p.nome:(ext&&ext.novo?ext.novo.nome:''), medicoId: ext ? '' : currentUser.id, medicoNome: ext ? (ext.profissional || 'Referência externa') : currentUser.nome,
@@ -7907,7 +7967,7 @@ function cardOrdens(nid){
     <div class="cell-sub">${fmtDate(o.data)} · ${esc(o.medicoNome)} · ${fmtMZN(o.total)}${o.especialidadeNome?' · '+esc(o.especialidadeNome):''}${o.factura?' · Factura '+esc(o.factura):''}</div></div>${statusTag(o.estado)}</div>`;
   const trHtml = tr.map(o=>{
     let acao = '';
-    if(o.estado==='Aguarda pagamento') acao = `<span class="cell-sub">⏳ Aguarda pagamento no Caixa — ainda não pode ${o.categoria==='Procedimento'?'ser realizado':'iniciar'}</span>${meuOuAdmin(o)?`<button class="btn sm" onclick="cancelarOrdem('tratamento','${o.id}')">Cancelar</button>`:''}`;
+    if(o.estado==='Aguarda pagamento') acao = `<span class="cell-sub">⏳ Aguarda pagamento no Caixa — ainda não pode ${o.categoria==='Procedimento'?'ser realizado':'iniciar'}</span>${ordemEditavel('tratamento',o)?`<button class="btn sm solid" onclick="ordemEditar('tratamento','${o.id}')">✎ Editar</button>`:''}${meuOuAdmin(o)?`<button class="btn sm" onclick="cancelarOrdem('tratamento','${o.id}')">Cancelar</button>`:''}`;
     else if(o.estado==='Pago') acao = podeGerirOrdem(o) ? `<button class="btn sm solid" onclick="iniciarTratamento('${o.id}')">▶ ${o.categoria==='Procedimento'?'Iniciar procedimento':'Iniciar tratamento'}</button>` : '';
     else if(o.estado==='Em curso') acao = podeGerirOrdem(o) ? `<button class="btn sm accentb" onclick="concluirTratamento('${o.id}')">✔ Concluir</button>` : '';
     return `<div class="ord-card">${cab(o)}${o.notas?`<div class="cell-sub" style="margin-top:3px;">${esc(o.notas)}</div>`:''}
@@ -7915,7 +7975,7 @@ function cardOrdens(nid){
   }).join("") || `<div class="empty">Sem tratamentos prescritos.</div>`;
   const exHtml = ex.map(o=>{
     let acao = '';
-    if(o.estado==='Aguarda pagamento') acao = `<span class="cell-sub">⏳ Aguarda pagamento no Caixa — ainda não pode ser realizado</span>${meuOuAdmin(o)?`<button class="btn sm" onclick="cancelarOrdem('exame','${o.id}')">Cancelar</button>`:''}`;
+    if(o.estado==='Aguarda pagamento') acao = `<span class="cell-sub">⏳ Aguarda pagamento no Caixa — ainda não pode ser realizado</span>${ordemEditavel('exame',o)?`<button class="btn sm solid" onclick="ordemEditar('exame','${o.id}')">✎ Editar</button>`:''}${meuOuAdmin(o)?`<button class="btn sm" onclick="cancelarOrdem('exame','${o.id}')">Cancelar</button>`:''}`;
     else if(['Pago','Concluído'].includes(o.estado)) acao = podeGerirOrdem(o) ? `<button class="btn sm ${o.estado==='Pago'?'solid':''}" onclick="openResultados('${o.id}')">${o.estado==='Pago'?'Registar resultados':'Editar resultados'}</button>` : '';
     const res = ['Pago','Concluído'].includes(o.estado) ? `<div class="tl-body" style="margin-top:4px;">${o.itens.map(i=>`<div><b>${esc(i.nome)}:</b> ${i.resultado?esc(i.resultado):'<span class="cell-sub">resultado por registar</span>'}</div>`).join("")}${(o.ficheiros||[]).length?`<div style="margin-top:3px;">${labFichLinks(o)}</div>`:''}${o.relatorio?`<div style="margin-top:4px;"><b>📝 Relatório</b> <span class="cell-sub">(${esc(o.relatorioPor||'')})</span><div>${esc(o.relatorio)}</div></div>`:''}${o.chapasEntreguesEm?`<div class="cell-sub">🩻 Chapas entregues a ${esc(o.chapasEntreguesA||'')} em ${fmtDate(o.chapasEntreguesEm)}</div>`:''}</div>` : '';
     return `<div class="ord-card">${cab(o)}${o.notas?`<div class="cell-sub" style="margin-top:3px;">Indicação: ${esc(o.notas)}</div>`:''}${res}
@@ -9465,13 +9525,13 @@ function consultaDuplicada(nid, espId, data, hora, ignoreId, tipo){
   if(mesmaHora) return `Este paciente já tem uma consulta de ${mesmaHora.especialidadeNome} marcada para ${fmtDate(data)} às ${hora}. Não pode ter duas consultas à mesma hora.`;
   return '';
 }
-function ordemDuplicada(tipo, nid, itens, intId){
+function ordemDuplicada(tipo, nid, itens, intId, exceptId){
   const ids = new Set();
   for(const it of itens){ if(ids.has(it.catId)) return `"${it.nome}" está repetido neste pedido.${tipo==='tratamento' ? ' Aumente a quantidade em vez de repetir a linha.' : ''}`; ids.add(it.catId); }
   if(!nid || intId) return '';
   const hoje = todayStr();
   for(const o of ordemLista(tipo)){
-    if(String(o.pacienteNid)!==String(nid) || o.data!==hoje || o.estado==='Cancelado' || o.internamentoId || _invAnulada(o, null)) continue;
+    if(o.id===exceptId || String(o.pacienteNid)!==String(nid) || o.data!==hoje || o.estado==='Cancelado' || o.internamentoId || _invAnulada(o, null)) continue;
     const rep = (o.itens||[]).find(x=>ids.has(x.catId));
     if(rep) return `"${rep.nome}" já foi pedido para este paciente hoje (${o.numero||''} · ${o.estado}). O mesmo serviço não pode ser cobrado duas vezes no mesmo dia.`;
   }
