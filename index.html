@@ -1795,7 +1795,7 @@ const REQ_METODO = {'Transf. bancária':'Transferência bancária', 'Cheque':'Ch
 const num2 = n => Number(n||0).toLocaleString('pt-PT',{minimumFractionDigits:2, maximumFractionDigits:2});
 function reqPendentesMinhas(){
   if(ehTesoureiro()) return requisicoes.filter(r=>r.estado==='Emitida');
-  if(ehDirector()) return requisicoes.filter(r=>r.estado==='Emitida' || r.estado==='Conforme' || (r.estado==='Autorizada' && r.autorizadoNivel==='tesoureira' && !r.vistoDirector));
+  if(ehDirector()) return requisicoes.filter(r=>r.estado==='Emitida' || r.estado==='Conforme' || (r.estado==='Autorizada' && ['tesoureira','clinica'].includes(r.autorizadoNivel) && !r.vistoDirector));
   if(ehEmissor()) return requisicoes.filter(r=>r.estado==='Não conforme');
   return [];
 }
@@ -1841,9 +1841,10 @@ function reqAcoes(r){
   const b = [`<button class="btn sm ghost" onclick="reqVer('${r.id}')">Ver</button>`], pend = r.estado==='Emitida' || r.estado==='Conforme';
   if(ehEmissor() && (r.estado==='Emitida' || r.estado==='Não conforme')){ b.push(`<button class="btn sm" onclick="reqForm('${r.id}')">Editar</button><button class="btn sm danger" onclick="reqCancelar('${r.id}')">Cancelar</button>`); }
   if(ehTesoureiro() && r.estado==='Emitida'){ b.push(`<button class="btn sm solid" onclick="reqConforme('${r.id}')">Conforme</button><button class="btn sm danger" onclick="reqNaoConforme('${r.id}')">Não conforme</button>`); }
+  if(ehAdminClinica() && pend){ b.push(`<button class="btn sm solid" onclick="reqAutorizar('${r.id}')">Autorizar</button>`); }
   if(ehTesoureiro() && pend && r.natureza==='corrente'){ b.push(`<button class="btn sm solid" onclick="reqAutorizar('${r.id}')">Autorizar</button>`); }
   if(ehDirector() && pend){ b.push(`<button class="btn sm solid" onclick="reqAutorizar('${r.id}')">Autorizar</button><button class="btn sm danger" onclick="reqRejeitar('${r.id}')">Rejeitar</button>`); }
-  if(ehDirector() && r.estado==='Autorizada' && r.autorizadoNivel==='tesoureira' && !r.vistoDirector){ b.push(`<button class="btn sm solid" onclick="reqVisto('${r.id}')">Dar visto</button>`); }
+  if(ehDirector() && r.estado==='Autorizada' && ['tesoureira','clinica'].includes(r.autorizadoNivel) && !r.vistoDirector){ b.push(`<button class="btn sm solid" onclick="reqVisto('${r.id}')">Dar visto</button>`); }
   if(r.estado==='Autorizada' && !r.paga){
     if(ehFin2()) b.push(`<button class="btn sm solid" onclick="reqPagar('${r.id}')">Pagar (do fundo)</button>`);
     else if(ehTesoureiro() || ehDirector()) b.push(r.financiadaTransfId ? `<span class="tag blue">Financiada ${esc(r.financiadaTransfNumero||'')}</span>` : `<button class="btn sm solid" onclick="reqPagar('${r.id}')">Pagar directamente</button>`);
@@ -1859,7 +1860,7 @@ function reqVer(id){
   gmodal('Requisição '+r.numero, [], 'Fechar', ()=>true,
     `<div><b>${esc(r.fornecedor)}</b> · NUIT ${esc(r.fornecedorNuit||'—')} · ${esc(r.fornecedorEndereco||'')}</div><div style="margin:8px 0;">${lin}</div>
      <div>Imposto: MZN ${num2(r.imposto)} · <b>Total: MZN ${num2(r.total)}</b></div><div>Propósito: ${esc(r.proposito||'')}</div><div>Classificação: ${esc(r.classificacao||'')} · Fonte: ${esc(r.fontePagamento||'')}${r.chequeNo?' nº '+esc(r.chequeNo):''} · ${r.natureza==='corrente'?'Corrente e pontual':'Não corrente'}</div><hr>
-     ${ev('Elaborado por', r.elaboradoPor, r.elaboradoEm)}${ev('Verificado por', r.verificadoPor, r.verificadoEm, r.conformidade)}${ev('Autorizado por', r.autorizadoPor, r.autorizadoEm, r.autorizadoNivel==='director'?'Director':'Tesoureira')}${r.pagarPor?`<div>Pagar por: <b>${esc(r.pagarPor)}</b>${r.observacaoAutorizacao?` · <i>${esc(r.observacaoAutorizacao)}</i>`:''}</div>`:''}${r.vistoDirector?ev('Visto do Director', r.vistoDirector.por, r.vistoDirector.em, r.vistoDirector.nota):''}${r.financiadaTransfNumero?`<div>Financiada por: <b>${esc(r.financiadaTransfNumero)}</b></div>`:''}${r.paga?`<div>Paga por: <b>${esc(r.pagaPor)}</b> <span class="cell-sub">${fmtDate(r.pagaEm)} · ${esc(r.pagaMetodo||'')}${r.pagaRef?' · '+esc(r.pagaRef):''} · ${r.pagaPerfil==='financeira2'?'do fundo da Financeira':'pagamento directo'}</span></div>`:''}${r.motivo?`<div style="color:#b00;">Motivo: ${esc(r.motivo)}</div>`:''}`);
+     ${ev('Elaborado por', r.elaboradoPor, r.elaboradoEm)}${ev('Verificado por', r.verificadoPor, r.verificadoEm, r.conformidade)}${ev('Autorizado por', r.autorizadoPor, r.autorizadoEm, r.autorizadoNivel==='director'?'Director':(r.autorizadoNivel==='clinica'?'Administrador da Clínica':'Tesoureira'))}${r.pagarPor?`<div>Pagar por: <b>${esc(r.pagarPor)}</b>${r.observacaoAutorizacao?` · <i>${esc(r.observacaoAutorizacao)}</i>`:''}</div>`:''}${r.vistoDirector?ev('Visto do Director', r.vistoDirector.por, r.vistoDirector.em, r.vistoDirector.nota):''}${r.financiadaTransfNumero?`<div>Financiada por: <b>${esc(r.financiadaTransfNumero)}</b></div>`:''}${r.paga?`<div>Paga por: <b>${esc(r.pagaPor)}</b> <span class="cell-sub">${fmtDate(r.pagaEm)} · ${esc(r.pagaMetodo||'')}${r.pagaRef?' · '+esc(r.pagaRef):''} · ${r.pagaPerfil==='financeira2'?'do fundo da Financeira':'pagamento directo'}</span></div>`:''}${r.motivo?`<div style="color:#b00;">Motivo: ${esc(r.motivo)}</div>`:''}`);
 }
 /* ---- formulário de emissão ---- */
 let reqLinhaSeq = 0;
@@ -1951,15 +1952,16 @@ function reqNaoConforme(id){
 async function reqAutorizar(id){
   const r = reqGet(id); if(!r || !(r.estado==='Emitida'||r.estado==='Conforme')) return;
   const dir = ehDirector();
-  if(!dir && !(ehTesoureiro() && r.natureza==='corrente')){ toast('⚠️ Só o Director autoriza despesas não correntes.'); return; }
+  const clin = ehAdminClinica();
+  if(!dir && !clin && !(ehTesoureiro() && r.natureza==='corrente')){ toast('⚠️ Só o Director autoriza despesas não correntes.'); return; }
   gmodal('Autorizar '+r.numero+' — MZN '+num2(r.total), [
     {id:'forma', label:'Como a Financeira deve pagar *', type:'select', opts:REQ_FORMAS, val:REQ_FORMA_DEF[r.fontePagamento]||'Caixa'},
     {id:'obs', label:'Observação para a Financeira (opcional)', type:'textarea', rows:3}], 'Autorizar', async v=>{
-      const agora = new Date().toISOString(), obs = (v.obs||'').trim(), patch = {autorizadoPor:currentUser.nome, autorizadoEm:agora, autorizadoNivel: dir?'director':'tesoureira', motivo:'', pagarPor:v.forma, observacaoAutorizacao:obs};
-      if(!dir) Object.assign(patch, {conformidade:'Conforme', verificadoPor: r.verificadoPor||currentUser.nome, verificadoEm: r.verificadoEm||agora});
+      const agora = new Date().toISOString(), obs = (v.obs||'').trim(), patch = {autorizadoPor:currentUser.nome, autorizadoEm:agora, autorizadoNivel: dir?'director':(clin?'clinica':'tesoureira'), motivo:'', pagarPor:v.forma, observacaoAutorizacao:obs};
+      if(!dir && !clin) Object.assign(patch, {conformidade:'Conforme', verificadoPor: r.verificadoPor||currentUser.nome, verificadoEm: r.verificadoEm||agora});
       if(!(await reqMover(id, ['Emitida','Conforme'], 'Autorizada', patch))) return false;
-      audit('requisicao_autorizada','Requisição',r.numero,(dir?'Director':'Tesoureira')+' · '+r.total+' MZN · pagar por: '+v.forma+(obs?' · obs: '+obs.slice(0,100):''));
-      toast(dir?'✅ Requisição autorizada.':'✅ Autorizada pela tesoureira — o Director dará o visto.');
+      audit('requisicao_autorizada','Requisição',r.numero,(dir?'Director':(clin?'Administrador da Clínica':'Tesoureira'))+' · '+r.total+' MZN · pagar por: '+v.forma+(obs?' · obs: '+obs.slice(0,100):''));
+      toast(dir?'✅ Requisição autorizada.':(clin?'✅ Autorizada — o Director ainda dará o visto.':'✅ Autorizada pela tesoureira — o Director dará o visto.'));
     }, `Autorizar a requisição de <b>${esc(r.fornecedor)}</b>.${dir && r.estado==='Emitida' ? ' <br>Ainda não tem a conformidade da tesoureira.' : ''} Indique a forma de pagamento que a Financeira deve usar.`);
 }
 function reqRejeitar(id){
@@ -1971,11 +1973,11 @@ function reqRejeitar(id){
   });
 }
 function reqVisto(id){
-  const r = reqGet(id); if(!r || !ehDirector() || r.estado!=='Autorizada' || r.autorizadoNivel!=='tesoureira' || r.vistoDirector) return;
+  const r = reqGet(id); if(!r || !ehDirector() || r.estado!=='Autorizada' || !['tesoureira','clinica'].includes(r.autorizadoNivel) || r.vistoDirector) return;
   gmodal('Visto do Director — '+r.numero, [{id:'n', label:'Nota / pedido de acompanhamento (opcional)', type:'textarea', rows:3}], 'Dar visto', async v=>{
     await Store.setDoc('requisicoes', id, {vistoDirector:{por:currentUser.nome, em:new Date().toISOString(), nota:v.n.trim()}});
     audit('requisicao_visto','Requisição',r.numero,v.n.trim().slice(0,120)); toast('✅ Visto registado.');
-  }, 'A tesoureira já autorizou esta despesa corrente e pontual. O seu visto fica registado; pode pedir acompanhamento na nota.');
+  }, 'Esta requisição já foi autorizada (tesoureira ou Administrador da Clínica). O seu visto fica registado; pode pedir acompanhamento na nota.');
 }
 /* ================= FUNDOS PARA PAGAMENTOS, COMPROVATIVOS E PAGAMENTO DE REQUISIÇÕES ================= */
 let transferencias = [];
@@ -2392,7 +2394,7 @@ function viewAutorizacoes(){
   ${todos.filter(i=>!ids.has(i.id)).map(i=>linha(i,'')).join('') || `<tr><td colspan="6"><div class="empty">Sem registos.</div></td></tr>`}</tbody></table></div></div>`;
 }
 const autVedado = ()=> !!(configDoc && configDoc.autAdminVedado);
-const APP_VERSAO = '2026-12-02 · v28 · edição de receitas e pedidos, dispensa parcial';
+const APP_VERSAO = '2026-12-02 · v29 · admin da clínica autoriza (com visto do Director)';
 /* reconciliação: autorizações já dadas (também as de versões anteriores) libertam o atendimento que ficou preso no Caixa */
 const _recEmCurso = new Set();
 async function espReconciliar(){
