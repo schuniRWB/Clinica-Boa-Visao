@@ -560,6 +560,7 @@ tbody tr:last-child td{border-bottom:none;}
     <div class="modal-body">
       <div class="field"><label id="cat-nome-label">Nome</label><input id="cat-nome" type="text"></div>
       <div class="field" id="cat-categoria-box"><label>Categoria</label><select id="cat-categoria"><option>Tratamento</option><option>Procedimento</option><option>Diária de internamento</option><option>Enfermagem</option></select></div>
+      <div class="field" id="cat-setor-box"><label>Sector que realiza o exame</label><select id="cat-setor"><option value="">Automático (pelo nome)</option><option>Laboratório</option><option>Radiologia</option><option>Investigação</option></select></div>
       <div class="field"><label>Preço (MZN)</label><input id="cat-preco" type="number" min="0" step="any" oninput="catCompResumo()"></div>
       <div id="cat-comp-box">
         <div class="field"><label>Composição do preço — suprimentos utilizados</label>
@@ -1246,7 +1247,7 @@ const firebaseConfig = {
 const APP_ICONES = {recepcao:"data:image/png;base64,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", farmacia:"data:image/png;base64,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"};
 const APP_MODOS = {
   recepcao:{nome:'Recepção', roles:['admin','recepcao','financeiro'], view:'recepcao'},
-  farmacia:{nome:'Farmácia & Óptica', roles:['admin','farmacia'], view:'farmacia'}
+  farmacia:{nome:'Farmácia & Óptica', roles:['admin','farmacia','optica'], view:'farmacia'}
 };
 const APP_MODO = (()=>{ try{ let k = (new URLSearchParams(location.search).get('app')||'').toLowerCase(); if(k==='optica'||k==='óptica') k='farmacia'; const m = APP_MODOS[k]; if(m){ m.key = k; return m; } }catch(e){} return null; })();
 if(APP_MODO){ try{ let l = document.querySelector('link[rel="icon"]'); if(!l){ l = document.createElement('link'); l.rel='icon'; document.head.appendChild(l); } l.type='image/png'; l.href = APP_ICONES[APP_MODO.key]; document.title = 'Boa Visão — '+APP_MODO.nome; }catch(e){} }
@@ -1486,14 +1487,14 @@ const Store = {
    -------------------------------------------------------------------- */
 const AUDIT_COLS = {patients:'Paciente', appointments:'Consulta', invoices:'Factura', users:'Utilizador', especialidades:'Especialidade',
   tratamentos:'Tratamento (catálogo)', exames:'Exame (catálogo)', tratamentosPrescritos:'Tratamento prescrito', pedidosExame:'Pedido de exames',
-  receitas:'Receita', prontuarios:'Prontuário', medicamentos:'Produto', vendas:'Venda', despesas:'Despesa', funcionarios:'Funcionário', turnosRecepcao:'Entrega de turno (recepção)', receitasOculos:'Receita de óculos', relatoriosMedicos:'Relatório médico', consentimentos:'Consentimento informado', recebimentosPlano:'Recibo de parcela', requisicoes:'Requisição de pagamento', transferencias:'Envio de fundos', salarios:'Folha de salários', assiduidade:'Assiduidade', adiantamentos:'Adiantamento', feriasPlano:'Férias', disciplinares:'Procedimento disciplinar', fundoManeio:'Fundo de maneio', reconciliacoes:'Reconciliação bancária', apuramentosIva:'Apuramento do IVA', config:'Configuração',
+  receitas:'Receita', prontuarios:'Prontuário', encomendasOptica:'Encomenda (óptica)', ordensOptica:'Trabalho de óptica', medicamentos:'Produto', vendas:'Venda', despesas:'Despesa', funcionarios:'Funcionário', turnosRecepcao:'Entrega de turno (recepção)', receitasOculos:'Receita de óculos', relatoriosMedicos:'Relatório médico', consentimentos:'Consentimento informado', recebimentosPlano:'Recibo de parcela', requisicoes:'Requisição de pagamento', transferencias:'Envio de fundos', salarios:'Folha de salários', assiduidade:'Assiduidade', adiantamentos:'Adiantamento', feriasPlano:'Férias', disciplinares:'Procedimento disciplinar', fundoManeio:'Fundo de maneio', reconciliacoes:'Reconciliação bancária', apuramentosIva:'Apuramento do IVA', config:'Configuração',
   empresas:'Empresa', seguradoras:'Seguradora', internamentos:'Internamento', cardex:'Prescrição (cardex)', camas:'Cama', referenciacoes:'Encaminhamento', beneficiarios:'Beneficiário', recebimentos:'Recebimento de entidade', tratamentosInt:'Tratamento (internamento)', planos:'Plano terapêutico'};
 const AUDIT_KEYS = ['estado','estadoPagamento','valor','total','preco','stock','stockMin','role','ativo','metodo','username','tipo','data','hora','medicoId','salarioBase','faltasMes','nome','valorEntidade','valorPaciente','estadoEntidade','comparticipacao','tipoDoc','destino','internamentoId','entidadePago','validado','acordoFim','limiteAnual'];
 const AUDIT_HIDE = ['passwordHash','salt','pin'];
 let auditSuspended = false;
 function auditMem(col){
   return ({patients, appointments, invoices, users, especialidades, tratamentos, exames, tratamentosPrescritos, pedidosExame, receitas, prontuarios,
-    medicamentos, vendas, despesas, funcionarios, turnosRecepcao, receitasOculos, relatoriosMedicos, consentimentos, recebimentosPlano, requisicoes, salarios, assiduidade, adiantamentos, feriasPlano, disciplinares, fundoManeio, reconciliacoes, apuramentosIva, empresas, seguradoras, internamentos, cardex, camas, referenciacoes, beneficiarios, tratamentosInt, planos, config:[configDoc]})[col] || null;
+    medicamentos, vendas, encomendasOptica, ordensOptica, despesas, funcionarios, turnosRecepcao, receitasOculos, relatoriosMedicos, consentimentos, recebimentosPlano, requisicoes, salarios, assiduidade, adiantamentos, feriasPlano, disciplinares, fundoManeio, reconciliacoes, apuramentosIva, empresas, seguradoras, internamentos, cardex, camas, referenciacoes, beneficiarios, tratamentosInt, planos, config:[configDoc]})[col] || null;
 }
 function auditPick(col, o){
   const r = {};
@@ -1535,6 +1536,7 @@ function audit(acao, entidade, ref, resumo, col){
 let alertas=[], emails=[], auditoria=[], auditUnsub=null;
 let empresas=[], seguradoras=[];
 let beneficiarios=[], recebimentos=[], contasInt=[], tratamentosInt=[], movimentosStock=[], planos=[];
+let encomendasOptica=[], ordensOptica=[];
 let camas=[], internamentos=[], cardex=[], administracoes=[], diarioEnf=[], sinaisVitais=[], passagensTurno=[], referenciacoes=[];
 let selectedInternId=null, intTab='cardex', intDia='';
 let tratamentos=[], exames=[], tratamentosPrescritos=[], pedidosExame=[];
@@ -1555,7 +1557,25 @@ const ROLES = [
   {id:"financeiro", name:"Financeiro / Contabilista", icon:"💰"},
   {id:"laboratorio", name:"Técnico de Laboratório", icon:"🔬"},
   {id:"rh", name:"Recursos Humanos", icon:"👥"},
+  {id:"radiologia", name:"Técnico de Radiologia", icon:"🩻"},
+  {id:"optica", name:"Técnico de Óptica", icon:"👓"},
+  {id:"investigacao", name:"Operador de Equipamentos de Investigação", icon:"🔭"},
 ];
+/* Sector de cada exame: Laboratório (por omissão), Radiologia ou Investigação oftalmológica. O catálogo pode fixar o sector; sem isso deduz-se do nome. */
+const SETORES = ['Laboratório','Radiologia','Investigação'];
+const SETOR_ROLE = {laboratorio:'Laboratório', radiologia:'Radiologia', investigacao:'Investigação'};
+const SETOR_VIEW = {'Laboratório':'laboratorio', 'Radiologia':'radiologia', 'Investigação':'investigacao'};
+function exameSetor(it){
+  const nome = String((it&&it.nome)||''), cat = (typeof exames!=='undefined' ? exames : []).find(e=>e.id===(it&&it.exameId) || (e.nome||'').trim().toLowerCase()===nome.trim().toLowerCase());
+  if(it && SETORES.includes(it.setor)) return it.setor;
+  if(cat && SETORES.includes(cat.setor)) return cat.setor;
+  const n = nome.normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase();
+  if(/\b(raio|raios|rx|radiograf\w*|tac|tc|tomograf\w*|histerossalping\w*|mamograf\w*|urograf\w*)\b/.test(n)) return 'Radiologia';
+  if(/\boct\b|campimetr|retinograf|autorefrac|pressao intra|tonometr|biometr|paquimetr|topograf|calculo (de )?lente|pressao arterial/.test(n)) return 'Investigação';
+  return 'Laboratório';
+}
+const pedidoTemSetor = (o, setor) => (o.itens||[]).some(i=>exameSetor(i)===setor);
+const setorDoUtilizador = () => currentUser ? (SETOR_ROLE[currentUser.role]||null) : null;
 function roleName(id){ const r=ROLES.find(x=>x.id===id); return r?r.name:id; }
 
 const ESPECIALIDADES_SEED = ["Radiologia","Oftalmologia","Cirurgia","SUR","Óptica","Farmácia","Pediatria","Maternidade",
@@ -1766,6 +1786,10 @@ function roleLabel(u){
 }
 const REQ_NATUREZA = {corrente:'Corrente e pontual', naocorrente:'Não corrente (só o Director autoriza)'};
 const REQ_FONTES = ['Transf. bancária','Cheque','Caixa','M-Pesa','e-Mola'];
+/* Quem autoriza diz à Financeira como pagar (e pode deixar uma observação) */
+const REQ_FORMAS = ['Fundo de maneio','Caixa','Cheque BCI','Cheque ABSA','e-Mola','Fundo externo'];
+const REQ_FORMA_DEF = {'Transf. bancária':'Cheque BCI','Cheque':'Cheque BCI','Caixa':'Caixa','M-Pesa':'e-Mola','e-Mola':'e-Mola'};
+const REQ_FORMA_METODO = {'Fundo de maneio':'Numerário','Caixa':'Numerário','Cheque BCI':'Cheque','Cheque ABSA':'Cheque','e-Mola':'e-Mola'};
 const REQ_METODO = {'Transf. bancária':'Transferência bancária', 'Cheque':'Cheque', 'Caixa':'Numerário', 'M-Pesa':'M-Pesa', 'e-Mola':'e-Mola'};
 const num2 = n => Number(n||0).toLocaleString('pt-PT',{minimumFractionDigits:2, maximumFractionDigits:2});
 function reqPendentesMinhas(){
@@ -1833,7 +1857,7 @@ function reqVer(id){
   gmodal('Requisição '+r.numero, [], 'Fechar', ()=>true,
     `<div><b>${esc(r.fornecedor)}</b> · NUIT ${esc(r.fornecedorNuit||'—')} · ${esc(r.fornecedorEndereco||'')}</div><div style="margin:8px 0;">${lin}</div>
      <div>Imposto: MZN ${num2(r.imposto)} · <b>Total: MZN ${num2(r.total)}</b></div><div>Propósito: ${esc(r.proposito||'')}</div><div>Classificação: ${esc(r.classificacao||'')} · Fonte: ${esc(r.fontePagamento||'')}${r.chequeNo?' nº '+esc(r.chequeNo):''} · ${r.natureza==='corrente'?'Corrente e pontual':'Não corrente'}</div><hr>
-     ${ev('Elaborado por', r.elaboradoPor, r.elaboradoEm)}${ev('Verificado por', r.verificadoPor, r.verificadoEm, r.conformidade)}${ev('Autorizado por', r.autorizadoPor, r.autorizadoEm, r.autorizadoNivel==='director'?'Director':'Tesoureira')}${r.vistoDirector?ev('Visto do Director', r.vistoDirector.por, r.vistoDirector.em, r.vistoDirector.nota):''}${r.financiadaTransfNumero?`<div>Financiada por: <b>${esc(r.financiadaTransfNumero)}</b></div>`:''}${r.paga?`<div>Paga por: <b>${esc(r.pagaPor)}</b> <span class="cell-sub">${fmtDate(r.pagaEm)} · ${esc(r.pagaMetodo||'')}${r.pagaRef?' · '+esc(r.pagaRef):''} · ${r.pagaPerfil==='financeira2'?'do fundo da Financeira':'pagamento directo'}</span></div>`:''}${r.motivo?`<div style="color:#b00;">Motivo: ${esc(r.motivo)}</div>`:''}`);
+     ${ev('Elaborado por', r.elaboradoPor, r.elaboradoEm)}${ev('Verificado por', r.verificadoPor, r.verificadoEm, r.conformidade)}${ev('Autorizado por', r.autorizadoPor, r.autorizadoEm, r.autorizadoNivel==='director'?'Director':'Tesoureira')}${r.pagarPor?`<div>Pagar por: <b>${esc(r.pagarPor)}</b>${r.observacaoAutorizacao?` · <i>${esc(r.observacaoAutorizacao)}</i>`:''}</div>`:''}${r.vistoDirector?ev('Visto do Director', r.vistoDirector.por, r.vistoDirector.em, r.vistoDirector.nota):''}${r.financiadaTransfNumero?`<div>Financiada por: <b>${esc(r.financiadaTransfNumero)}</b></div>`:''}${r.paga?`<div>Paga por: <b>${esc(r.pagaPor)}</b> <span class="cell-sub">${fmtDate(r.pagaEm)} · ${esc(r.pagaMetodo||'')}${r.pagaRef?' · '+esc(r.pagaRef):''} · ${r.pagaPerfil==='financeira2'?'do fundo da Financeira':'pagamento directo'}</span></div>`:''}${r.motivo?`<div style="color:#b00;">Motivo: ${esc(r.motivo)}</div>`:''}`);
 }
 /* ---- formulário de emissão ---- */
 let reqLinhaSeq = 0;
@@ -1926,10 +1950,15 @@ async function reqAutorizar(id){
   const r = reqGet(id); if(!r || !(r.estado==='Emitida'||r.estado==='Conforme')) return;
   const dir = ehDirector();
   if(!dir && !(ehTesoureiro() && r.natureza==='corrente')){ toast('⚠️ Só o Director autoriza despesas não correntes.'); return; }
-  if(!confirm(`Autorizar a requisição ${r.numero} — MZN ${num2(r.total)} a ${r.fornecedor}?${dir && r.estado==='Emitida' ? '\n\nAinda não tem a conformidade da tesoureira.' : ''}`)) return;
-  const agora = new Date().toISOString(), patch = {autorizadoPor:currentUser.nome, autorizadoEm:agora, autorizadoNivel: dir?'director':'tesoureira', motivo:''};
-  if(!dir) Object.assign(patch, {conformidade:'Conforme', verificadoPor: r.verificadoPor||currentUser.nome, verificadoEm: r.verificadoEm||agora});
-  if(await reqMover(id, ['Emitida','Conforme'], 'Autorizada', patch)){ audit('requisicao_autorizada','Requisição',r.numero,(dir?'Director':'Tesoureira')+' · '+r.total+' MZN'); toast(dir?'✅ Requisição autorizada.':'✅ Autorizada pela tesoureira — o Director dará o visto.'); }
+  gmodal('Autorizar '+r.numero+' — MZN '+num2(r.total), [
+    {id:'forma', label:'Como a Financeira deve pagar *', type:'select', opts:REQ_FORMAS, val:REQ_FORMA_DEF[r.fontePagamento]||'Caixa'},
+    {id:'obs', label:'Observação para a Financeira (opcional)', type:'textarea', rows:3}], 'Autorizar', async v=>{
+      const agora = new Date().toISOString(), obs = (v.obs||'').trim(), patch = {autorizadoPor:currentUser.nome, autorizadoEm:agora, autorizadoNivel: dir?'director':'tesoureira', motivo:'', pagarPor:v.forma, observacaoAutorizacao:obs};
+      if(!dir) Object.assign(patch, {conformidade:'Conforme', verificadoPor: r.verificadoPor||currentUser.nome, verificadoEm: r.verificadoEm||agora});
+      if(!(await reqMover(id, ['Emitida','Conforme'], 'Autorizada', patch))) return false;
+      audit('requisicao_autorizada','Requisição',r.numero,(dir?'Director':'Tesoureira')+' · '+r.total+' MZN · pagar por: '+v.forma+(obs?' · obs: '+obs.slice(0,100):''));
+      toast(dir?'✅ Requisição autorizada.':'✅ Autorizada pela tesoureira — o Director dará o visto.');
+    }, `Autorizar a requisição de <b>${esc(r.fornecedor)}</b>.${dir && r.estado==='Emitida' ? ' <br>Ainda não tem a conformidade da tesoureira.' : ''} Indique a forma de pagamento que a Financeira deve usar.`);
 }
 function reqRejeitar(id){
   const r = reqGet(id); if(!r || !ehDirector() || !(r.estado==='Emitida'||r.estado==='Conforme')) return;
@@ -1980,7 +2009,7 @@ async function anexoVer(id){
   const a = await Store.getDocById('anexos', id);
   if(!a){ toast('⚠️ Documento não encontrado.'); return; }
   const res = a.refTipo==='resultado';
-  if(res ? !(currentUser && (['admin','laboratorio'].includes(currentUser.role) || canSeePatient(a.pacienteNid))) : a.refTipo==='consentimento' ? !(currentUser && (currentUser.role==='admin' || canSeePatient(a.pacienteNid))) : a.refTipo==='subsidio' ? !ehRecepcao() : !podeReq()) return;
+  if(res ? !(currentUser && (['admin','laboratorio','radiologia','investigacao'].includes(currentUser.role) || canSeePatient(a.pacienteNid))) : a.refTipo==='consentimento' ? !(currentUser && (currentUser.role==='admin' || canSeePatient(a.pacienteNid))) : a.refTipo==='subsidio' ? !ehRecepcao() : !podeReq()) return;
   let corpo;
   if(/^image\//.test(a.mime||'')) corpo = `<img src="${a.dados}" alt="${res?'resultado':'comprovativo'}" style="max-width:100%;max-height:70vh;">`;
   else {
@@ -2069,7 +2098,7 @@ function reqPagar(id){
   } else if(r.financiadaTransfId){ toast(`⚠️ Esta requisição já foi financiada à Financeira (${r.financiadaTransfNumero}); é ela quem a paga.`, 6000); return; }
   gmodal('Pagar '+r.numero+' — MZN '+num2(r.total), [
     {id:'data', label:'Data do pagamento', type:'date', val:todayStr()},
-    {id:'metodo', label:'Método de pagamento', type:'select', opts:REQ_METODOS, val:REQ_METODO[r.fontePagamento]||'Numerário'},
+    {id:'metodo', label:'Método de pagamento', type:'select', opts:REQ_METODOS, val:REQ_FORMA_METODO[r.pagarPor]||REQ_METODO[r.fontePagamento]||'Numerário'},
     {id:'ref', label:'Referência / nº do cheque / nº da transacção', val:r.chequeNo||''},
     {id:'file', label:'Comprovativo do pagamento (foto ou PDF) *', type:'file'}], 'Registar pagamento', async v=>{
       const cur = reqGet(id); if(!cur || cur.paga || cur.estado!=='Autorizada'){ toast('⚠️ Esta requisição já foi paga.'); return false; }
@@ -2082,7 +2111,7 @@ function reqPagar(id){
       await Store.setDoc('requisicoes', id, {paga:true, pagaEm:v.data||todayStr(), pagaPor:currentUser.nome, pagaPorId:currentUser.id, pagaPerfil:perfil, pagaMetodo:v.metodo, pagaRef:v.ref.trim(), comprovativoId:anexoId, despesaId:'dq_'+id});
       audit('requisicao_paga','Requisição',cur.numero,`${cur.total} MZN · ${v.metodo} · ${perfil==='financeira2'?'do fundo da Financeira':'pagamento directo'}`);
       toast('✅ Pagamento registado nas despesas, com comprovativo.');
-    });
+    }, r.pagarPor ? `<b>Instrução de quem autorizou:</b> pagar por <b>${esc(r.pagarPor)}</b>${r.observacaoAutorizacao?`<br><b>Observação:</b> ${esc(r.observacaoAutorizacao)}`:''}` : '');
 }
 
 function reqImprimir(id){
@@ -2093,7 +2122,7 @@ function reqImprimir(id){
   printDoc(`<div class="doc" style="font-size:12px;">
     <table style="width:100%;border-collapse:collapse;"><tr><td style="vertical-align:top;width:52%;"><img class="doc-logo" src="${LOGO_B64}" alt="logo" style="max-height:70px;">
       <div style="font-weight:700;margin-top:8px;">ENDEREÇO: ${esc((c.morada||'Estrada Nacional Nº 1, Bairro do Aeroporto').toUpperCase())}</div><div style="font-weight:700;">TELEFONE: ${esc(c.telefone||'861669146 / 879912776')}</div><div style="font-weight:700;">NUIT: ${esc(c.nuit||'401649093')}</div>
-      <div style="margin-top:8px;">REQUISIÇÃO INTERNA DE PAGAMENTO Nº <b>${esc(r.numero)}</b></div></td>
+      <div style="margin-top:8px;">REQUISIÇÃO INTERNA DE PAGAMENTO Nº <b>${esc(r.numero)}</b></div>${r.pagarPor?`<div style="margin-top:4px;font-size:11px;">PAGAR POR: <b>${esc(r.pagarPor.toUpperCase())}</b>${r.observacaoAutorizacao?' — '+esc(r.observacaoAutorizacao):''}</div>`:''}</td>
       <td style="vertical-align:top;"><table style="width:100%;border-collapse:collapse;"><tr><td style="${bx}width:30%;">FORNECEDOR</td><td style="${bx}">${esc(r.fornecedor)}</td></tr><tr><td style="${bx}">NUIT</td><td style="${bx}">${esc(r.fornecedorNuit||'')}</td></tr><tr><td style="${bx}">ENDEREÇO</td><td style="${bx}">${esc(r.fornecedorEndereco||'')}</td></tr></table></td></tr></table>
     <table style="width:100%;border-collapse:collapse;margin-top:12px;"><thead><tr><th style="${bx}width:12%;">QUANTIDADE</th><th style="${bx}">DESCRIÇÃO DO ITEM A COMPRAR</th><th style="${bx}width:14%;">PREÇO</th><th style="${bx}width:16%;">VALOR</th></tr></thead><tbody>
       ${ln.map(i=>`<tr><td style="${bx}text-align:center;">${i.qtd}</td><td style="${bx}">${esc(i.descricao)}</td><td style="${bx}text-align:right;">${num2(i.preco)}</td><td style="${bx}text-align:right;">${num2(i.valor!==undefined?i.valor:i.qtd*i.preco)}</td></tr>`).join('')}
@@ -2361,7 +2390,7 @@ function viewAutorizacoes(){
   ${todos.filter(i=>!ids.has(i.id)).map(i=>linha(i,'')).join('') || `<tr><td colspan="6"><div class="empty">Sem registos.</div></td></tr>`}</tbody></table></div></div>`;
 }
 const autVedado = ()=> !!(configDoc && configDoc.autAdminVedado);
-const APP_VERSAO = '2026-12-02 · v26 · edição do fundo de maneio';
+const APP_VERSAO = '2026-12-02 · v27 · novos perfis e pagamento de requisições';
 /* reconciliação: autorizações já dadas (também as de versões anteriores) libertam o atendimento que ficou preso no Caixa */
 const _recEmCurso = new Set();
 async function espReconciliar(){
@@ -2892,6 +2921,8 @@ const MENU = [
     {id:"fila", label:"Fila de espera", icon:"⏱", roles:["admin","recepcao","medico"]},
     {id:"prontuario", label:"Prontuário", icon:"🩺", roles:["admin","medico"]},
     {id:"laboratorio", label:"Laboratório", icon:"🔬", roles:["admin","laboratorio"]},
+    {id:"radiologia", label:"Radiologia", icon:"🩻", roles:["admin","radiologia"]},
+    {id:"investigacao", label:"Investigação oftalmológica", icon:"🔭", roles:["admin","investigacao"]},
     {id:"internamentos", label:"Internamento", icon:"🛏", roles:["admin","medico","enfermeiro"]},
     {id:"passagem", label:"Passagem de turno", icon:"🔁", roles:["admin","enfermeiro"]},
   ]},
@@ -2907,7 +2938,7 @@ const MENU = [
     {id:"seguradoras", label:"Seguradoras", icon:"🛡", roles:["admin","financeiro"]},
   ]},
   {sec:"Farmácia & Óptica", items:[
-    {id:"farmacia", label:"Stock & Vendas", icon:"💊", roles:["admin","farmacia"]},
+    {id:"farmacia", label:"Stock & Vendas", icon:"💊", roles:["admin","farmacia","optica"]},
     {id:"receitas", label:"Receitas pendentes", icon:"📋", roles:["admin","farmacia"]},
   ]},
   {sec:"Gestão", items:[
@@ -3107,7 +3138,9 @@ function bootApp(){
   Store.listen('recebimentosPlano', arr=>{ recebimentosPlano = arr; if(currentUser && ['turnorec','subsidios','financeiro'].includes(currentView)) render(); });
   Store.listen('prontuarios', arr=>{ prontuarios = arr; if(currentUser) render(); });
   Store.listen('receitas', arr=>{ receitas = arr; if(currentUser){ render(); rxAvisarMedico(); } });
-  Store.listen('medicamentos', arr=>{ medicamentos = arr.sort((a,b)=>(a.nome||'').localeCompare(b.nome||'')); if(currentUser) render(); });
+  Store.listen('medicamentos', arr=>{ medicamentos = arr.sort((a,b)=>(a.nome||'').localeCompare(b.nome||'')); if(currentUser && currentUser.role==='optica') medicamentos = medicamentos.filter(m=>m.categoria==='Óptica'); if(currentUser) render(); });
+  Store.listen('encomendasOptica', arr=>{ encomendasOptica = arr; if(currentUser && currentView==='farmacia') render(); });
+  Store.listen('ordensOptica', arr=>{ ordensOptica = arr; if(currentUser && currentView==='farmacia') render(); });
   Store.listen('vendas', arr=>{ vendas = arr; if(currentUser) render(); });
   Store.listen('despesas', arr=>{ despesas = arr; if(currentUser) render(); });
   Store.listen('funcionarios', arr=>{ funcionarios = arr; if(currentUser) render(); });
@@ -3449,7 +3482,7 @@ async function loginAs(u){
   updateBell();
   migrarPerfilCaixa();
   presencaSinal();
-  go(APP_MODO ? APP_MODO.view : ({medico:'agenda', financeiro:'financeiro', farmacia:'farmacia', rh:'rh', enfermeiro:'internamentos', laboratorio:'laboratorio'})[u.role] || (home ? home.id : "pacientes"));
+  go(APP_MODO ? APP_MODO.view : ({medico:'agenda', financeiro:'financeiro', farmacia:'farmacia', rh:'rh', enfermeiro:'internamentos', laboratorio:'laboratorio', radiologia:'radiologia', investigacao:'investigacao', optica:'farmacia'})[u.role] || (home ? home.id : "pacientes"));
   if(u.mustChange) openChangePassword(true);
 }
 function applyBranding(){ if(!configDoc) return; document.title = APP_MODO ? (configDoc.nome||"Clínica Boa Visão")+' — '+APP_MODO.nome : (configDoc.nome||"Clínica Boa Visão") + " — Sistema de Gestão"; }
@@ -3517,7 +3550,9 @@ function render(){
     case "dashboard": c.innerHTML = viewDashboard(); break;
     case "recepcao": c.innerHTML = viewRecepcao(); break;
     case "directos": c.innerHTML = viewDirectos(); break;
-    case "laboratorio": c.innerHTML = viewLaboratorio(); break;
+    case "laboratorio": c.innerHTML = viewSetor('Laboratório'); break;
+    case "radiologia": c.innerHTML = viewSetor('Radiologia'); break;
+    case "investigacao": c.innerHTML = viewSetor('Investigação'); break;
     case "precario": c.innerHTML = viewPrecario(); break;
     case "caixa": c.innerHTML = viewCaixa(); break;
     case "pacientes": c.innerHTML = viewPacientes(); break;
@@ -4349,7 +4384,7 @@ function patientRows(list){
       </td>
     </tr>`).join("");
 }
-const PAC_COLS = ['appointments','queue','invoices','recebimentosPlano','prontuarios','receitas','vendas','alertas','emails','tratamentosPrescritos','pedidosExame','internamentos','cardex','administracoes','diarioEnfermagem','sinaisVitais','receitasOculos','relatoriosMedicos','consentimentos','referenciacoes','beneficiarios','recebimentos','contasInt','tratamentosInt','internadosAtivos','planos','anexos'];
+const PAC_COLS = ['ordensOptica','appointments','queue','invoices','recebimentosPlano','prontuarios','receitas','vendas','alertas','emails','tratamentosPrescritos','pedidosExame','internamentos','cardex','administracoes','diarioEnfermagem','sinaisVitais','receitasOculos','relatoriosMedicos','consentimentos','referenciacoes','beneficiarios','recebimentos','contasInt','tratamentosInt','internadosAtivos','planos','anexos'];
 /* apaga o paciente e TUDO o que lhe pertence (financeiro, prontuário, internamento, anexos…). Só o Administrador. */
 async function deletePatient(nid){
   if(currentUser.role!=='admin'){ toast('⚠️ Só o Administrador pode apagar um paciente.'); return; }
@@ -5020,7 +5055,7 @@ function farmScan(cb){
   if(m){
     beep(true); farmFiltro.q = m.nome; const fq = el('farm-q'); if(fq) fq.value = m.nome; const t = el('meds-tbody'); if(t) t.innerHTML = medRows(medicamentos);
     if(!prodAtivo(m)){ toast(`⚠️ ${esc(m.nome)} está inactivo.`); return; }
-    if(['admin','farmacia'].includes(currentUser.role)) openMovStock(m.id);
+    if(['admin','farmacia','optica'].includes(currentUser.role)) openMovStock(m.id);
     return;
   }
   beep(false);
@@ -5078,7 +5113,7 @@ function code128Svg(txt){
   return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${x+10} 40" preserveAspectRatio="none" fill="#000" style="width:100%;height:11mm;display:block;">${bars}</svg>`;
 }
 async function openEtiqueta(id){
-  const m = medById(id); if(!m || !['admin','farmacia'].includes(currentUser.role)) return;
+  const m = medById(id); if(!m || !['admin','farmacia','optica'].includes(currentUser.role)) return;
   if(!normCb(m.codigoBarras)){
     if(currentUser.role!=='admin'){ toast('⚠️ Este produto ainda não tem código de barras. O Administrador pode gerá-lo em "Editar".', 5000); return; }
     try{ const c = await novoCodigoInterno(); await Store.setDoc('medicamentos', m.id, {codigoBarras:c}); m.codigoBarras = c; toast('Código interno gerado para este produto.'); }catch(e){ toast('⚠️ '+e.message); return; }
@@ -5194,15 +5229,17 @@ function prodEstado(m){
 let farmTab = 'stock', farmFiltro = {q:'', inativos:false, grupo:''}, vendFiltro = {q:'', de:'', ate:''}, movFiltro = {q:'', tipo:'', de:'', ate:''};
 function farmSetTab(t){ farmTab = t; render(); }
 function viewFarmacia(){
-  const admin = currentUser.role==='admin';
+  const admin = currentUser.role==='admin', optica = currentUser.role==='optica';
   const tabs = [['stock','Stock'],['vendas','Histórico de vendas'],['movimentos','Movimentos de stock']];
+  if(optica || admin) tabs.push(['encomendas','Encomendas'], ['oficina','Oficina (montagem e reparação)']);
+  if(!tabs.some(t=>t[0]===farmTab)) farmTab = 'stock';
   return `
   <div class="page-head">
-    <div><h1>Farmácia & Óptica</h1><div class="desc">Stock, preços, validades, vendas e movimentos. Edição, ajustes e desactivação de produtos são só do Administrador.</div></div>
+    <div><h1>${optica?'Óptica':'Farmácia & Óptica'}</h1><div class="desc">Stock, preços, validades, vendas e movimentos. Edição, ajustes e desactivação de produtos são só do Administrador.</div></div>
     <div class="page-actions"><button class="btn" onclick="openVendaModal()">+ Nova venda</button>${admin?`<button class="btn solid" onclick="openMedicamentoModal()">+ Novo produto</button>`:''}</div>
   </div>
   <div class="tabs">${tabs.map(([id,l])=>`<div class="tab ${farmTab===id?'active':''}" onclick="farmSetTab('${id}')">${l}</div>`).join('')}</div>
-  ${farmTab==='stock' ? farmStock(admin) : (farmTab==='vendas' ? farmVendas() : farmMovimentos())}`;
+  ${farmTab==='stock' ? farmStock(admin) : (farmTab==='vendas' ? farmVendas() : farmTab==='encomendas' ? opticaEncomendas() : farmTab==='oficina' ? opticaOficina() : farmMovimentos())}`;
 }
 function medCasa(m, q){
   if(!q) return true;
@@ -5295,7 +5332,7 @@ async function toggleMedicamento(id){
 /* ---- movimentos: entradas, saídas e ajustes ---- */
 const TIPOS_MOV = {Entrada:{sinal:1, admin:false}, 'Saída (consumo interno)':{sinal:-1, admin:true}, 'Ajuste de inventário (+)':{sinal:1, admin:true}, 'Ajuste de inventário (−)':{sinal:-1, admin:true}, Perda:{sinal:-1, admin:true}, Expirado:{sinal:-1, admin:true}};
 function openMovStock(id){
-  const m = medById(id); if(!m || !['admin','farmacia'].includes(currentUser.role)) return;
+  const m = medById(id); if(!m || !['admin','farmacia','optica'].includes(currentUser.role)) return;
   const admin = currentUser.role==='admin';
   el('modal-mov').dataset.id = id;
   el('mv-info').innerHTML = `<b>${esc(m.nome)}</b> · stock actual: <b>${m.stock}</b>`;
@@ -5306,7 +5343,7 @@ function openMovStock(id){
 function mvTipoChanged(){ el('mv-entrada-box').style.display = el('mv-tipo').value==='Entrada' ? '' : 'none'; }
 async function saveMovStock(){
   const m = medById(el('modal-mov').dataset.id), tipo = el('mv-tipo').value, cfg = TIPOS_MOV[tipo], q = Math.floor(Number(el('mv-qtd').value)||0), motivo = el('mv-motivo').value.trim();
-  if(!m || !cfg || !['admin','farmacia'].includes(currentUser.role) || (cfg.admin && currentUser.role!=='admin')) return;
+  if(!m || !cfg || !['admin','farmacia','optica'].includes(currentUser.role) || (cfg.admin && currentUser.role!=='admin')) return;
   if(q<1){ toast("⚠️ Indique uma quantidade maior que zero."); return; }
   if(tipo!=='Entrada' && !motivo){ toast("⚠️ Indique o motivo do movimento."); return; }
   try{
@@ -5328,7 +5365,7 @@ function vendasRows(){
   const l = vendas.slice().sort((a,b)=>((b.em||b.data||'')+b.numero).localeCompare((a.em||a.data||'')+a.numero)).filter(v=>{
     if(vendFiltro.de && v.data<vendFiltro.de) return false; if(vendFiltro.ate && v.data>vendFiltro.ate) return false;
     return !q || [v.numero, v.pacienteNome, (v.itens||[]).map(i=>i.nome).join(' ')].join(' ').toLowerCase().includes(q);
-  }).slice(0,300);
+  }).filter(v=>currentUser.role!=='optica' || (v.itens||[]).some(i=>medicamentos.some(m=>m.nome===i.nome))).slice(0,300);
   return l.map(v=>`<tr><td>${fmtDate(v.data)}</td><td>${esc(v.numero)}</td><td class="cell-name">${esc(v.pacienteNome||'Cliente avulso')}</td><td class="cell-sub">${(v.itens||[]).map(i=>esc(i.nome)+' ×'+(i.qtd||1)).join(', ')}</td><td><b>${fmtMZN(v.total)}</b></td>
     <td>${esc(v.metodo||'')}${v.pagador&&v.pagador.entidadeNome?`<div class="cell-sub">${esc(v.pagador.entidadeNome)}</div>`:''}</td><td class="cell-sub">${esc(v.por||'—')}</td></tr>`).join('') || `<tr><td colspan="7"><div class="empty">Sem vendas.</div></td></tr>`;
 }
@@ -5341,9 +5378,78 @@ function farmMovimentos(){
 }
 function movRows(){
   const q = (movFiltro.q||'').toLowerCase();
-  const l = movimentosStock.filter(m=>(!q || (m.produto||'').toLowerCase().includes(q)) && (!movFiltro.tipo || m.tipo===movFiltro.tipo) && (!movFiltro.de || diaLocal(m.em)>=movFiltro.de) && (!movFiltro.ate || diaLocal(m.em)<=movFiltro.ate)).slice(0,300);
+  const l = movimentosStock.filter(m=>(!q || (m.produto||'').toLowerCase().includes(q)) && (!movFiltro.tipo || m.tipo===movFiltro.tipo) && (!movFiltro.de || diaLocal(m.em)>=movFiltro.de) && (!movFiltro.ate || diaLocal(m.em)<=movFiltro.ate) && (currentUser.role!=='optica' || medicamentos.some(x=>x.nome===m.produto))).slice(0,300);
   return l.map(m=>`<tr><td class="cell-sub">${new Date(m.em).toLocaleString('pt-PT')}</td><td class="cell-name">${esc(m.produto)}</td><td><span class="tag grey">${esc(m.tipo)}</span></td><td><b style="color:var(--${m.delta>0?'ok':'danger'});">${m.delta>0?'+':''}${m.delta}</b></td><td>${m.saldoApos}</td>
     <td class="cell-sub">${esc(m.motivo||'')}${m.ref?' · '+esc(m.ref):''}</td><td class="cell-sub">${esc(m.lote||'')}${m.validade?' · '+fmtDate(m.validade):''}</td><td>${esc(m.por||'')}</td></tr>`).join('') || `<tr><td colspan="8"><div class="empty">Sem movimentos.</div></td></tr>`;
+}
+
+
+/* ================= ÓPTICA: encomendas de material e oficina (montagem, manutenção e reparação) ================= */
+const OPT_ENC_CATS = ['Lentes','Armações','Pastas de óculos','Panos de limpeza','Spray de limpeza de lentes','Lentes fora do intervalo','Lentes progressivas','Lentes bifocais','Lentes personalizadas','Telescópios','Lupas de mão','Lupas de mesa','Lentes especiais','Lentes prismáticas','Outro instrumento óptico'];
+const OPT_TRAB_TIPOS = ['Montagem de óculos','Manutenção','Reparação'];
+const podeOptica = ()=> !!currentUser && ['admin','optica'].includes(currentUser.role);
+function opticaEncomendas(){
+  const l = [...encomendasOptica].sort((a,b)=>(b.criadoEm||'').localeCompare(a.criadoEm||'')), cor = {Pendente:'amber', Encomendada:'blue', Recebida:'green', Cancelada:'grey'};
+  const faltam = medicamentos.filter(m=>m.categoria==='Óptica' && prodAtivo(m) && Number(m.stockMin)>0 && Number(m.stock)<Number(m.stockMin));
+  return `<div class="card"><div class="row-flex" style="justify-content:space-between;flex-wrap:wrap;"><h3 style="margin:0;">Encomendas de material</h3><button class="btn solid" onclick="optEncomendaForm()">+ Nova encomenda</button></div>
+    <div class="csub">Lentes, armações, pastas, panos e spray de limpeza, lentes fora do intervalo, progressivas, bifocais e personalizadas, e instrumentos ópticos (telescópios, lupas, lentes especiais e prismáticas).</div>
+    ${faltam.length?`<div class="muted-note" style="margin-bottom:8px;">⚠️ Abaixo do stock mínimo: ${faltam.map(m=>esc(m.nome)+' ('+m.stock+')').join(', ')}</div>`:''}
+    <div class="table-wrap"><table><thead><tr><th>Data</th><th>Material</th><th>Qtd</th><th>Fornecedor / especificações</th><th>Estado</th><th></th></tr></thead><tbody>
+    ${l.map(e=>`<tr><td class="cell-sub">${fmtDate(e.data)}</td><td class="cell-name">${esc(e.categoria)}<div class="cell-sub">${esc(e.descricao||'')}${e.pacienteNome?' · para '+esc(e.pacienteNome):''}</div></td><td>${esc(String(e.quantidade||1))}</td>
+      <td class="cell-sub">${esc(e.fornecedor||'—')}${e.especificacoes?'<div>'+esc(e.especificacoes)+'</div>':''}${e.urgente?' <span class="tag red">Urgente</span>':''}</td><td><span class="tag ${cor[e.estado]||'grey'}">${esc(e.estado)}</span>${e.recebidaEm?`<div class="cell-sub">recebida em ${fmtDate(e.recebidaEm)}</div>`:''}</td>
+      <td style="white-space:nowrap;">${e.estado==='Pendente'?`<button class="btn sm" onclick="optEncomendaEstado('${e.id}','Encomendada')">Marcar encomendada</button>`:''}${e.estado==='Encomendada'?`<button class="btn sm solid" onclick="optEncomendaEstado('${e.id}','Recebida')">Marcar recebida</button>`:''}${['Pendente','Encomendada'].includes(e.estado)?`<button class="btn sm ghost" onclick="optEncomendaEstado('${e.id}','Cancelada')">Cancelar</button>`:''}</td></tr>`).join('') || `<tr><td colspan="6"><div class="empty">Ainda não há encomendas.</div></td></tr>`}</tbody></table></div></div>`;
+}
+function optEncomendaForm(){
+  if(!podeOptica()) return;
+  gmodal('Nova encomenda de material', [{id:'cat', label:'Material', type:'select', opts:OPT_ENC_CATS}, {id:'desc', label:'Descrição (marca, modelo, referência) *'}, {id:'qtd', label:'Quantidade', type:'number', val:1},
+    {id:'esp', label:'Especificações (graduação, índice, tratamento, medidas…)', type:'textarea', rows:2}, {id:'forn', label:'Fornecedor'},
+    {id:'pac', label:'Paciente (se for para um trabalho concreto)', type:'select', opts:[['','— Reposição de stock —'], ...patients.map(p=>[String(p.id), p.nome+' — NID '+p.id])]},
+    {id:'urg', label:'Urgência', type:'select', opts:[['','Normal'],['1','Urgente']]}], 'Registar encomenda', async v=>{
+      if(!v.desc.trim()){ toast('⚠️ Indique a descrição do material.'); return false; }
+      const q = Math.max(1, parseInt(v.qtd,10)||1), pac = v.pac ? patients.find(p=>String(p.id)===v.pac) : null;
+      await Store.addDoc('encomendasOptica', {data:todayStr(), categoria:v.cat, descricao:v.desc.trim(), quantidade:q, especificacoes:v.esp.trim(), fornecedor:v.forn.trim(), pacienteNid:pac?String(pac.id):'', pacienteNome:pac?pac.nome:'', urgente:!!v.urg, estado:'Pendente', por:currentUser.nome, criadoEm:new Date().toISOString()});
+      audit('encomenda_optica','Encomenda (óptica)',v.cat,`${q} × ${v.desc.trim()}${v.urg?' · urgente':''}`); toast('✅ Encomenda registada.');
+    });
+}
+async function optEncomendaEstado(id, estado){
+  const e = encomendasOptica.find(x=>x.id===id); if(!e || !podeOptica()) return;
+  if(estado==='Cancelada' && !confirm('Cancelar esta encomenda?')) return;
+  const upd = {estado, [estado.toLowerCase()+'Por']:currentUser.nome};
+  if(estado==='Recebida') upd.recebidaEm = todayStr();
+  await Store.setDoc('encomendasOptica', id, upd);
+  audit('encomenda_optica_estado','Encomenda (óptica)',e.categoria,`${e.descricao} → ${estado}`);
+  toast('✅ Encomenda actualizada'+(estado==='Recebida'?' — dê entrada no stock em "Movimento", se for material de venda.':'.'));
+}
+function opticaOficina(){
+  const ord = {'Recebido':0,'Em curso':1,'Pronto':2,'Entregue':3}, cor = {'Recebido':'amber','Em curso':'blue','Pronto':'green','Entregue':'grey'};
+  const l = [...ordensOptica].sort((a,b)=>(ord[a.estado]-ord[b.estado]) || (b.criadoEm||'').localeCompare(a.criadoEm||''));
+  const proximo = {'Recebido':['Em curso','▶ Iniciar'],'Em curso':['Pronto','✔ Pronto'],'Pronto':['Entregue','📦 Entregar']};
+  return `<div class="card"><div class="row-flex" style="justify-content:space-between;flex-wrap:wrap;"><h3 style="margin:0;">Oficina de óptica</h3><button class="btn solid" onclick="optTrabalhoForm()">+ Novo trabalho</button></div>
+    <div class="csub">Montagem de óculos, manutenção e reparação. O trabalho passa por Recebido → Em curso → Pronto → Entregue, com o registo de quem entregou e quando.</div>
+    <div class="table-wrap"><table><thead><tr><th>Recebido</th><th>Cliente</th><th>Trabalho</th><th>Estado</th><th></th></tr></thead><tbody>
+    ${l.map(t=>`<tr><td class="cell-sub">${fmtDate(t.data)}</td><td class="cell-name">${esc(t.pacienteNome||t.clienteNome||'Cliente avulso')}${t.pacienteNid?`<div class="cell-sub">NID ${esc(t.pacienteNid)}</div>`:''}</td>
+      <td>${esc(t.tipo)}<div class="cell-sub">${esc(t.descricao||'')}</div></td><td><span class="tag ${cor[t.estado]||'grey'}">${esc(t.estado)}</span>${t.entregueEm?`<div class="cell-sub">entregue em ${fmtDate(t.entregueEm)} por ${esc(t.entreguePor||'')}</div>`:''}</td>
+      <td style="white-space:nowrap;">${proximo[t.estado]?`<button class="btn sm solid" onclick="optTrabalhoEstado('${t.id}','${proximo[t.estado][0]}')">${proximo[t.estado][1]}</button>`:''}</td></tr>`).join('') || `<tr><td colspan="5"><div class="empty">Ainda não há trabalhos na oficina.</div></td></tr>`}</tbody></table></div></div>`;
+}
+function optTrabalhoForm(){
+  if(!podeOptica()) return;
+  gmodal('Novo trabalho de óptica', [{id:'tipo', label:'Tipo de trabalho', type:'select', opts:OPT_TRAB_TIPOS},
+    {id:'pac', label:'Paciente', type:'select', opts:[['','— Cliente avulso —'], ...patients.map(p=>[String(p.id), p.nome+' — NID '+p.id])]}, {id:'cli', label:'Nome do cliente (se avulso)'},
+    {id:'desc', label:'Descrição (armação, lentes, defeito a reparar…) *', type:'textarea', rows:3}], 'Registar trabalho', async v=>{
+      if(!v.desc.trim()){ toast('⚠️ Descreva o trabalho.'); return false; }
+      const pac = v.pac ? patients.find(p=>String(p.id)===v.pac) : null;
+      if(!pac && !v.cli.trim()){ toast('⚠️ Escolha o paciente ou indique o nome do cliente.'); return false; }
+      await Store.addDoc('ordensOptica', {data:todayStr(), tipo:v.tipo, descricao:v.desc.trim(), pacienteNid:pac?String(pac.id):'', pacienteNome:pac?pac.nome:'', clienteNome:pac?'':v.cli.trim(), estado:'Recebido', por:currentUser.nome, criadoEm:new Date().toISOString()});
+      audit('trabalho_optica','Trabalho de óptica',v.tipo,pac?pac.nome:v.cli.trim()); toast('✅ Trabalho registado na oficina.');
+    });
+}
+async function optTrabalhoEstado(id, estado){
+  const t = ordensOptica.find(x=>x.id===id); if(!t || !podeOptica()) return;
+  const upd = {estado, ['em'+estado.replace(/\s/g,'')+'Por']:currentUser.nome};
+  if(estado==='Entregue'){ if(!confirm(`Entregar o trabalho a ${t.pacienteNome||t.clienteNome||'cliente'}?`)) return; upd.entregueEm = todayStr(); upd.entreguePor = currentUser.nome; }
+  await Store.setDoc('ordensOptica', id, upd);
+  audit('trabalho_optica_estado','Trabalho de óptica',t.tipo,`${t.pacienteNome||t.clienteNome||''} → ${estado}`);
+  toast('✅ Trabalho: '+estado+'.');
 }
 
 /* ---- Venda balcão ---- */
@@ -7350,7 +7456,7 @@ async function resetSistema(){
   if(!confirm("ATENÇÃO: isto vai apagar PERMANENTEMENTE todos os dados do sistema — pacientes, consultas, facturas, receitas, stock, vendas, despesas, funcionários, especialidades e utilizadores. Esta ação não pode ser desfeita. Continuar?")) return;
   const confirmText = prompt('Para confirmar, escreva exactamente: APAGAR TUDO');
   if(confirmText !== 'APAGAR TUDO'){ toast("Reset cancelado — texto de confirmação não corresponde."); return; }
-  const collections = ['contadores','patients','appointments','queue','invoices','especialidades','prontuarios','receitas','medicamentos','vendas','despesas','funcionarios','alertas','emails','tratamentos','exames','tratamentosPrescritos','pedidosExame','empresas','seguradoras','camas','internamentos','cardex','administracoes','diarioEnfermagem','sinaisVitais','passagensTurno','turnosRecepcao','receitasOculos','relatoriosMedicos','consentimentos','recebimentosPlano','referenciacoes','beneficiarios','recebimentos','contasInt','tratamentosInt','movimentosStock','planos','internadosAtivos','users','config','requisicoes','transferencias','anexos','presenca','salarios','assiduidade','adiantamentos','feriasPlano','disciplinares','fundoManeio','reconciliacoes','apuramentosIva'];   // 'auditoria' é preservada
+  const collections = ['contadores','patients','appointments','queue','invoices','especialidades','prontuarios','receitas','medicamentos','vendas','despesas','funcionarios','alertas','emails','tratamentos','exames','tratamentosPrescritos','pedidosExame','encomendasOptica','ordensOptica','empresas','seguradoras','camas','internamentos','cardex','administracoes','diarioEnfermagem','sinaisVitais','passagensTurno','turnosRecepcao','receitasOculos','relatoriosMedicos','consentimentos','recebimentosPlano','referenciacoes','beneficiarios','recebimentos','contasInt','tratamentosInt','movimentosStock','planos','internadosAtivos','users','config','requisicoes','transferencias','anexos','presenca','salarios','assiduidade','adiantamentos','feriasPlano','disciplinares','fundoManeio','reconciliacoes','apuramentosIva'];   // 'auditoria' é preservada
   toast("⏳ A apagar todos os dados…", 60000);
   auditSuspended = true;
   try{
@@ -7446,6 +7552,7 @@ function openCatalogo(tipo, id){
   el('cat-preco').value = item ? item.preco : '';
   el('cat-categoria-box').style.display = tipo==='tratamento' ? '' : 'none'; el('cat-categoria').value = item && item.categoria ? item.categoria : 'Tratamento';
   el('cat-comp-box').style.display = tipo==='tratamento' ? '' : 'none';
+  el('cat-setor-box').style.display = tipo==='tratamento' ? 'none' : ''; el('cat-setor').value = item && item.setor ? item.setor : '';
   el('cat-sup-rows').innerHTML = ''; el('cat-mo').value = item && item.maoObra ? item.maoObra : '';
   if(tipo==='tratamento'){ ((item && item.suprimentos) || []).forEach(l=>catAddSup(l)); catCompResumo(); }
   const sel = (item && item.especialidades) || [];
@@ -7458,7 +7565,7 @@ async function saveCatalogo(){
   if(!nome){ toast("⚠️ Indique o nome."); return; }
   if(!(preco>0)){ toast("⚠️ Indique o preço (maior que zero)."); return; }
   if(c.lista().some(i=>i.id!==editId && (i.nome||'').trim().toLowerCase()===nome.toLowerCase())){ toast("⚠️ Já existe um item com este nome."); return; }
-  const dados = {nome, preco, especialidades:[...document.querySelectorAll('.cat-esp-cb:checked')].map(c=>c.value)}; if(tipo==='tratamento'){ dados.categoria = el('cat-categoria').value; const cp = catLerComp(); if(cp.erro){ toast('⚠️ '+cp.erro); return; } dados.suprimentos = cp.suprimentos; dados.maoObra = cp.maoObra; }
+  const dados = {nome, preco, especialidades:[...document.querySelectorAll('.cat-esp-cb:checked')].map(c=>c.value)}; if(tipo!=='tratamento') dados.setor = el('cat-setor').value; if(tipo==='tratamento'){ dados.categoria = el('cat-categoria').value; const cp = catLerComp(); if(cp.erro){ toast('⚠️ '+cp.erro); return; } dados.suprimentos = cp.suprimentos; dados.maoObra = cp.maoObra; }
   if(editId) await Store.setDoc(c.col, editId, dados); else await Store.addDoc(c.col, dados);
   closeModal('modal-catalogo');
   toast(`✅ ${tipo==='tratamento'?'Tratamento':'Exame'} guardado.`);
@@ -7666,44 +7773,62 @@ function viewDirectos(){
   </table></div></div>`;
 }
 /* ================= LABORATÓRIO (Técnico de Laboratório): recebe os pedidos de exames só depois do pagamento no Caixa ================= */
-let labFiltro = 'fazer';
+let labFiltro = 'fazer', labSetor = 'Laboratório';
 function labPedidos(){
-  return [...pedidosExame].filter(o=>o.estado!=='Cancelado').sort((a,b)=>(b.criadoEm||b.data||'').localeCompare(a.criadoEm||a.data||''));
+  return [...pedidosExame].filter(o=>o.estado!=='Cancelado' && pedidoTemSetor(o, labSetor)).sort((a,b)=>(b.criadoEm||b.data||'').localeCompare(a.criadoEm||a.data||''));
 }
+const setorFeito = (o, setor) => (o.itens||[]).filter(i=>exameSetor(i)===setor).every(i=>i.resultado);
 function labVisiveis(){
-  const l = labPedidos();
-  if(labFiltro==='fazer') return l.filter(o=>o.estado==='Pago');
+  const l = labPedidos(), pago = o=>['Pago','Concluído'].includes(o.estado);
+  if(labFiltro==='fazer') return l.filter(o=>pago(o) && !setorFeito(o, labSetor));
   if(labFiltro==='pagar') return l.filter(o=>o.estado==='Aguarda pagamento');
-  if(labFiltro==='feitos') return l.filter(o=>o.estado==='Concluído');
+  if(labFiltro==='feitos') return l.filter(o=>pago(o) && setorFeito(o, labSetor));
   return l;
 }
 function labRows(){
-  const l = labVisiveis();
+  const l = labVisiveis(), rx = labSetor==='Radiologia';
   if(!l.length) return `<tr><td colspan="7"><div class="empty">${labFiltro==='fazer' ? 'Nenhum pedido pago à espera de resultados.' : 'Sem pedidos nesta lista.'}</div></td></tr>`;
   return l.map(o=>{
-    const pago = ['Pago','Concluído'].includes(o.estado), feitos = (o.itens||[]).filter(i=>i.resultado).length;
+    const pago = ['Pago','Concluído'].includes(o.estado), meus = (o.itens||[]).filter(i=>exameSetor(i)===labSetor), feitos = meus.filter(i=>i.resultado).length;
     return `<tr><td class="cell-sub">${fmtDate(o.data)}</td>
       <td class="cell-name">${esc(o.pacienteNome||'')}<div class="cell-sub">NID ${esc(String(o.pacienteNid||''))}${o.origemExterna?' · referido de '+esc(o.origemExterna.unidade||''):''}</div></td>
       <td>${esc(o.medicoNome||(o.origemExterna&&o.origemExterna.profissional)||'—')}${o.notas?`<div class="cell-sub">${esc(o.notas)}</div>`:''}</td>
-      <td>${(o.itens||[]).map(i=>esc(i.nome)+(i.quantidade>1?' ×'+i.quantidade:'')+(i.resultado?' ✔':'')).join('<br>')}${(o.ficheiros||[]).length?`<div>${labFichLinks(o)}</div>`:''}</td>
-      <td>${statusTag(o.estado)}${pago?`<div class="cell-sub">${feitos}/${(o.itens||[]).length} com resultado</div>`:''}</td>
-      <td style="white-space:nowrap;">${pago ? `<button class="btn sm solid" onclick="openResultados('${o.id}')">${o.estado==='Concluído'?'Ver / corrigir':'Registar resultados'}</button> <button class="btn sm ghost" onclick="reimprimirOrdem('exame','${o.id}')">Imprimir</button>` : `<span class="cell-sub">⏳ Aguarda pagamento no Caixa</span>`}</td></tr>`;
+      <td>${meus.map(i=>esc(i.nome)+(i.quantidade>1?' ×'+i.quantidade:'')+(i.resultado?' ✔':'')).join('<br>')}${(o.ficheiros||[]).length?`<div>${labFichLinks(o)}</div>`:''}${o.relatorio?`<div class="cell-sub">📝 Relatório de ${esc(o.relatorioPor||'')}</div>`:''}</td>
+      <td>${statusTag(o.estado)}${pago?`<div class="cell-sub">${feitos}/${meus.length} com resultado</div>`:''}${o.chapasEntreguesEm?`<div class="cell-sub">🩻 Chapas entregues a ${esc(o.chapasEntreguesA||'')} em ${fmtDate(o.chapasEntreguesEm)}</div>`:''}</td>
+      <td style="white-space:nowrap;">${pago ? `<button class="btn sm solid" onclick="openResultados('${o.id}')">${setorFeito(o,labSetor)?'Ver / corrigir':'Registar resultados'}</button> <button class="btn sm ghost" onclick="reimprimirOrdem('exame','${o.id}')">Imprimir</button>${rx&&setorFeito(o,labSetor)&&!o.chapasEntreguesEm?` <button class="btn sm" onclick="chapasEntregar('${o.id}')">🩻 Entregar chapas</button>`:''}` : `<span class="cell-sub">⏳ Aguarda pagamento no Caixa</span>`}</td></tr>`;
   }).join('');
 }
 function labFiltrar(f){ labFiltro = f; render(); }
-function viewLaboratorio(){
-  if(!currentUser || !['admin','laboratorio'].includes(currentUser.role)) return stubPage('Laboratório não disponível','Este módulo é do Técnico de Laboratório.');
-  const l = labPedidos(), n = e => l.filter(o=>o.estado===e).length, hoje = todayStr();
-  const feitosHoje = l.filter(o=>o.estado==='Concluído' && (o.itens||[]).some(i=>(i.resultadoEm||'').slice(0,10)===hoje)).length;
+async function chapasEntregar(id){
+  const o = pedidosExame.find(x=>x.id===id); if(!o || !podeGerirOrdem(o) || !['Pago','Concluído'].includes(o.estado)) return;
+  const quem = (prompt(`Entregar as chapas de ${o.pacienteNome||''}.\n\nNome de quem recebe (paciente ou representante):`, o.pacienteNome||'')||'').trim();
+  if(quem.length<2){ toast('Cancelado — nada foi registado.'); return; }
+  await Store.setDoc('pedidosExame', id, {chapasEntreguesEm:todayStr(), chapasEntreguesA:quem, chapasEntreguesPor:currentUser.nome});
+  audit('chapas_entregues', 'Exame', o.numero||id, `${o.pacienteNome||''} · recebeu: ${quem}`);
+  toast('✅ Entrega das chapas registada.');
+}
+const SETOR_INFO = {
+  'Laboratório': {titulo:'Laboratório', desc:'Pedidos de exames dos médicos. Só aparecem para realizar depois de o Caixa confirmar o pagamento.', cat:true},
+  'Radiologia': {titulo:'Radiologia', desc:'Raios X, TAC, histerossalpingografia e outros exames de imagem pedidos pelos médicos. Aparecem depois do pagamento no Caixa; o resultado e o relatório voltam ao médico que pediu e as chapas entregam-se ao paciente externo.'},
+  'Investigação': {titulo:'Investigação oftalmológica', desc:'OCT, campimetria, retinografia, cálculo de lente intra-ocular, pressão intra-ocular, pressão arterial e autorefracção. Aparecem depois do pagamento no Caixa; o resultado e o relatório voltam ao médico que pediu.'}
+};
+function viewSetor(setor){
+  const meu = setorDoUtilizador();
+  if(!currentUser || !(currentUser.role==='admin' || meu===setor)) return stubPage(SETOR_INFO[setor].titulo+' não disponível','Este módulo não está disponível para o seu perfil.');
+  labSetor = setor;
+  const l = labPedidos(), pago = o=>['Pago','Concluído'].includes(o.estado), hoje = todayStr();
+  const nFazer = l.filter(o=>pago(o) && !setorFeito(o,setor)).length, nPagar = l.filter(o=>o.estado==='Aguarda pagamento').length, nFeitos = l.filter(o=>pago(o) && setorFeito(o,setor)).length;
+  const feitosHoje = l.filter(o=>pago(o) && (o.itens||[]).some(i=>exameSetor(i)===setor && (i.resultadoEm||'').slice(0,10)===hoje)).length;
   const tab = (id, txt, c) => `<button class="btn sm ${labFiltro===id?'solid':''}" type="button" onclick="labFiltrar('${id}')">${txt} (${c})</button>`;
   return `
-  <div class="page-head"><div><h1>Laboratório</h1><div class="desc">Pedidos de exames dos médicos. Só aparecem para realizar depois de o Caixa confirmar o pagamento.</div></div>${currentUser.role==='admin' ? `<div class="page-actions"><button class="btn" type="button" onclick="go('exames')">🧪 Gerir catálogo de exames (adicionar, editar, apagar)</button></div>` : ''}</div>
-  <div class="stat-grid" style="margin-bottom:14px;"><div class="stat"><div class="lab">A realizar (pagos)</div><div class="val">${n('Pago')}</div></div><div class="stat"><div class="lab">Aguardam pagamento</div><div class="val">${n('Aguarda pagamento')}</div></div><div class="stat"><div class="lab">Concluídos hoje</div><div class="val">${feitosHoje}</div></div></div>
-  <div class="card"><div class="toolbar" style="margin-bottom:10px;">${tab('fazer','A realizar',n('Pago'))}${tab('pagar','Aguardam pagamento',n('Aguarda pagamento'))}${tab('feitos','Concluídos',n('Concluído'))}${tab('todos','Todos',l.length)}</div>
+  <div class="page-head"><div><h1>${SETOR_INFO[setor].titulo}</h1><div class="desc">${SETOR_INFO[setor].desc}</div></div>${currentUser.role==='admin' ? `<div class="page-actions"><button class="btn" type="button" onclick="go('exames')">🧪 Gerir catálogo de exames (adicionar, editar, apagar)</button></div>` : ''}</div>
+  <div class="stat-grid" style="margin-bottom:14px;"><div class="stat"><div class="lab">A realizar (pagos)</div><div class="val">${nFazer}</div></div><div class="stat"><div class="lab">Aguardam pagamento</div><div class="val">${nPagar}</div></div><div class="stat"><div class="lab">Concluídos hoje</div><div class="val">${feitosHoje}</div></div></div>
+  <div class="card"><div class="toolbar" style="margin-bottom:10px;">${tab('fazer','A realizar',nFazer)}${tab('pagar','Aguardam pagamento',nPagar)}${tab('feitos','Concluídos',nFeitos)}${tab('todos','Todos',l.length)}</div>
   <div class="table-wrap"><table><thead><tr><th>Data</th><th>Paciente</th><th>Pedido por</th><th>Exames</th><th>Estado</th><th></th></tr></thead><tbody>${labRows()}</tbody></table></div></div>`;
 }
+const viewLaboratorio = ()=>viewSetor('Laboratório');
 
-function podeGerirOrdem(o){ if(currentUser.role==='laboratorio') return pedidosExame.includes(o); if(o.origemExterna) return ['admin','medico','enfermeiro'].includes(currentUser.role); return ['admin','medico'].includes(currentUser.role) && canSeePatient(o.pacienteNid); }
+function podeGerirOrdem(o){ if(SETOR_ROLE[currentUser.role]) return pedidosExame.includes(o) && pedidoTemSetor(o, SETOR_ROLE[currentUser.role]); if(o.origemExterna) return ['admin','medico','enfermeiro'].includes(currentUser.role); return ['admin','medico'].includes(currentUser.role) && canSeePatient(o.pacienteNid); }
 async function cancelarOrdem(tipo, id){
   const o = ordemLista(tipo).find(x=>x.id===id);
   if(!o || !(currentUser.role==='admin' || (o.medicoId && o.medicoId===currentUser.id) || (o.origemExterna && currentUser.role==='recepcao'))) return;
@@ -7742,7 +7867,9 @@ function openResultados(id){
   if(!o || !podeGerirOrdem(o)) return;
   if(!['Pago','Concluído'].includes(o.estado)){ toast("⚠️ Os resultados só se registam depois do pagamento no Caixa."); return; }
   el('modal-resultados').dataset.id = id;
-  el('resultados-body').innerHTML = `<div class="muted-note" style="margin-bottom:10px;">Paciente examinado: <b>${esc(o.pacienteNome||'')}</b> · NID ${esc(String(o.pacienteNid||''))}</div>` + o.itens.map((it,i)=>`<div class="field"><label>${esc(it.nome)}</label><textarea id="rs-${i}" placeholder="Resultado / valores">${esc(it.resultado||'')}</textarea></div>`).join("") +
+  const meuSetor = setorDoUtilizador(), comRel = (o.itens||[]).some(i=>exameSetor(i)!=='Laboratório');
+  el('resultados-body').innerHTML = `<div class="muted-note" style="margin-bottom:10px;">Paciente examinado: <b>${esc(o.pacienteNome||'')}</b> · NID ${esc(String(o.pacienteNid||''))}</div>` + o.itens.map((it,i)=> (meuSetor && exameSetor(it)!==meuSetor) ? '' : `<div class="field"><label>${esc(it.nome)}</label><textarea id="rs-${i}" placeholder="Resultado / valores">${esc(it.resultado||'')}</textarea></div>`).join("") +
+    (comRel ? `<div class="field"><label>📝 Relatório (opcional — para os casos em que é necessário)</label><textarea id="rs-relatorio" placeholder="Descrição / conclusão do exame">${esc(o.relatorio||'')}</textarea></div>` : '') +
     `<div class="field" style="margin-top:8px;"><label>📎 Ficheiro com o resultado — fica associado a <b>${esc(o.pacienteNome||'')}</b> (PDF, Excel ou Word · máx. 600 KB)</label>
       <div class="row-flex" style="gap:8px;"><input id="rs-file" type="file" accept=".pdf,.xls,.xlsx,.csv,.doc,.docx,image/*"><button class="btn sm" type="button" onclick="labFicheiroAnexar('${o.id}')">Anexar ficheiro</button></div>
       <div id="rs-ficheiros" style="margin-top:6px;">${labFichLinks(o, true)}</div>
@@ -7755,11 +7882,14 @@ async function saveResultados(){
   const agora = new Date().toISOString();
   const ckf = !!(el('rs-concluir-fich') && el('rs-concluir-fich').checked && (o.ficheiros||[]).length);
   const itens = o.itens.map((it,i)=>{
+    if(!el('rs-'+i)) return it;   // item de outro sector: não se mexe
     let r = el('rs-'+i).value.trim(); if(!r && ckf) r = 'Ver ficheiro anexado';
     return {...it, resultado: r, resultadoPor: r ? (r===(it.resultado||'') ? (it.resultadoPor||currentUser.nome) : currentUser.nome) : '', resultadoEm: r ? (r===(it.resultado||'') ? (it.resultadoEm||agora) : agora) : ''};
   });
   const completo = itens.every(i=>i.resultado);
-  await Store.setDoc('pedidosExame', id, {itens, estado: completo ? 'Concluído' : 'Pago'});
+  const upd = {itens, estado: completo ? 'Concluído' : 'Pago'};
+  if(el('rs-relatorio')){ const rel = el('rs-relatorio').value.trim(); if(rel!==(o.relatorio||'')){ upd.relatorio = rel; upd.relatorioPor = rel ? currentUser.nome : ''; upd.relatorioEm = rel ? agora : ''; } }
+  await Store.setDoc('pedidosExame', id, upd);
   closeModal('modal-resultados');
   toast(completo ? "✅ Resultados registados — pedido concluído." : "✅ Resultados guardados (há exames ainda sem resultado).");
 }
@@ -7787,7 +7917,7 @@ function cardOrdens(nid){
     let acao = '';
     if(o.estado==='Aguarda pagamento') acao = `<span class="cell-sub">⏳ Aguarda pagamento no Caixa — ainda não pode ser realizado</span>${meuOuAdmin(o)?`<button class="btn sm" onclick="cancelarOrdem('exame','${o.id}')">Cancelar</button>`:''}`;
     else if(['Pago','Concluído'].includes(o.estado)) acao = podeGerirOrdem(o) ? `<button class="btn sm ${o.estado==='Pago'?'solid':''}" onclick="openResultados('${o.id}')">${o.estado==='Pago'?'Registar resultados':'Editar resultados'}</button>` : '';
-    const res = ['Pago','Concluído'].includes(o.estado) ? `<div class="tl-body" style="margin-top:4px;">${o.itens.map(i=>`<div><b>${esc(i.nome)}:</b> ${i.resultado?esc(i.resultado):'<span class="cell-sub">resultado por registar</span>'}</div>`).join("")}${(o.ficheiros||[]).length?`<div style="margin-top:3px;">${labFichLinks(o)}</div>`:''}</div>` : '';
+    const res = ['Pago','Concluído'].includes(o.estado) ? `<div class="tl-body" style="margin-top:4px;">${o.itens.map(i=>`<div><b>${esc(i.nome)}:</b> ${i.resultado?esc(i.resultado):'<span class="cell-sub">resultado por registar</span>'}</div>`).join("")}${(o.ficheiros||[]).length?`<div style="margin-top:3px;">${labFichLinks(o)}</div>`:''}${o.relatorio?`<div style="margin-top:4px;"><b>📝 Relatório</b> <span class="cell-sub">(${esc(o.relatorioPor||'')})</span><div>${esc(o.relatorio)}</div></div>`:''}${o.chapasEntreguesEm?`<div class="cell-sub">🩻 Chapas entregues a ${esc(o.chapasEntreguesA||'')} em ${fmtDate(o.chapasEntreguesEm)}</div>`:''}</div>` : '';
     return `<div class="ord-card">${cab(o)}${o.notas?`<div class="cell-sub" style="margin-top:3px;">Indicação: ${esc(o.notas)}</div>`:''}${res}
       <div class="row-flex" style="margin-top:6px;flex-wrap:wrap;">${acao}<button class="btn sm ghost" onclick="reimprimirOrdem('exame','${o.id}')">🖶</button></div></div>`;
   }).join("") || `<div class="empty">Sem exames solicitados.</div>`;
@@ -8060,7 +8190,7 @@ function aplicarFiltroAuditoria(){
 
 /* ================= CÓPIA DE SEGURANÇA ================= */
 const BACKUP_COLS = ['contadores','config','users','patients','appointments','queue','invoices','especialidades','prontuarios','receitas','medicamentos','vendas','despesas',
-  'funcionarios','alertas','emails','tratamentos','exames','tratamentosPrescritos','pedidosExame','empresas','seguradoras','camas','internamentos','cardex','administracoes','diarioEnfermagem','sinaisVitais','passagensTurno','turnosRecepcao','receitasOculos','relatoriosMedicos','consentimentos','recebimentosPlano','referenciacoes','beneficiarios','recebimentos','contasInt','tratamentosInt','movimentosStock','planos','internadosAtivos','requisicoes','transferencias','anexos','salarios','assiduidade','adiantamentos','feriasPlano','disciplinares','fundoManeio','reconciliacoes','apuramentosIva','auditoria'];
+  'funcionarios','alertas','emails','tratamentos','exames','tratamentosPrescritos','pedidosExame','encomendasOptica','ordensOptica','empresas','seguradoras','camas','internamentos','cardex','administracoes','diarioEnfermagem','sinaisVitais','passagensTurno','turnosRecepcao','receitasOculos','relatoriosMedicos','consentimentos','recebimentosPlano','referenciacoes','beneficiarios','recebimentos','contasInt','tratamentosInt','movimentosStock','planos','internadosAtivos','requisicoes','transferencias','anexos','salarios','assiduidade','adiantamentos','feriasPlano','disciplinares','fundoManeio','reconciliacoes','apuramentosIva','auditoria'];
 function baixarFicheiro(nome, texto, tipo){
   const a = document.createElement('a');
   a.href = URL.createObjectURL(new Blob([texto], {type: tipo||'application/json'}));
