@@ -488,6 +488,7 @@ tbody tr:last-child td{border-bottom:none;}
       <div class="field" id="uf-nivel-box" style="display:none;"><label id="uf-nivel-label">Nível</label><select id="uf-nivel"></select></div>
       <div class="field" id="uf-esp-box" style="display:none;"><label>Especialidade do médico *</label><select id="uf-esp"></select></div>
       <div class="field" id="uf-tel-box" style="display:none;"><label>Telemóvel do médico (para o aviso das consultas por SMS / WhatsApp)</label><input id="uf-tel" type="tel" inputmode="tel" placeholder="84 123 4567" autocomplete="off"></div>
+      <div class="field" id="uf-pref-box" style="display:none;"><label>Prefixo da senha de chamada (ex.: DrL → DrL0001, DrL0002…)</label><input id="uf-pref" type="text" maxlength="8" placeholder="automático" autocomplete="off"><div class="cell-sub">Deixe em branco: o sistema usa Dr + as 2 iniciais do nome (se coincidirem com outro médico, usa outras 2 letras do nome).</div></div>
       <div class="field"><label id="uf-email-label">Email</label><input id="uf-email" type="email" autocapitalize="none" spellcheck="false" placeholder="nome@exemplo.com"></div>
       <div class="field" id="uf-acum-box" style="display:none;"><label style="display:flex;gap:8px;align-items:center;"><input type="checkbox" id="uf-acum"> Pode assumir a Recepção e o Caixa (turno nocturno)</label><div class="cell-sub">Com isto, o enfermeiro vê um botão para passar a trabalhar como Recepção e Caixa e voltar à Enfermagem. Fica tudo registado na auditoria.</div></div>
       <div id="uf-reset-box" style="display:none;margin-bottom:10px;"><button type="button" class="btn sm" onclick="enviarResetMedico()">✉ Enviar email para o médico redefinir a password</button><div class="pass-rules">O médico já entra com o email e uma password guardada no Firebase Authentication. Se a esqueceu, recebe um email com a ligação para criar outra.</div></div>
@@ -587,6 +588,7 @@ tbody tr:last-child td{border-bottom:none;}
       <div class="field"><label>Paciente</label><select id="dd-tipo" onchange="ddTipoMudou()"><option value="existente">Paciente já registado</option><option value="novo">Paciente novo</option></select></div>
       <div id="dd-box-existente" class="field"><label>Escolha o paciente</label><select id="dd-paciente" data-sqforce="1" onchange="ddAuto()"></select></div>
       <div id="dd-box-novo" style="display:none;">
+        <div class="field"><label>Criar NID (registo na clínica) para este paciente? *</label><select id="dd-nid"><option value="nao">Não — só vem fazer o exame / procedimento (fica registado como paciente encaminhado, sem NID)</option><option value="sim">Sim — criar um NID e registar o paciente na clínica</option></select></div>
         <div class="field-row"><div class="field"><label>Nome completo *</label><input id="dd-novo-nome" type="text"></div><div class="field"><label>Idade</label><input id="dd-novo-idade" type="number" min="0"></div></div>
         <div class="field-row"><div class="field"><label>Documento de identificação (opcional)</label><select id="dd-novo-doctipo"><option>BI</option><option>Passaporte</option><option>DIRE</option><option>Cartão de eleitor</option><option>Cédula</option><option>Carta de condução</option><option>Outro</option></select></div><div class="field"><label>Nº do documento (opcional)</label><input id="dd-novo-docnum" type="text"></div></div>
         <div class="field-row"><div class="field"><label>Sexo</label><select id="dd-novo-sexo"><option value="M">M</option><option value="F">F</option></select></div><div class="field"><label>Contacto</label><input id="dd-novo-contacto" type="text"></div></div>
@@ -2433,6 +2435,9 @@ function viewAutorizacoes(){
 }
 const autVedado = ()=> !!(configDoc && configDoc.autAdminVedado);
 const VERSOES_LOG = [
+  {v:'v36', em:'2026-12-15 17:45', t:'Prefixo da senha de chamada passa a ser Dr + as 2 iniciais do médico (nome e apelido). Se dois médicos tiverem as mesmas iniciais, o sistema atribui a um deles outras 2 letras do seu nome. Continua possível definir o prefixo manualmente na ficha do médico.'},
+  {v:'v35', em:'2026-12-15 17:36', t:'Senha de chamada sequencial por médico e por dia: o primeiro paciente da Dra Lura recebe DrL0001, o segundo DrL0002; o Dr Che tem a sua própria sequência (DrCH0001, DrCH0002…). A fila segue essa ordem, mostra quem é o "Próximo" e pede confirmação se se chamar fora de ordem. O prefixo é automático (Dr + letras do nome) e pode ser definido na ficha do médico.'},
+  {v:'v34', em:'2026-12-15 14:49', t:'Procedimentos directos: para o paciente encaminhado de uma unidade sanitária o sistema pergunta se cria um NID ou não. Se não, os dados ficam registados no pedido como paciente encaminhado (sem NID) e, mais tarde, a recepção pode criar o NID com um botão.'},
   {v:'v33', em:'2026-12-15 14:07', t:'Atestado de doença no modelo da clínica: o médico emite, o paciente paga 200 MZN (todos, incluindo seguros e empresas) e o atestado só se imprime no Caixa depois de pago. Corrigido o erro da ficha de oftalmologia (já não obriga a iniciar o atendimento). Radiologia: o exame só se marca como realizado (sem resultados). Laboratório: valor, unidade, limites e ficheiro por cada exame, e documento de resultados no modelo da clínica (parâmetros, abreviatura, resultados, unidades, limites).'},
   {v:'v32', em:'2026-12-15 13:05', t:'Dois modelos de requisição (geral e medicamentos, com stock, validade, quantidade autorizada, preço de compra e de venda). RH: pedidos de dispensa, férias e licenças (doença, paternidade, maternidade, luto) com parecer do Gestor, parecer da Administradora e autorização do Director; adiantamentos seguem o mesmo percurso. Histórico de versões nas Configurações.'},
   {v:'v31', em:'2026-12-15', t:'Resultados de exames: aviso ao médico quando o laboratório regista resultados; o médico lança resultados de exames feitos noutro laboratório (também depois da alta), que ficam no prontuário e na impressão.'},
@@ -2442,7 +2447,7 @@ const VERSOES_LOG = [
   {v:'v27', em:'2026-12-14', t:'Novos perfis: Técnico de Radiologia, Técnico de Óptica e Operador de Equipamentos de Investigação; instrução de pagamento da Financeira ao autorizar requisições.'},
   {v:'v26', em:'2026-12-13', t:'O Financeiro e o Administrador editam e eliminam movimentos do Fundo de maneio.'}
 ];
-const APP_VERSAO = '2026-12-15 · v33 · atestado, laboratório por linha';
+const APP_VERSAO = '2026-12-15 · v36 · prefixo de senha por iniciais';
 /* reconciliação: autorizações já dadas (também as de versões anteriores) libertam o atendimento que ficou preso no Caixa */
 const _recEmCurso = new Set();
 async function espReconciliar(){
@@ -2816,7 +2821,7 @@ function reqMarcar(itens, fixos){
   return {marc, extra};
 }
 function renderRequisicaoOft(tipo, o){
-  const p = patientByNid(o.pacienteNid) || {nome:o.pacienteNome}, isT = tipo==='tratamento', itens = o.itens||[];
+  const p = patientByNid(o.pacienteNid) || {nome:o.pacienteNome, ...(o.pacienteDados||{})}, isT = tipo==='tratamento', itens = o.itens||[];
   const ex = isT ? {marc:new Set(), extra:[]} : reqMarcar(itens, REQ_EXAMES_OFT), tr = isT ? reqMarcar(itens, REQ_TRAT_OFT) : {marc:new Set(), extra:[]};
   const caixa = on => `<span style="display:inline-block;width:34px;height:20px;border:1.5px solid #999;border-radius:4px;text-align:center;line-height:20px;font-weight:700;">${on?'X':''}</span>`;
   const linha = (txt, on) => `<div style="display:flex;justify-content:space-between;align-items:center;border:1.5px solid #aaa;border-radius:5px;padding:5px 8px;margin:6px 0;min-height:22px;"><span>${esc(txt)}</span>${caixa(on)}</div>`;
@@ -3927,6 +3932,34 @@ async function confirmNovaConsultaImpl(){
   if(dm && dm.telefone && !(configDoc && configDoc.avisoMedicoApos===false)) setTimeout(()=>avisarMedico(apptId, {...apptData, id:apptId}), 500);
 }
 
+/* ---- Senha de chamada sequencial por médico e por dia: DrL0001, DrL0002… ---- */
+const TITULOS_NOME = /^(dr|dra|dr\.|dra\.|doutor|doutora|prof|prof\.|enf|enf\.)$/i;
+function prefixosMedicos(){
+  const palavras = u=>String(u.nome||'').normalize('NFD').replace(/[\u0300-\u036f]/g,'').replace(/[^A-Za-z ]/g,' ').split(/\s+/).filter(w=>w && !TITULOS_NOME.test(w));
+  const meds = users.filter(u=>u.role==='medico').sort((x,y)=>String(x.criadoEm||'').localeCompare(String(y.criadoEm||'')) || String(x.id).localeCompare(String(y.id)));
+  const mapa = {}, usados = new Set();
+  meds.forEach(m=>{ if(m.prefixoSenha){ mapa[m.id]=m.prefixoSenha; usados.add(m.prefixoSenha.toLowerCase()); } });
+  meds.forEach(m=>{
+    if(mapa[m.id]) return;
+    const pal = palavras(m), todas = pal.join('').toUpperCase() || 'XX', ini = pal.length>1 ? (pal[0][0]+pal[pal.length-1][0]).toUpperCase() : todas.slice(0,2);
+    const cands = [ini];
+    for(let i=1;i<todas.length;i++) cands.push(todas[0]+todas[i]);                       // 1.ª letra + outra letra do nome
+    for(let i=0;i<todas.length;i++) for(let j=0;j<todas.length;j++) if(i!==j) cands.push(todas[i]+todas[j]);
+    let esc = cands.find(c=>!usados.has(('Dr'+c).toLowerCase()));
+    if(!esc){ let n=2; while(usados.has(('Dr'+ini+n).toLowerCase())) n++; esc = ini+n; }
+    mapa[m.id] = 'Dr'+esc; usados.add(('Dr'+esc).toLowerCase());
+  });
+  return mapa;
+}
+function prefixoSenha(med){ if(!med) return 'A'; return med.prefixoSenha || prefixosMedicos()[med.id] || 'Dr'; }
+async function senhaSeguinte(medicoId){
+  const med = medicoId ? users.find(u=>u.id===medicoId) : null, pf = prefixoSenha(med);
+  const seq = await Store.nextSeq('SQ-'+(medicoId||'geral')+'-'+todayStr(), 1);
+  return {seq, senha: pf + String(seq).padStart(4,'0')};
+}
+const filaOrdenar = l => [...l].sort((a,b)=>(a.estado==='Em atendimento'?0:1)-(b.estado==='Em atendimento'?0:1) || (a.data||'').localeCompare(b.data||'') || (a.medicoNome||'').localeCompare(b.medicoNome||'') || (a.seq||0)-(b.seq||0) || (a.criadoEm||'').localeCompare(b.criadoEm||''));
+const proximoDaFila = q => filaOrdenar(queue.filter(x=>x.estado==='A aguardar' && (x.medicoId||'')===(q.medicoId||'') && (x.data||'')===(q.data||'')))[0];
+
 /* ---- Check-in (só depois de pago) ---- */
 function openCheckin(apptId){
   const a = appointments.find(x=>x.id===apptId);
@@ -3938,8 +3971,8 @@ function openCheckin(apptId){
   document.getElementById('checkin-confirm').onclick = async ()=>{
     if(queue.find(q=>q.apptId===a.id)){ toast("⚠️ Este paciente já está na fila."); closeModal('modal-checkin'); return; }
     await Store.setDoc('appointments', a.id, {...a, estado:"Em espera"});
-    const senha = "A" + String(Math.floor(100+Math.random()*899));
-    await Store.addDoc('queue', {senha, pacienteNid:a.pacienteNid, apptId:a.id, especialidadeNome:a.especialidadeNome, medicoId:a.medicoId, medicoNome:a.medicoNome, estado:"A aguardar"});
+    const sq = await senhaSeguinte(a.medicoId), senha = sq.senha;
+    await Store.addDoc('queue', {senha, seq:sq.seq, data:todayStr(), pacienteNid:a.pacienteNid, apptId:a.id, especialidadeNome:a.especialidadeNome, medicoId:a.medicoId, medicoNome:a.medicoNome, estado:"A aguardar", criadoEm:new Date().toISOString()});
     closeModal('modal-checkin');
     toast(`✅ Check-in realizado. Senha <b>${senha}</b> gerada.`);
   };
@@ -4758,7 +4791,7 @@ async function deleteApptHard(apptId){
 /* ================= FILA ================= */
 function viewFila(){
   const isMed = currentUser.role==='medico';
-  const fq = isMed ? queue.filter(q=>q.medicoId===currentUser.id) : queue;
+  const fq = filaOrdenar(isMed ? queue.filter(q=>q.medicoId===currentUser.id) : queue);
   const emAtendimento = fq.filter(q=>q.estado==='Em atendimento');
   return `
   <div class="page-head"><div><h1>Fila de espera</h1><div class="desc">${isMed ? 'Os seus pacientes em espera — chame o próximo quando estiver livre' : 'Cada médico chama e atende o seu próprio paciente — a fila é partilhada por todas as especialidades'}</div></div></div>
@@ -4768,6 +4801,7 @@ function viewFila(){
         ${fq.map(q=>{const p=patientByNid(q.pacienteNid); return `<div class="qitem"><div class="qnum">${q.senha}</div>
           <div class="qinfo"><div class="n">${p?p.nome:'—'}</div><div class="s">${q.especialidadeNome}${q.medicoNome?' · '+q.medicoNome:''}</div></div>
           <div class="row-flex"><span class="tag ${q.estado==='Em atendimento'?'blue':'amber'}">${q.estado}</span>
+          ${q.estado==='A aguardar' && proximoDaFila(q) && proximoDaFila(q).id===q.id ? '<span class="tag green">Próximo</span>' : ''}
           ${q.estado==='A aguardar' ? `<button class="btn sm" onclick="callQueue('${q.id}')">Chamar</button>` : ''}
           ${isMed ? '' : `<button class="btn sm ghost" onclick="removeFromQueue('${q.id}')">Remover</button>`}</div></div>`;}).join("") || `<div class="empty">Fila vazia.</div>`}
       </div>
@@ -4785,6 +4819,7 @@ function medicoOcupadoCom(medicoId, exceptApptId){ return medicoId ? appointment
 async function callQueue(id){
   const q = queue.find(x=>x.id===id);
   if(!q) return;
+  { const px = proximoDaFila(q); if(px && px.id!==q.id && !confirm(`A ordem de chamada é ${px.senha} (${nomeAt({pacienteNid:px.pacienteNid})}) antes de ${q.senha}. Chamar ${q.senha} fora de ordem?`)) return; }
   { const oc = medicoOcupadoCom(q.medicoId, q.apptId); if(oc){ toast(`⚠️ ${esc(oc.medicoNome||'O médico')} ainda está a atender ${esc(nomeAt(oc))}. Só pode atender outro paciente depois de finalizar essa consulta.`, 7000); return; } }
   await Store.setDoc('queue', id, {...q, estado:'Em atendimento'});
   const a = appointments.find(x=>x.id===q.apptId);
@@ -7515,7 +7550,7 @@ function openUserModal(id){
   el('uf-role').innerHTML = ROLES.map(r=>`<option value="${r.id}">${r.icon} ${r.name}</option>`).join("");
   el('uf-role').value = u ? u.role : 'recepcao';
   el('uf-esp').innerHTML = `<option value="">— Escolha a especialidade —</option>` + [...especialidades].sort((a,b)=>(a.nome||'').localeCompare(b.nome||'')).map(e=>`<option value="${e.id}">${esc(e.nome)}</option>`).join("");
-  el('uf-esp').value = u && u.especialidadeId ? u.especialidadeId : ''; el('uf-tel').value = u && u.telefone ? telMostrar(u.telefone) : '';
+  el('uf-esp').value = u && u.especialidadeId ? u.especialidadeId : ''; el('uf-tel').value = u && u.telefone ? telMostrar(u.telefone) : ''; el('uf-pref').value = u && u.prefixoSenha ? u.prefixoSenha : '';
   const semAcesso = u && (u.role==='medico' ? !acessoMedicoOk(u) : !u.passwordHash);
   el('uf-pass').value = (!u || semAcesso) ? genTempPassword() : '';
   el('uf-pass-label').textContent = (!u || semAcesso) ? "Password inicial (8 dígitos)" : "Redefinir password (opcional — 8 dígitos)";
@@ -7529,7 +7564,7 @@ function ufRoleChanged(){
   const comAuth = med && USE_FIREBASE && u && (u.authOk||u.authUid);   // médico que já tem conta no Firebase Authentication
   el('uf-email-label').textContent = med ? 'Email do médico * (é com este email que entra no sistema)' : 'Email (opcional)';
   el('uf-username-box').style.display = med ? 'none' : '';
-  el('uf-esp-box').style.display = med ? '' : 'none'; el('uf-tel-box').style.display = med ? '' : 'none';
+  el('uf-esp-box').style.display = med ? '' : 'none'; el('uf-tel-box').style.display = med ? '' : 'none'; el('uf-pref-box').style.display = med ? '' : 'none';
   const rl = el('uf-role').value, nb = el('uf-nivel-box');
   if(rl==='admin' || rl==='financeiro'){
     const opts = rl==='admin' ? [['director','Director — vê e autoriza as requisições de pagamento'],['clinica','Administrador da Clínica — sem acesso às requisições']] : [['2','Nível 2 — emite requisições de pagamento'],['1','Nível 1 — Tesoureiro: verifica e autoriza requisições (despesas correntes e pontuais)']];
@@ -7595,7 +7630,10 @@ async function saveUser(){
     toast("⚠️ Tem de existir pelo menos um Administrador activo."); return;
   }
   const data = {nome, role, email, nivel: (role==='admin'||role==='financeiro') ? el('uf-nivel').value : null, acumulaRecepcao: role==='enfermeiro' && el('uf-acum').checked};
-  if(med){ data.especialidadeId = espId; data.telefone = tel; if(existing) data.username = null; }
+  if(med){
+    const pf = (el('uf-pref').value||'').replace(/[^A-Za-z0-9]/g,'').slice(0,8);
+    if(pf && users.some(u=>u.id!==editId && u.role==='medico' && (u.prefixoSenha||'').toLowerCase()===pf.toLowerCase())){ toast('⚠️ Este prefixo de senha já é usado por outro médico.'); return; }
+    data.especialidadeId = espId; data.telefone = tel; data.prefixoSenha = pf; if(existing) data.username = null; }
   else { data.username = username; if(existing && existing.role==='medico'){ data.especialidadeId = null; data.telefone = null; data.authUid = null; data.authOk = null; } }
   let aviso = '';
   if(pass){
@@ -7944,7 +7982,7 @@ function openOrdem(tipo, pacienteNid, apptId, intId, categoria, ext){
   const espObj = espCtx ? especialidadeById(espCtx) : null, todasBox = el('ordem-todas-box');
   todasBox.style.display = espObj ? '' : 'none'; el('ordem-todas').checked = !m.dataset.esp && !!espObj; el('ordem-todas-nome').textContent = espObj ? espObj.nome : '';
   el('ordem-title').textContent = isT ? (isProc ? 'Requisitar procedimento' : 'Prescrever tratamento') : 'Solicitar exames laboratoriais';
-  el('ordem-info').innerHTML = `Paciente: <b>${esc(p?p.nome:'')}</b> · ${pacienteNid ? 'NID '+esc(pacienteNid) : 'paciente novo'}${ext ? ` · <span class="tag grey">Referido de ${esc(ext.unidade)}</span>` : ''}${pg.tipo!=='individual' ? ` · <span class="tag ${pg.tipo==='empresa'?'blue':'amber'}">${esc(pagLabel(pg))}</span> (preços contratuais)` : ''}`;
+  el('ordem-info').innerHTML = `Paciente: <b>${esc(p?p.nome:'')}</b> · ${pacienteNid ? 'NID '+esc(pacienteNid) : (ext && ext.semNid ? 'paciente encaminhado (sem NID)' : 'paciente novo')}${ext ? ` · <span class="tag grey">Referido de ${esc(ext.unidade)}</span>` : ''}${pg.tipo!=='individual' ? ` · <span class="tag ${pg.tipo==='empresa'?'blue':'amber'}">${esc(pagLabel(pg))}</span> (preços contratuais)` : ''}`;
   el('ordem-notas-label').textContent = isT ? (isProc ? 'Indicação / notas do procedimento' : 'Instruções / notas do tratamento') : 'Indicação clínica';
   el('ordem-notas').value = '';
   el('ordem-aviso').textContent = isT
@@ -8010,7 +8048,7 @@ async function confirmOrdemImpl(){
   });
   if(!itens.length){ toast(isT ? (isProc ? "⚠️ Adicione pelo menos um procedimento." : "⚠️ Adicione pelo menos um tratamento.") : "⚠️ Adicione pelo menos um exame."); return; }
   { const dupO = ordemDuplicada(tipo, nid, itens, m.dataset.intId, m.dataset.editId); if(dupO){ toast('⚠️ '+dupO, 6000); return; } }
-  if(ext && ext.novo && !nid){   // paciente novo referido: regista-o agora que o pedido está confirmado
+  if(ext && ext.novo && !nid && !ext.semNid){   // paciente novo referido: regista-o agora que o pedido está confirmado
     if(!pacienteVerificar(ext.novo, '')) return;
     nid = await criarPacienteNid({docTipo:ext.novo.docTipo, docNum:ext.novo.docNum, bi:ext.novo.docNum, nome:ext.novo.nome, idade:ext.novo.idade, sexo:ext.novo.sexo, contacto:ext.novo.contacto, morada:'', sangue:'—', alergias:'—', obs:'Paciente referido de '+ext.unidade+'.', registadoPor:currentUser.nome, registadoEm:new Date().toISOString()});
   }
@@ -8035,6 +8073,7 @@ async function confirmOrdemImpl(){
   const ordem = {
     numero, pacienteNid: nid, pacienteNome: p?p.nome:(ext&&ext.novo?ext.novo.nome:''), medicoId: ext ? '' : currentUser.id, medicoNome: ext ? (ext.profissional || 'Referência externa') : currentUser.nome,
     origemExterna: ext ? {unidade:ext.unidade, profissional:ext.profissional||'', guia:ext.guia||''} : null, registadoPor: currentUser.nome,
+    ...(ext && ext.semNid ? {semNid:true, pacienteDados:{idade:ext.novo.idade||'', sexo:ext.novo.sexo||'', contacto:ext.novo.contacto||'', docTipo:ext.novo.docTipo||'', docNum:ext.novo.docNum||''}} : {}),
     apptId: m.dataset.apptId||'', data: todayStr(), itens, total, pagador: pg, notas: el('ordem-notas').value.trim(),
     estado: 'Aguarda pagamento', criadoEm: new Date().toISOString(), categoria: isT ? (isProc ? 'Procedimento' : 'Tratamento') : 'Exame',
     especialidadeId: m.dataset.espCtx||'', especialidadeNome: m.dataset.espCtx ? ((especialidadeById(m.dataset.espCtx)||{}).nome||'') : ''
@@ -8111,11 +8150,26 @@ function ddContinuar(){
     if(!nome){ toast("⚠️ Indique o nome do paciente."); return; }
     ext.novo = {nome, idade:Number(el('dd-novo-idade').value)||null, sexo:el('dd-novo-sexo').value, contacto:el('dd-novo-contacto').value.trim(), docTipo:el('dd-novo-doctipo').value, docNum:el('dd-novo-docnum').value.trim()};
     if(!docOk(ext.novo.docNum)){ toast("⚠️ O documento indicado é demasiado curto. Corrija ou deixe em branco."); return; }
-    if(!pacienteVerificar(ext.novo, '')) return;
+    if(el('dd-nid').value==='nao') ext.semNid = true;     // encaminhado: os dados ficam só no pedido, sem criar paciente nem NID
+    else if(!pacienteVerificar(ext.novo, '')) return;
   } else { nid = el('dd-paciente').value; if(!nid){ toast("⚠️ Escolha o paciente."); return; } }
   const sv = el('dd-servico').value;
   closeModal('modal-directo');
   openOrdem(sv==='Exames' ? 'exame' : 'tratamento', nid, '', '', sv==='Exames' ? '' : sv, ext);
+}
+/* paciente encaminhado que, afinal, quer ficar registado na clínica: cria o NID e liga-lhe os pedidos */
+async function directoCriarNid(tipo, id){
+  if(!ehRecepcao()) return;
+  const o = ordemLista(tipo).find(x=>x.id===id); if(!o || o.pacienteNid || !o.semNid) return;
+  const d = o.pacienteDados||{}, novo = {nome:o.pacienteNome, idade:d.idade||null, sexo:d.sexo||'M', contacto:d.contacto||'', docTipo:d.docTipo||'BI', docNum:d.docNum||''};
+  if(!pacienteVerificar(novo, '')) return;
+  if(!confirm(`Criar um NID para ${o.pacienteNome}? Os pedidos deste paciente ficam ligados ao novo registo.`)) return;
+  const nid = await comTrinco('criarNid_'+id, ()=>criarPacienteNid({docTipo:novo.docTipo, docNum:novo.docNum, bi:novo.docNum, nome:novo.nome, idade:novo.idade, sexo:novo.sexo, contacto:novo.contacto, morada:'', sangue:'—', alergias:'—', obs:'Paciente referido de '+((o.origemExterna||{}).unidade||'')+'.', registadoPor:currentUser.nome, registadoEm:new Date().toISOString()}));
+  if(!nid) return;
+  const todas = [...tratamentosPrescritos.map(x=>({x, col:'tratamentosPrescritos'})), ...pedidosExame.map(x=>({x, col:'pedidosExame'}))].filter(({x})=>x.semNid && !x.pacienteNid && x.pacienteNome===o.pacienteNome && JSON.stringify(x.pacienteDados||{})===JSON.stringify(o.pacienteDados||{}));
+  for(const {x, col} of todas){ await Store.setDoc(col, x.id, {pacienteNid:String(nid), semNid:false}); if(x.invoiceId) await Store.setDoc('invoices', x.invoiceId, {pacienteNid:String(nid)}); }
+  audit('nid_criado_encaminhado','Paciente',String(nid),`${o.pacienteNome} · ${todas.length} pedido(s) ligado(s)`);
+  toast(`✅ NID ${nid} criado para ${esc(o.pacienteNome)}.`);
 }
 function viewDirectos(){
   const todas = [...tratamentosPrescritos.map(o=>({o, tipo:'tratamento'})), ...pedidosExame.map(o=>({o, tipo:'exame'}))].filter(x=>x.o.origemExterna).sort((a,b)=>(b.o.criadoEm||'').localeCompare(a.o.criadoEm||''));
@@ -8129,6 +8183,7 @@ function viewDirectos(){
       if(tipo==='exame' && ['Pago','Concluído'].includes(o.estado)) b.push(`<button class="btn sm solid" onclick="openResultados('${o.id}')">Resultados</button>`);
     }
     b.push(`<button class="btn sm ghost" onclick="reimprimirOrdem('${tipo}','${o.id}')">Imprimir</button>`);
+    if(!o.pacienteNid && ehRecepcao() && o.estado!=='Cancelado') b.push(`<button class="btn sm" onclick="directoCriarNid('${tipo}','${o.id}')">Criar NID</button>`);
     return b.join(' ');
   };
   return `
@@ -8139,7 +8194,7 @@ function viewDirectos(){
   <div class="stat-grid" style="margin-bottom:14px;"><div class="stat"><div class="lab">A realizar</div><div class="val">${aFazer}</div></div><div class="stat"><div class="lab">Aguardam pagamento</div><div class="val">${aPagar}</div></div><div class="stat"><div class="lab">Total registados</div><div class="val">${todas.length}</div></div></div>
   <div class="card"><div class="table-wrap"><table>
     <thead><tr><th>Data</th><th>Paciente</th><th>Origem</th><th>Serviço</th><th>Total</th><th>Estado</th><th></th></tr></thead>
-    <tbody>${todas.map(x=>{ const o = x.o, og = o.origemExterna; return `<tr><td class="cell-sub">${fmtDate(o.data)}</td><td class="cell-name">${esc(o.pacienteNome)}<div class="cell-sub">NID ${esc(o.pacienteNid)}${o.pagador&&o.pagador.tipo!=='individual'?' · '+esc(pagLabel(o.pagador)):''}</div></td>
+    <tbody>${todas.map(x=>{ const o = x.o, og = o.origemExterna; return `<tr><td class="cell-sub">${fmtDate(o.data)}</td><td class="cell-name">${esc(o.pacienteNome)}<div class="cell-sub">${o.pacienteNid?'NID '+esc(o.pacienteNid):'<span class="tag grey">Encaminhado · sem NID</span>'}${o.pagador&&o.pagador.tipo!=='individual'?' · '+esc(pagLabel(o.pagador)):''}</div></td>
       <td>${esc(og.unidade)}<div class="cell-sub">${esc(og.profissional||'')}${og.guia?' · guia '+esc(og.guia):''}</div></td>
       <td>${o.categoria==='Procedimento'?'<span class="tag blue">Procedimento</span> ':''}${o.itens.map(i=>esc(i.nome)+(i.quantidade>1?' ×'+i.quantidade:'')).join(', ')}</td>
       <td><b>${fmtMZN(o.total)}</b></td><td>${statusTag(o.estado)}</td><td style="white-space:nowrap;">${acoes(x)}</td></tr>`; }).join('') || `<tr><td colspan="7"><div class="empty">Ainda não há procedimentos directos.</div></td></tr>`}</tbody>
@@ -8317,7 +8372,7 @@ async function saveResultados(){
 /* documento de resultados do laboratório (modelo da clínica: parâmetros, abreviatura, resultado, unidades, limites) */
 function labResultadosPodeVer(o){ return !!currentUser && (['admin','laboratorio','recepcao'].includes(currentUser.role) || (currentUser.role==='medico' && canSeePatient(o.pacienteNid))); }
 function renderLabDoc(o){
-  const pc = patientByNid(o.pacienteNid) || {}, lab = (o.itens||[]).filter(i=>exameSetor(i)==='Laboratório' && i.resultado);
+  const pc = patientByNid(o.pacienteNid) || {nome:o.pacienteNome, ...(o.pacienteDados||{})}, lab = (o.itens||[]).filter(i=>exameSetor(i)==='Laboratório' && i.resultado);
   const grupos = {}; lab.forEach(i=>{ const rf = labRef(i.nome), g = rf.grupo || 'Análises'; (grupos[g] = grupos[g]||[]).push({i, rf}); });
   const th = 'background:#8a8f99;color:#fff;padding:4px 8px;text-align:center;font-size:12px;', td = 'padding:4px 8px;font-size:12.5px;';
   const dt = o.dataAnalise || ((lab[0]||{}).resultadoEm||'').slice(0,10) || o.data;
@@ -9786,7 +9841,7 @@ function renderReciboDoc(inv){
 }
 function renderOrdemDoc(tipo, o){
   if(ordemEhOft(o)) return renderRequisicaoOft(tipo, o);
-  const p = patientByNid(o.pacienteNid) || {nome:o.pacienteNome};
+  const p = patientByNid(o.pacienteNid) || {nome:o.pacienteNome, ...(o.pacienteDados||{})};
   const isT = tipo==='tratamento';
   const pago = o.estado && o.estado!=='Aguarda pagamento' && o.estado!=='Cancelado';
   const linhas = o.itens.map(i => isT
