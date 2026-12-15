@@ -353,7 +353,10 @@ tbody tr:last-child td{border-bottom:none;}
       <div id="nc-novo-box" class="mini-form" style="display:none;">
         <div class="field-row">
           <div class="field"><label>Nome completo</label><input id="nc-novo-nome" type="text"></div>
-          <div class="field"><label>Idade</label><input id="nc-novo-idade" type="number" min="0"></div>
+          <div class="field"><label>Data de nascimento (dia / mês / ano)</label>
+            <div style="display:flex;gap:6px;align-items:center;"><input id="nc-novo-dn-d" type="text" inputmode="numeric" maxlength="2" placeholder="DD" style="width:56px;text-align:center;" oninput="dnAtualizar('nc-novo')"> / <input id="nc-novo-dn-m" type="text" inputmode="numeric" maxlength="2" placeholder="MM" style="width:56px;text-align:center;" oninput="dnAtualizar('nc-novo')"> / <input id="nc-novo-dn-a" type="text" inputmode="numeric" maxlength="4" placeholder="AAAA" style="width:76px;text-align:center;" oninput="dnAtualizar('nc-novo')"></div>
+            <div class="cell-sub" id="nc-novo-dn-txt"></div></div>
+        <div class="field" style="max-width:130px;"><label>Idade (anos)</label><input id="nc-novo-idade" type="number" min="0" title="Calculada pela data de nascimento. Se não souber a data, escreva a idade aproximada."></div>
         </div>
         <div class="field-row">
           <div class="field"><label>Documento de identificação (opcional)</label><select id="nc-novo-doctipo"><option>BI</option><option>Passaporte</option><option>DIRE</option><option>Cartão de eleitor</option><option>Cédula</option><option>Carta de condução</option><option>Outro</option></select></div>
@@ -445,7 +448,10 @@ tbody tr:last-child td{border-bottom:none;}
         <div class="field"><label>Nome completo</label><input id="pf-nome" type="text"></div>
       </div>
       <div class="field-row">
-        <div class="field"><label>Idade</label><input id="pf-idade" type="number" min="0"></div>
+        <div class="field"><label>Data de nascimento (dia / mês / ano)</label>
+            <div style="display:flex;gap:6px;align-items:center;"><input id="pf-dn-d" type="text" inputmode="numeric" maxlength="2" placeholder="DD" style="width:56px;text-align:center;" oninput="dnAtualizar('pf')"> / <input id="pf-dn-m" type="text" inputmode="numeric" maxlength="2" placeholder="MM" style="width:56px;text-align:center;" oninput="dnAtualizar('pf')"> / <input id="pf-dn-a" type="text" inputmode="numeric" maxlength="4" placeholder="AAAA" style="width:76px;text-align:center;" oninput="dnAtualizar('pf')"></div>
+            <div class="cell-sub" id="pf-dn-txt"></div></div>
+        <div class="field" style="max-width:130px;"><label>Idade (anos)</label><input id="pf-idade" type="number" min="0" title="Calculada pela data de nascimento. Se não souber a data, escreva a idade aproximada."></div>
         <div class="field"><label>Sexo</label><select id="pf-sexo"><option>Feminino</option><option>Masculino</option></select></div>
         <div class="field"><label>Tipo sanguíneo</label><select id="pf-sangue"><option>—</option><option>O+</option><option>O-</option><option>A+</option><option>A-</option><option>B+</option><option>B-</option><option>AB+</option><option>AB-</option></select></div>
       </div>
@@ -589,7 +595,10 @@ tbody tr:last-child td{border-bottom:none;}
       <div id="dd-box-existente" class="field"><label>Escolha o paciente</label><select id="dd-paciente" data-sqforce="1" onchange="ddAuto()"></select></div>
       <div id="dd-box-novo" style="display:none;">
         <div class="field"><label>Criar NID (registo na clínica) para este paciente? *</label><select id="dd-nid"><option value="nao">Não — só vem fazer o exame / procedimento (fica registado como paciente encaminhado, sem NID)</option><option value="sim">Sim — criar um NID e registar o paciente na clínica</option></select></div>
-        <div class="field-row"><div class="field"><label>Nome completo *</label><input id="dd-novo-nome" type="text"></div><div class="field"><label>Idade</label><input id="dd-novo-idade" type="number" min="0"></div></div>
+        <div class="field-row"><div class="field"><label>Nome completo *</label><input id="dd-novo-nome" type="text"></div><div class="field"><label>Data de nascimento (dia / mês / ano)</label>
+            <div style="display:flex;gap:6px;align-items:center;"><input id="dd-novo-dn-d" type="text" inputmode="numeric" maxlength="2" placeholder="DD" style="width:56px;text-align:center;" oninput="dnAtualizar('dd-novo')"> / <input id="dd-novo-dn-m" type="text" inputmode="numeric" maxlength="2" placeholder="MM" style="width:56px;text-align:center;" oninput="dnAtualizar('dd-novo')"> / <input id="dd-novo-dn-a" type="text" inputmode="numeric" maxlength="4" placeholder="AAAA" style="width:76px;text-align:center;" oninput="dnAtualizar('dd-novo')"></div>
+            <div class="cell-sub" id="dd-novo-dn-txt"></div></div>
+        <div class="field" style="max-width:130px;"><label>Idade (anos)</label><input id="dd-novo-idade" type="number" min="0" title="Calculada pela data de nascimento. Se não souber a data, escreva a idade aproximada."></div></div>
         <div class="field-row"><div class="field"><label>Documento de identificação (opcional)</label><select id="dd-novo-doctipo"><option>BI</option><option>Passaporte</option><option>DIRE</option><option>Cartão de eleitor</option><option>Cédula</option><option>Carta de condução</option><option>Outro</option></select></div><div class="field"><label>Nº do documento (opcional)</label><input id="dd-novo-docnum" type="text"></div></div>
         <div class="field-row"><div class="field"><label>Sexo</label><select id="dd-novo-sexo"><option value="M">M</option><option value="F">F</option></select></div><div class="field"><label>Contacto</label><input id="dd-novo-contacto" type="text"></div></div>
       </div>
@@ -2435,6 +2444,7 @@ function viewAutorizacoes(){
 }
 const autVedado = ()=> !!(configDoc && configDoc.autAdminVedado);
 const VERSOES_LOG = [
+  {v:'v38', em:'2026-12-15 18:12', t:'Cadastro do paciente com data de nascimento (dia / mês / ano) e idade calculada automaticamente (em anos, meses ou dias para bebés). Disponível no registo de paciente, na marcação de consulta com paciente novo e nos procedimentos directos. A idade passa a actualizar-se sozinha com o tempo; pacientes antigos sem data mantêm a idade registada e a idade pode ser indicada à mão se a data for desconhecida.'},
   {v:'v37', em:'2026-12-15 17:58', t:'O Administrador pode remover do sistema, uma a uma, as facturas ainda não pagas (botão "Remover" no Caixa), indicando obrigatoriamente o motivo. O motivo fica na auditoria e a marcação ou prescrição ligada, se ainda não paga, fica cancelada. Facturas já pagas ou emitidas não podem ser removidas.'},
   {v:'v36', em:'2026-12-15 17:45', t:'Prefixo da senha de chamada passa a ser Dr + as 2 iniciais do médico (nome e apelido). Se dois médicos tiverem as mesmas iniciais, o sistema atribui a um deles outras 2 letras do seu nome. Continua possível definir o prefixo manualmente na ficha do médico.'},
   {v:'v35', em:'2026-12-15 17:36', t:'Senha de chamada sequencial por médico e por dia: o primeiro paciente da Dra Lura recebe DrL0001, o segundo DrL0002; o Dr Che tem a sua própria sequência (DrCH0001, DrCH0002…). A fila segue essa ordem, mostra quem é o "Próximo" e pede confirmação se se chamar fora de ordem. O prefixo é automático (Dr + letras do nome) e pode ser definido na ficha do médico.'},
@@ -2448,7 +2458,7 @@ const VERSOES_LOG = [
   {v:'v27', em:'2026-12-14', t:'Novos perfis: Técnico de Radiologia, Técnico de Óptica e Operador de Equipamentos de Investigação; instrução de pagamento da Financeira ao autorizar requisições.'},
   {v:'v26', em:'2026-12-13', t:'O Financeiro e o Administrador editam e eliminam movimentos do Fundo de maneio.'}
 ];
-const APP_VERSAO = '2026-12-15 · v37 · remover facturas pendentes';
+const APP_VERSAO = '2026-12-15 · v38 · data de nascimento e idade automática';
 /* reconciliação: autorizações já dadas (também as de versões anteriores) libertam o atendimento que ficou preso no Caixa */
 const _recEmCurso = new Set();
 async function espReconciliar(){
@@ -2767,7 +2777,7 @@ function fichaOftImprimir(entryId){
   const p = patientByNid(e.pacienteNid) || {nome:''}, v = e.oft;
   printDoc(`<div class="doc" style="font-size:11.5px;">${docHeader('Prontuário de Oftalmologia', e.pacienteNid, e.data)}${clinicaBloco()}
     <div class="doc-section"><div class="lab">Paciente</div><table class="doc-table"><tbody>
-      <tr><td><b>Nome:</b> ${esc(p.nome)}</td><td><b>NID:</b> ${esc(e.pacienteNid)}</td><td><b>Idade:</b> ${esc(p.idade||'—')}</td><td><b>Sexo:</b> M ${cx(/^m/i.test(p.sexo||''))} F ${cx(/^f/i.test(p.sexo||''))}</td></tr>
+      <tr><td><b>Nome:</b> ${esc(p.nome)}</td><td><b>NID:</b> ${esc(e.pacienteNid)}</td><td><b>Idade:</b> ${esc(idadeDe(p)||'—')}</td><td><b>Sexo:</b> M ${cx(/^m/i.test(p.sexo||''))} F ${cx(/^f/i.test(p.sexo||''))}</td></tr>
       <tr><td><b>Moradia:</b> ${esc(p.morada||'')}</td><td><b>Ocupação:</b> ${esc(p.ocupacao||p.ocup||'')}</td><td><b>Contacto:</b> ${esc(p.contacto||p.tel||'')}</td><td><b>Data:</b> ${fmtDate(e.data)}</td></tr></tbody></table></div>
     ${specHtml(OFT_SPEC, v)}${docFooter(e.medicoNome)}</div>`);
 }
@@ -2784,7 +2794,7 @@ function receitaOculosNova(nid, copiar){
   if(!currentUser || currentUser.role!=='medico' && currentUser.role!=='admin') return;
   const p = patientByNid(nid); if(!p || !canSeePatient(nid)) return;
   fichaModal('Receita de óculos — '+p.nome, OCULOS_SPEC, copiar||{}, 'Guardar e imprimir', async v=>{
-    const numero = await docSeq('RO'), doc = {numero, pacienteNid:nid, pacienteNome:p.nome, idade:p.idade||'', data:todayStr(), medicoId:currentUser.id, medicoNome:currentUser.nome, v, criadoEm:new Date().toISOString()};
+    const numero = await docSeq('RO'), doc = {numero, pacienteNid:nid, pacienteNome:p.nome, idade:idadeDe(p)||'', data:todayStr(), medicoId:currentUser.id, medicoNome:currentUser.nome, v, criadoEm:new Date().toISOString()};
     const id = await Store.addDoc('receitasOculos', doc); toast('✅ Receita de óculos guardada.');
     receitaOculosImprimir(id, {...doc, id});
   });
@@ -2859,7 +2869,7 @@ function relatorioNovo(nid){
     {id:'ent', label:'Entidade (empresa / seguradora)', type:'select', opts:[...new Set([padrao, ...ents].filter(Boolean))], val:padrao},
     {id:'ocup', label:'Ocupação', val:p.ocupacao||p.ocup||''},
     {id:'hist', label:'Descrição do histórico (deixe em branco para escrever à mão no papel)', type:'textarea'}], 'Gerar e imprimir', async v=>{
-      const numero = await docSeq('RM'), doc = {numero, pacienteNid:nid, pacienteNome:p.nome, idade:p.idade||'', sexo:p.sexo||'', entidade:v.ent||'', ocupacao:v.ocup||'', historico:v.hist||'', data:todayStr(), medicoId:currentUser.id, medicoNome:currentUser.nome, ...relatorioSnapshot(nid), criadoEm:new Date().toISOString()};
+      const numero = await docSeq('RM'), doc = {numero, pacienteNid:nid, pacienteNome:p.nome, idade:idadeDe(p)||'', sexo:p.sexo||'', entidade:v.ent||'', ocupacao:v.ocup||'', historico:v.hist||'', data:todayStr(), medicoId:currentUser.id, medicoNome:currentUser.nome, ...relatorioSnapshot(nid), criadoEm:new Date().toISOString()};
       const id = await Store.addDoc('relatoriosMedicos', doc); toast('✅ Relatório médico gerado.'); relatorioImprimir(id, {...doc, id});
     }, 'Inclui automaticamente o diagnóstico, os tratamentos e procedimentos e os exames requisitados (sem resultados).');
 }
@@ -3772,7 +3782,7 @@ function openNovaConsulta(pre){
   ncFillMedicos();
   el('nc-data').value = todayStr();
   el('nc-obs').value = "";
-  ['nc-novo-nome','nc-novo-idade','nc-novo-docnum','nc-novo-contacto','nc-novo-morada','nc-referencia','nc-cartao','nc-autorizacao'].forEach(id=>el(id).value='');
+  ['nc-novo-dn-d','nc-novo-dn-m','nc-novo-dn-a','nc-novo-nome','nc-novo-idade','nc-novo-docnum','nc-novo-contacto','nc-novo-morada','nc-referencia','nc-cartao','nc-autorizacao'].forEach(id=>el(id).value='');
   ncFillEntidades();
   ncSetTipo('existente');
   if(pre){
@@ -3892,12 +3902,13 @@ async function confirmNovaConsultaImpl(){
   { const dupC = consultaDuplicada(tipo==='novo' ? '' : pacienteNid, esp.id, data, hora, m.dataset.editApptId||'', el('nc-tipo').value); if(dupC){ toast('⚠️ '+dupC, 6000); return; } }
   if(medicoOcupado(medicoId, data, hora) && !confirm(`${medico.nome} já tem uma consulta marcada nesse dia e hora. Marcar mesmo assim?`)) return;
   if(tipo==='novo'){
+    const dn = dnLer('nc-novo'); if(!dn.ok) return;
     const dN = {nome:pacienteNome, idade:Number(el('nc-novo-idade').value)||null, contacto:el('nc-novo-contacto').value, docTipo:el('nc-novo-doctipo').value, docNum:el('nc-novo-docnum').value.trim()};
     if(!docOk(dN.docNum)){ toast("⚠️ O documento indicado é demasiado curto. Corrija ou deixe em branco."); return; }
     if(!pacienteVerificar(dN, '')) return;
     pacienteNid = await criarPacienteNid({
       docTipo:dN.docTipo, docNum:dN.docNum, bi:dN.docNum,
-      nome: pacienteNome, idade: Number(el('nc-novo-idade').value)||null,
+      nome: pacienteNome, idade: Number(el('nc-novo-idade').value)||null, dataNasc: dn.iso,
       sexo: el('nc-novo-sexo').value, contacto: el('nc-novo-contacto').value,
       morada: el('nc-novo-morada').value, sangue:'—', alergias:'—', obs:'',
       registadoPor: currentUser.nome, registadoEm: new Date().toISOString()
@@ -3932,6 +3943,40 @@ async function confirmNovaConsultaImpl(){
   const dm = userById(medicoId);
   if(dm && dm.telefone && !(configDoc && configDoc.avisoMedicoApos===false)) setTimeout(()=>avisarMedico(apptId, {...apptData, id:apptId}), 500);
 }
+
+/* ---- Data de nascimento e idade automática ---- */
+function dnIdade(iso, ref){
+  const m = /^(\d{4})-(\d{2})-(\d{2})$/.exec(iso||''); if(!m) return null;
+  const r = /^(\d{4})-(\d{2})-(\d{2})$/.exec(ref||todayStr()); if(!r) return null;
+  let a = +r[1]-+m[1], me = +r[2]-+m[2], di = +r[3]-+m[3];
+  if(di<0){ me--; di += new Date(+r[1], +r[2]-1, 0).getDate(); }
+  if(me<0){ a--; me += 12; }
+  return {anos:a, meses:me, dias:di};
+}
+function dnTexto(i){ if(!i) return ''; if(i.anos>=1) return i.anos+(i.anos===1?' ano':' anos'); if(i.meses>=1) return i.meses+(i.meses===1?' mês':' meses'); return i.dias+(i.dias===1?' dia':' dias'); }
+const idadeDe = p => { if(!p) return ''; const i = p.dataNasc ? dnIdade(p.dataNasc) : null; return i ? i.anos : (p.idade||''); };
+const idadeTxt = p => { if(!p) return ''; const i = p.dataNasc ? dnIdade(p.dataNasc) : null; return i ? dnTexto(i) : (p.idade ? p.idade+' anos' : ''); };
+function dnISO(base){
+  const g = k=>(document.getElementById(base+'-dn-'+k)||{}).value||'', d = g('d').trim(), m = g('m').trim(), a = g('a').trim();
+  if(!d && !m && !a) return {vazio:true, ok:true, iso:''};
+  if(!/^\d{1,2}$/.test(d) || !/^\d{1,2}$/.test(m) || !/^\d{4}$/.test(a)) return {ok:false, parcial:true, iso:''};
+  const D=+d, M=+m, A=+a, dt = new Date(A, M-1, D);
+  if(M<1||M>12||D<1||dt.getFullYear()!==A||dt.getMonth()!==M-1||dt.getDate()!==D||A<1900) return {ok:false, iso:''};
+  const iso = A+'-'+String(M).padStart(2,'0')+'-'+String(D).padStart(2,'0');
+  if(iso>todayStr()) return {ok:false, futuro:true, iso:''};
+  return {ok:true, iso};
+}
+function dnAtualizar(base){
+  const r = dnISO(base), txt = document.getElementById(base+'-dn-txt'), idEl = document.getElementById(base+'-idade');
+  if(r.vazio){ txt.textContent=''; idEl.readOnly=false; return; }
+  if(!r.ok){ txt.innerHTML = r.parcial ? '<span style="color:var(--text-3);">Complete dia, mês e ano (AAAA)…</span>' : `<span style="color:var(--red,#c0392b);">${r.futuro?'A data não pode ser futura.':'Data inválida.'}</span>`; return; }
+  const i = dnIdade(r.iso); txt.innerHTML = '🎂 <b>'+dnTexto(i)+'</b>'; idEl.value = i.anos; idEl.readOnly = true;
+}
+function dnSet(base, iso){
+  const m = /^(\d{4})-(\d{2})-(\d{2})$/.exec(iso||''), s = (k,v)=>{ const e = document.getElementById(base+'-dn-'+k); if(e) e.value = v; };
+  s('d', m?String(+m[3]):''); s('m', m?String(+m[2]):''); s('a', m?m[1]:''); dnAtualizar(base);
+}
+function dnLer(base){ const r = dnISO(base); if(!r.ok) toast(r.parcial ? '⚠️ Complete a data de nascimento (dia, mês e ano com 4 dígitos) ou deixe tudo em branco.' : r.futuro ? '⚠️ A data de nascimento não pode ser futura.' : '⚠️ Data de nascimento inválida.'); return r; }
 
 /* ---- Senha de chamada sequencial por médico e por dia: DrL0001, DrL0002… ---- */
 const TITULOS_NOME = /^(dr|dra|dr\.|dra\.|doutor|doutora|prof|prof\.|enf|enf\.)$/i;
@@ -4471,7 +4516,7 @@ function patientRows(list){
     <tr>
       <td><b>${p.id}</b></td>
       <td class="row-flex"><div class="avatar">${initials(p.nome)}</div><div class="cell-name">${esc(p.nome)}</div></td>
-      <td>${p.idade?p.idade+' anos':'—'} · ${p.sexo||'—'}</td>
+      <td>${idadeTxt(p)||'—'} · ${p.sexo||'—'}</td>
       <td>${p.contacto||p.tel||'—'}</td>
       <td class="cell-sub">${esc(p.registadoPor)||'—'}</td>
       <td style="white-space:nowrap;">
@@ -4531,7 +4576,7 @@ function openPatientModal(nid){
   document.getElementById('pf-novo-nota').style.display = p ? 'none' : '';
   document.getElementById('pf-outro').style.display = p ? 'none' : '';
   document.getElementById('pf-nome').value = p ? p.nome : '';
-  document.getElementById('pf-idade').value = p ? (p.idade||'') : '';
+  document.getElementById('pf-idade').value = p ? (p.idade||'') : ''; dnSet('pf', p ? p.dataNasc : '');
   document.getElementById('pf-sexo').value = p ? (p.sexo||'Feminino') : 'Feminino';
   document.getElementById('pf-sangue').value = p ? (p.sangue||'—') : '—';
   document.getElementById('pf-bi').value = p ? docNumDe(p) : ''; document.getElementById('pf-doctipo').value = p ? (docTipoDe(p)||'BI') : 'BI';
@@ -4557,6 +4602,7 @@ async function savePatientImpl(outro){
   const existing = isNew ? null : patientByNid(nid), tel = document.getElementById('pf-tel').value.trim();
   const docTipo = document.getElementById('pf-doctipo').value, docNum = document.getElementById('pf-bi').value.trim();
   if(!docOk(docNum)){ toast("⚠️ O documento indicado é demasiado curto. Corrija ou deixe em branco (é opcional).", 5000); return; }
+  const dnP = dnLer('pf'); if(!dnP.ok) return;
   const dV = {nome, idade:Number(document.getElementById('pf-idade').value)||null, contacto:tel, docTipo, docNum, nuit:document.getElementById('pf-nuit').value};
   if(isNew){
     if(nid && patientByNid(nid)){ toast(`⚠️ O NID ${esc(nid)} já existe.`); return; }
@@ -4566,7 +4612,7 @@ async function savePatientImpl(outro){
   }
   const hist = document.getElementById('pf-hist').value.trim();
   const dados = {
-    nome, idade: Number(document.getElementById('pf-idade').value)||null,
+    nome, idade: Number(document.getElementById('pf-idade').value)||null, dataNasc: dnP.iso,
     sexo: document.getElementById('pf-sexo').value, sangue: document.getElementById('pf-sangue').value,
     docTipo, docNum, bi: docNum, contacto: tel,
     nuit: document.getElementById('pf-nuit').value, morada: document.getElementById('pf-morada').value,
@@ -4895,7 +4941,7 @@ function viewProntuario(){
     <div class="row-flex" style="justify-content:space-between;flex-wrap:wrap;gap:10px;">
       <div class="row-flex"><div class="avatar" style="width:46px;height:46px;font-size:15px;">${initials(p.nome)}</div>
         <div><div class="cell-name" style="font-size:15.5px;">${esc(p.nome)}</div>
-        <div class="cell-sub">NID ${p.id} · ${p.idade?p.idade+' anos':'—'} · ${p.sexo||'—'} · Sangue ${p.sangue||'—'} · Alergias: ${p.alergias&&p.alergias!=='—'?p.alergias:'nenhuma'}</div></div>
+        <div class="cell-sub">NID ${p.id} · ${idadeTxt(p)||'—'} · ${p.sexo||'—'} · Sangue ${p.sangue||'—'} · Alergias: ${p.alergias&&p.alergias!=='—'?p.alergias:'nenhuma'}</div></div>
       </div>
       ${consultaAberta ? `<div class="row-flex" style="flex-wrap:wrap;">
         <button class="btn sm solid" onclick="openConsultaNota('${consultaAberta.id}','${p.id}')">📝 ${entradaAtual?'Editar diagnóstico':'Diagnóstico / registo clínico'}</button>
@@ -5081,7 +5127,7 @@ function renderProntuarioDoc(nid){
   const p = patientByNid(nid);
   return `<div class="doc" style="font-size:11.5px;">
     ${docHeader("Prontuário Médico", docNum("PR"))}
-    <div class="doc-section"><div class="lab">Paciente</div><div class="doc-grid"><div><b>${esc(p.nome)}</b></div><div>NID ${p.id}</div><div>${p.idade?p.idade+' anos':'—'} · ${p.sexo||'—'}</div><div>Sangue ${p.sangue||'—'}</div></div>
+    <div class="doc-section"><div class="lab">Paciente</div><div class="doc-grid"><div><b>${esc(p.nome)}</b></div><div>NID ${p.id}</div><div>${idadeTxt(p)||'—'} · ${p.sexo||'—'}</div><div>Sangue ${p.sangue||'—'}</div></div>
       <div style="margin-top:4px;">Alergias: <b>${p.alergias&&p.alergias!=='—'?esc(p.alergias):'nenhuma registada'}</b>${p.telefone?' · Tel. '+esc(p.telefone):''}</div>
       ${p.historicoClinico?`<div style="margin-top:4px;white-space:pre-wrap;"><b>Historial anterior (ficha física):</b> ${esc(p.historicoClinico)}</div>`:''}</div>
     ${fichaHtml(nid, true)}
@@ -8074,7 +8120,7 @@ async function confirmOrdemImpl(){
   { const dupO = ordemDuplicada(tipo, nid, itens, m.dataset.intId, m.dataset.editId); if(dupO){ toast('⚠️ '+dupO, 6000); return; } }
   if(ext && ext.novo && !nid && !ext.semNid){   // paciente novo referido: regista-o agora que o pedido está confirmado
     if(!pacienteVerificar(ext.novo, '')) return;
-    nid = await criarPacienteNid({docTipo:ext.novo.docTipo, docNum:ext.novo.docNum, bi:ext.novo.docNum, nome:ext.novo.nome, idade:ext.novo.idade, sexo:ext.novo.sexo, contacto:ext.novo.contacto, morada:'', sangue:'—', alergias:'—', obs:'Paciente referido de '+ext.unidade+'.', registadoPor:currentUser.nome, registadoEm:new Date().toISOString()});
+    nid = await criarPacienteNid({docTipo:ext.novo.docTipo, docNum:ext.novo.docNum, bi:ext.novo.docNum, nome:ext.novo.nome, idade:ext.novo.idade, dataNasc:ext.novo.dataNasc||'', sexo:ext.novo.sexo, contacto:ext.novo.contacto, morada:'', sangue:'—', alergias:'—', obs:'Paciente referido de '+ext.unidade+'.', registadoPor:currentUser.nome, registadoEm:new Date().toISOString()});
   }
   const total = r2(itens.reduce((t,i)=>t+i.subtotal, 0)), ref = r2(itens.reduce((t,i)=>t+i.precoRef*i.quantidade, 0));
   let usado = 0;
@@ -8097,7 +8143,7 @@ async function confirmOrdemImpl(){
   const ordem = {
     numero, pacienteNid: nid, pacienteNome: p?p.nome:(ext&&ext.novo?ext.novo.nome:''), medicoId: ext ? '' : currentUser.id, medicoNome: ext ? (ext.profissional || 'Referência externa') : currentUser.nome,
     origemExterna: ext ? {unidade:ext.unidade, profissional:ext.profissional||'', guia:ext.guia||''} : null, registadoPor: currentUser.nome,
-    ...(ext && ext.semNid ? {semNid:true, pacienteDados:{idade:ext.novo.idade||'', sexo:ext.novo.sexo||'', contacto:ext.novo.contacto||'', docTipo:ext.novo.docTipo||'', docNum:ext.novo.docNum||''}} : {}),
+    ...(ext && ext.semNid ? {semNid:true, pacienteDados:{idade:ext.novo.idade||'', dataNasc:ext.novo.dataNasc||'', sexo:ext.novo.sexo||'', contacto:ext.novo.contacto||'', docTipo:ext.novo.docTipo||'', docNum:ext.novo.docNum||''}} : {}),
     apptId: m.dataset.apptId||'', data: todayStr(), itens, total, pagador: pg, notas: el('ordem-notas').value.trim(),
     estado: 'Aguarda pagamento', criadoEm: new Date().toISOString(), categoria: isT ? (isProc ? 'Procedimento' : 'Tratamento') : 'Exame',
     especialidadeId: m.dataset.espCtx||'', especialidadeNome: m.dataset.espCtx ? ((especialidadeById(m.dataset.espCtx)||{}).nome||'') : ''
@@ -8143,7 +8189,7 @@ function ordemPagadorModal(m){ if(m.dataset.ext){ const e = JSON.parse(m.dataset
 function openDirecto(){
   if(!ehRecepcao()) return;
   el('dd-paciente').innerHTML = patients.map(p=>`<option value="${p.id}">${esc(p.nome)} — NID ${p.id}</option>`).join('');
-  ['dd-novo-nome','dd-novo-idade','dd-novo-docnum','dd-novo-contacto','dd-unidade','dd-profissional','dd-guia'].forEach(id=>el(id).value='');
+  ['dd-novo-dn-d','dd-novo-dn-m','dd-novo-dn-a','dd-novo-nome','dd-novo-idade','dd-novo-docnum','dd-novo-contacto','dd-unidade','dd-profissional','dd-guia'].forEach(id=>el(id).value='');
   el('dd-tipo').value = 'existente'; ddTipoMudou();
   openModal('modal-directo');
 }
@@ -8172,7 +8218,8 @@ function ddContinuar(){
   if(novo){
     const nome = el('dd-novo-nome').value.trim();
     if(!nome){ toast("⚠️ Indique o nome do paciente."); return; }
-    ext.novo = {nome, idade:Number(el('dd-novo-idade').value)||null, sexo:el('dd-novo-sexo').value, contacto:el('dd-novo-contacto').value.trim(), docTipo:el('dd-novo-doctipo').value, docNum:el('dd-novo-docnum').value.trim()};
+    const dnD = dnLer('dd-novo'); if(!dnD.ok) return;
+    ext.novo = {nome, dataNasc:dnD.iso, idade:Number(el('dd-novo-idade').value)||null, sexo:el('dd-novo-sexo').value, contacto:el('dd-novo-contacto').value.trim(), docTipo:el('dd-novo-doctipo').value, docNum:el('dd-novo-docnum').value.trim()};
     if(!docOk(ext.novo.docNum)){ toast("⚠️ O documento indicado é demasiado curto. Corrija ou deixe em branco."); return; }
     if(el('dd-nid').value==='nao') ext.semNid = true;     // encaminhado: os dados ficam só no pedido, sem criar paciente nem NID
     else if(!pacienteVerificar(ext.novo, '')) return;
@@ -8185,10 +8232,10 @@ function ddContinuar(){
 async function directoCriarNid(tipo, id){
   if(!ehRecepcao()) return;
   const o = ordemLista(tipo).find(x=>x.id===id); if(!o || o.pacienteNid || !o.semNid) return;
-  const d = o.pacienteDados||{}, novo = {nome:o.pacienteNome, idade:d.idade||null, sexo:d.sexo||'M', contacto:d.contacto||'', docTipo:d.docTipo||'BI', docNum:d.docNum||''};
+  const d = o.pacienteDados||{}, novo = {nome:o.pacienteNome, idade:d.idade||null, dataNasc:d.dataNasc||'', sexo:d.sexo||'M', contacto:d.contacto||'', docTipo:d.docTipo||'BI', docNum:d.docNum||''};
   if(!pacienteVerificar(novo, '')) return;
   if(!confirm(`Criar um NID para ${o.pacienteNome}? Os pedidos deste paciente ficam ligados ao novo registo.`)) return;
-  const nid = await comTrinco('criarNid_'+id, ()=>criarPacienteNid({docTipo:novo.docTipo, docNum:novo.docNum, bi:novo.docNum, nome:novo.nome, idade:novo.idade, sexo:novo.sexo, contacto:novo.contacto, morada:'', sangue:'—', alergias:'—', obs:'Paciente referido de '+((o.origemExterna||{}).unidade||'')+'.', registadoPor:currentUser.nome, registadoEm:new Date().toISOString()}));
+  const nid = await comTrinco('criarNid_'+id, ()=>criarPacienteNid({docTipo:novo.docTipo, docNum:novo.docNum, bi:novo.docNum, nome:novo.nome, idade:novo.idade, dataNasc:novo.dataNasc||'', sexo:novo.sexo, contacto:novo.contacto, morada:'', sangue:'—', alergias:'—', obs:'Paciente referido de '+((o.origemExterna||{}).unidade||'')+'.', registadoPor:currentUser.nome, registadoEm:new Date().toISOString()}));
   if(!nid) return;
   const todas = [...tratamentosPrescritos.map(x=>({x, col:'tratamentosPrescritos'})), ...pedidosExame.map(x=>({x, col:'pedidosExame'}))].filter(({x})=>x.semNid && !x.pacienteNid && x.pacienteNome===o.pacienteNome && JSON.stringify(x.pacienteDados||{})===JSON.stringify(o.pacienteDados||{}));
   for(const {x, col} of todas){ await Store.setDoc(col, x.id, {pacienteNid:String(nid), semNid:false}); if(x.invoiceId) await Store.setDoc('invoices', x.invoiceId, {pacienteNid:String(nid)}); }
@@ -8401,7 +8448,7 @@ function renderLabDoc(o){
   const th = 'background:#8a8f99;color:#fff;padding:4px 8px;text-align:center;font-size:12px;', td = 'padding:4px 8px;font-size:12.5px;';
   const dt = o.dataAnalise || ((lab[0]||{}).resultadoEm||'').slice(0,10) || o.data;
   return `<div class="doc" style="font-size:13px;">${docHeader('Resultados de análises', o.numero||'', o.data)}
-    <div style="display:flex;justify-content:space-between;margin-top:8px;"><div>NOME DO PACIENTE: <b>${esc(o.pacienteNome||pc.nome||'')}</b></div><div>IDADE: <b>${esc(String(pc.idade||''))}</b> &nbsp;&nbsp; ${esc((pc.sexo||'').slice(0,1).toUpperCase())}</div></div>
+    <div style="display:flex;justify-content:space-between;margin-top:8px;"><div>NOME DO PACIENTE: <b>${esc(o.pacienteNome||pc.nome||'')}</b></div><div>IDADE: <b>${esc(String(idadeDe(pc)||''))}</b> &nbsp;&nbsp; ${esc((pc.sexo||'').slice(0,1).toUpperCase())}</div></div>
     <div style="display:flex;justify-content:space-between;margin:4px 0 12px;"><div>TIPO DE AMOSTRA: <b>${esc((o.amostra||'Sangue').toUpperCase())}</b></div><div>DATA DE ANÁLISE: <b>${dt?fmtDate(dt):''}</b></div><div>${esc(o.horaAnalise||'______')} HORAS</div></div>
     ${Object.keys(grupos).map(g=>`<div style="font-weight:600;margin-top:8px;">${esc(g.toUpperCase())}</div><table style="width:100%;border-collapse:collapse;"><thead><tr><th style="${th}text-align:left;">PARÂMETROS</th><th style="${th}">ABREV.</th><th style="${th}">RESULTADOS</th><th style="${th}">UNIDADES</th><th style="${th}">LIMITES</th></tr></thead><tbody>
       ${grupos[g].map(({i,rf},k)=>`<tr style="background:${k%2?'#fff':'#e4e6ea'};"><td style="${td}">${esc(i.nome)}</td><td style="${td}text-align:center;">${esc(i.abrev||rf.abrev||'')}</td><td style="${td}text-align:center;"><b>${i.ficheiro&&i.resultado==='Ver ficheiro anexado'?'ver ficheiro':esc(i.resultado)}</b></td><td style="${td}text-align:center;">${esc(i.resultadoUnidade!==undefined?i.resultadoUnidade:rf.un)}</td><td style="${td}text-align:center;">${esc(i.resultadoLimites!==undefined?i.resultadoLimites:rf.lim)}</td></tr>`).join('')}</tbody></table>`).join('') || '<div class="cell-sub" style="margin:12px 0;">Sem resultados de laboratório registados.</div>'}
@@ -8442,7 +8489,7 @@ function atestadoForm(nid, apptId){
       if(!v.ate || v.ate<todayStr()){ toast('⚠️ Indique a data até à qual o paciente fica impossibilitado (hoje ou depois).'); return false; }
       if(atestados.some(x=>String(x.pacienteNid)===String(nid) && x.data===todayStr() && atestadoInv(x) && atestadoInv(x).estado!=='Anulada' && !x.cancelado && x.ate===v.ate)){ toast('⚠️ Já foi emitido hoje um atestado para este paciente com a mesma data.'); return false; }
       const numero = await docSeq('AT'), agora = new Date().toISOString();
-      const aid = await Store.addDoc('atestados', {numero, pacienteNid:String(nid), pacienteNome:pc.nome||'', pacienteIdade:pc.idade||'', pacienteSexo:pc.sexo||'', apptId:apptId||'', medicoId:currentUser.id, medicoNome:currentUser.nome, data:todayStr(), criadoEm:agora,
+      const aid = await Store.addDoc('atestados', {numero, pacienteNid:String(nid), pacienteNome:pc.nome||'', pacienteIdade:idadeDe(pc)||'', pacienteSexo:pc.sexo||'', apptId:apptId||'', medicoId:currentUser.id, medicoNome:currentUser.nome, data:todayStr(), criadoEm:agora,
         cargo:v.cargo.trim(), unidade:v.unidade.trim(), bi:v.bi.trim(), bilocal:v.bilocal.trim(), bidata:v.bidata||'', servico:v.servico.trim(), ate:v.ate, junta:v.junta.trim(), declaro:v.declaro.trim(), local:v.local.trim(), valor:ATESTADO_VALOR});
       const invId = await Store.addDoc('invoices', {numero:'', pacienteNid:String(nid), pacienteNome:pc.nome||'', tipo:'Atestado', categoria:'Atestado', servico:'Atestado de doença '+numero,
         itens:[{nome:'Atestado de doença', quantidade:1, precoUnit:ATESTADO_VALOR, subtotal:ATESTADO_VALOR}], valor:ATESTADO_VALOR, precoReferencia:ATESTADO_VALOR, valorEntidade:0, valorPaciente:ATESTADO_VALOR, pagador:{tipo:'individual'},
@@ -8705,7 +8752,7 @@ function montarEmailConsulta(a){
   const linhas = [
     `${c.nome||'Clínica Boa Visão'} — Nova consulta marcada`, '',
     `Médico: ${a.medicoNome}`,
-    `Paciente: ${p.nome||a.pacienteNome} (NID ${a.pacienteNid})${p.idade?' · '+p.idade+' anos':''}${p.sexo?' · '+p.sexo:''}`,
+    `Paciente: ${p.nome||a.pacienteNome} (NID ${a.pacienteNid})${idadeTxt(p)?' · '+idadeTxt(p):''}${p.sexo?' · '+p.sexo:''}`,
     `Data e hora: ${fmtDate(a.data)} às ${a.hora}`,
     `Especialidade: ${a.especialidadeNome}`,
     `Tipo: ${a.tipo} · Prioridade: ${a.prior}`
@@ -9226,7 +9273,7 @@ function viewInternamentos(){
   <div class="card"><h3>Pacientes internados</h3>
     <div class="table-wrap"><table><thead><tr><th>Cama</th><th>Paciente</th><th>Médico</th><th>Diagnóstico</th><th>Desde</th>${role!=='medico'?'<th>Doses em atraso</th>':''}<th></th></tr></thead>
     <tbody>${lista.map(i=>{ const p = patientByNid(i.pacienteNid)||{}, n = dosesAtrasadas(i.id).length;
-      return `<tr><td><b>${esc(i.camaNome)}</b></td><td class="cell-name">${esc(i.pacienteNome)}<div class="cell-sub">NID ${esc(i.pacienteNid)} · ${p.idade?p.idade+' anos':''} ${esc(p.sexo||'')}</div>${i.alergias?`<span class="tag red">Alergia: ${esc(i.alergias)}</span>`:''}</td>
+      return `<tr><td><b>${esc(i.camaNome)}</b></td><td class="cell-name">${esc(i.pacienteNome)}<div class="cell-sub">NID ${esc(i.pacienteNid)} · ${idadeTxt(p)} ${esc(p.sexo||'')}</div>${i.alergias?`<span class="tag red">Alergia: ${esc(i.alergias)}</span>`:''}</td>
       <td>${esc(i.medicoNome)}</td><td class="cell-sub">${esc(i.diagnostico)}</td><td class="cell-sub">${new Date(i.admitidoEm).toLocaleString('pt-PT')}</td>
       ${role!=='medico'?`<td>${n?`<span class="tag red">${n} em atraso</span>`:'<span class="tag green">Em dia</span>'}</td>`:''}
       <td><button class="btn sm solid" onclick="abrirInternado('${i.id}')">Abrir</button></td></tr>`; }).join('') || `<tr><td colspan="7"><div class="empty">Nenhum paciente internado.</div></td></tr>`}</tbody></table></div></div>
@@ -9253,7 +9300,7 @@ function viewInternado(){
   if(!i || !['admin','medico','enfermeiro'].includes(role) || (role==='medico' && !podePrescrever(i))) return stubPage('Internamento não disponível','Volte à lista de internamentos.');
   const p = patientByNid(i.pacienteNid) || {}, ativo = i.estado==='Internado', souMed = role==='medico', souEnf = role==='enfermeiro';
   return `
-  <div class="page-head"><div><h1>${esc(i.pacienteNome)}</h1><div class="desc">NID ${esc(i.pacienteNid)} · ${p.idade?p.idade+' anos':''} ${esc(p.sexo||'')} · ${esc(i.camaNome)} · Médico: ${esc(i.medicoNome)}</div></div>
+  <div class="page-head"><div><h1>${esc(i.pacienteNome)}</h1><div class="desc">NID ${esc(i.pacienteNid)} · ${idadeTxt(p)} ${esc(p.sexo||'')} · ${esc(i.camaNome)} · Médico: ${esc(i.medicoNome)}</div></div>
     <div class="page-actions"><button class="btn" onclick="go('internamentos')">← Lista</button>
     ${souMed&&podePrescrever(i)&&ativo?`<button class="btn solid" onclick="openPrescCardex()">+ Prescrever</button><button class="btn" onclick="openTratInt()">+ Tratamento</button><button class="btn" onclick="openOrdem('exame','${i.pacienteNid}','','${i.id}')">+ Exames</button><button class="btn" onclick="openDiario()">Evolução médica</button>${i.medicoId===currentUser.id?`<button class="btn danger" onclick="openAltaInt()">Dar alta</button>`:''}`:''}
     ${souEnf&&ativo?`<button class="btn solid" onclick="openDiario()">+ Registo de enfermagem</button>`:''}</div></div>
@@ -9825,7 +9872,7 @@ function renderCartaoDoc(nid){
     <div class="ic-nid-lbl">Cartão de Identificação do Doente</div>
     <div class="ic-nid">NID ${p.id}</div>
     <div class="ic-name">${esc(p.nome)}</div>
-    <div class="ic-meta">${p.idade?p.idade+' anos':'—'} · ${p.sexo||'—'}${p.sangue&&p.sangue!=='—'?' · Sangue '+p.sangue:''}<br>${esc(p.contacto||p.tel||'')}</div>
+    <div class="ic-meta">${idadeTxt(p)||'—'} · ${p.sexo||'—'}${p.sangue&&p.sangue!=='—'?' · Sangue '+p.sangue:''}<br>${esc(p.contacto||p.tel||'')}</div>
     <div class="ic-foot">${esc(c.nome||'Clínica Boa Visão')} — ${esc(c.cidade||'Mocuba')}. Apresente este cartão em cada visita.</div>
   </div>`;
 }
@@ -9873,7 +9920,7 @@ function renderOrdemDoc(tipo, o){
     : `<tr><td>${esc(i.nome)}</td><td>${fmtMZN(i.precoUnit)}</td><td>${esc(i.resultado)||'—'}</td></tr>`).join("");
   return `<div class="doc">
     ${docHeader(isT?(o.categoria==='Procedimento'?"Requisição de Procedimento":"Prescrição de Tratamento"):"Pedido de Análises Laboratoriais", o.numero||'')}
-    <div class="doc-section"><div class="lab">Paciente</div><div class="doc-grid"><div><b>${esc(p.nome)}</b></div><div>NID ${esc(o.pacienteNid)}</div><div>${p.idade?p.idade+' anos':'—'} · ${esc(p.sexo||'—')}</div><div>Data: ${fmtDate(o.data)}</div></div></div>
+    <div class="doc-section"><div class="lab">Paciente</div><div class="doc-grid"><div><b>${esc(p.nome)}</b></div><div>NID ${esc(o.pacienteNid)}</div><div>${idadeTxt(p)||'—'} · ${esc(p.sexo||'—')}</div><div>Data: ${fmtDate(o.data)}</div></div></div>
     <div class="doc-section"><table class="doc-table"><thead><tr>${isT?'<th>Tratamento</th><th>Qtd</th><th>Preço</th><th style="text-align:right;">Subtotal</th>':'<th>Exame</th><th>Preço</th><th>Resultado</th>'}</tr></thead><tbody>${linhas}</tbody></table>
       <div style="font-size:12.5px;margin-top:8px;text-align:right;"><b>Total: ${fmtMZN(o.total)}</b></div></div>
     ${o.origemExterna ? `<div class="doc-section"><div class="lab">Referência externa</div><div style="font-size:12.5px;">Unidade: <b>${esc(o.origemExterna.unidade)}</b>${o.origemExterna.profissional?' · Profissional: '+esc(o.origemExterna.profissional):''}${o.origemExterna.guia?' · Guia n.º '+esc(o.origemExterna.guia):''}</div></div>` : ''}
