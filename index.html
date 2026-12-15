@@ -2435,6 +2435,7 @@ function viewAutorizacoes(){
 }
 const autVedado = ()=> !!(configDoc && configDoc.autAdminVedado);
 const VERSOES_LOG = [
+  {v:'v37', em:'2026-12-15 17:58', t:'O Administrador pode remover do sistema, uma a uma, as facturas ainda não pagas (botão "Remover" no Caixa), indicando obrigatoriamente o motivo. O motivo fica na auditoria e a marcação ou prescrição ligada, se ainda não paga, fica cancelada. Facturas já pagas ou emitidas não podem ser removidas.'},
   {v:'v36', em:'2026-12-15 17:45', t:'Prefixo da senha de chamada passa a ser Dr + as 2 iniciais do médico (nome e apelido). Se dois médicos tiverem as mesmas iniciais, o sistema atribui a um deles outras 2 letras do seu nome. Continua possível definir o prefixo manualmente na ficha do médico.'},
   {v:'v35', em:'2026-12-15 17:36', t:'Senha de chamada sequencial por médico e por dia: o primeiro paciente da Dra Lura recebe DrL0001, o segundo DrL0002; o Dr Che tem a sua própria sequência (DrCH0001, DrCH0002…). A fila segue essa ordem, mostra quem é o "Próximo" e pede confirmação se se chamar fora de ordem. O prefixo é automático (Dr + letras do nome) e pode ser definido na ficha do médico.'},
   {v:'v34', em:'2026-12-15 14:49', t:'Procedimentos directos: para o paciente encaminhado de uma unidade sanitária o sistema pergunta se cria um NID ou não. Se não, os dados ficam registados no pedido como paciente encaminhado (sem NID) e, mais tarde, a recepção pode criar o NID com um botão.'},
@@ -2447,7 +2448,7 @@ const VERSOES_LOG = [
   {v:'v27', em:'2026-12-14', t:'Novos perfis: Técnico de Radiologia, Técnico de Óptica e Operador de Equipamentos de Investigação; instrução de pagamento da Financeira ao autorizar requisições.'},
   {v:'v26', em:'2026-12-13', t:'O Financeiro e o Administrador editam e eliminam movimentos do Fundo de maneio.'}
 ];
-const APP_VERSAO = '2026-12-15 · v36 · prefixo de senha por iniciais';
+const APP_VERSAO = '2026-12-15 · v37 · remover facturas pendentes';
 /* reconciliação: autorizações já dadas (também as de versões anteriores) libertam o atendimento que ficou preso no Caixa */
 const _recEmCurso = new Set();
 async function espReconciliar(){
@@ -4237,7 +4238,7 @@ function viewCaixa(){
           <td><span class="tag ${i.tipo==='Consulta'?'blue':'grey'}">${esc(i.tipo||'')}</span> ${esc(i.servico)}</td>
           <td>${pg.tipo==='individual' ? '<span class="tag grey">Comum</span>' : `<span class="tag ${pg.tipo==='empresa'?'blue':'amber'}">${pg.tipo==='empresa'?'🏢':'🛡'} ${esc(pg.entidadeNome)}${pg.planoNome?' · '+esc(pg.planoNome):''}</span>`}</td>
           <td><b>${fmtMZN(vp)}</b>${autActiva(i)&&i.aut?`<div class="cell-sub"><span class="tag ${i.autEstado==='Autorizada'?'green':'amber'}">${ESP_TIPOS[i.aut.tipo]}: ${esc(autEstadoTxt(i.autEstado))}</span></div>`:''}</td><td>${ve>0?fmtMZN(ve):'—'}</td>
-          <td>${(()=>{ const ap = i.apptId && appointments.find(x=>x.id===i.apptId); return ap && ap.estado==='Confirmada' && liberada(ap) ? `<button class="btn sm solid" onclick="openCheckin('${ap.id}')">Check-in</button> ` : ''; })()}<button class="btn sm solid" onclick="openPagamento('${i.id}')">${ve>0?'Emitir factura':'Receber (VD)'}</button></td></tr>`; }).join("") || `<tr><td colspan="6"><div class="empty">Nada por confirmar.</div></td></tr>`}</tbody>
+          <td>${(()=>{ const ap = i.apptId && appointments.find(x=>x.id===i.apptId); return ap && ap.estado==='Confirmada' && liberada(ap) ? `<button class="btn sm solid" onclick="openCheckin('${ap.id}')">Check-in</button> ` : ''; })()}<button class="btn sm solid" onclick="openPagamento('${i.id}')">${ve>0?'Emitir factura':'Receber (VD)'}</button>${currentUser.role==='admin' ? ` <button class="btn sm ghost" style="color:var(--red,#c0392b);" onclick="removerFaturaPendente('${i.id}')" title="Retirar do sistema (com motivo)">🗑 Remover</button>` : ''}</td></tr>`; }).join("") || `<tr><td colspan="6"><div class="empty">Nada por confirmar.</div></td></tr>`}</tbody>
       </table></div>
     </div>
     <div class="card">
@@ -4763,6 +4764,29 @@ function resetNovaConsultaModal(){
   delete modal.dataset.refId;
   el('nc-pagador-block').style.display = '';
   footBtn.setAttribute('onclick','confirmNovaConsulta()');
+}
+/* ---- Admin: remover uma factura NÃO paga do sistema, com motivo obrigatório (fica na auditoria) ---- */
+async function removerFaturaPendente(invId){
+  if(currentUser.role!=='admin'){ toast('⚠️ Só o Administrador pode remover facturas.'); return; }
+  const inv = invoices.find(i=>i.id===invId);
+  if(!inv) return;
+  if(inv.estado!=='Pendente' || inv.numero){ toast('⚠️ Só é possível remover facturas ainda não pagas (sem número emitido).'); return; }
+  gmodal('Remover factura pendente', [{id:'m', label:'Motivo da remoção (obrigatório)', type:'textarea', rows:3}], 'Remover do sistema', async v=>{
+    const motivo = (v.m||'').trim();
+    if(motivo.length<5){ toast('⚠️ Explique o motivo da remoção (mínimo 5 caracteres).'); return false; }
+    const agora = new Date().toISOString(), quem = currentUser.nome;
+    const resumo = `Removida factura pendente de ${inv.pacienteNome||'—'} (NID ${inv.pacienteNid||'—'}) — ${inv.servico||inv.tipo||''} — ${fmtMZN(inv.valor)}. Motivo: ${motivo}`;
+    await audit('Remover', 'Factura', inv.id, resumo, 'invoices');
+    if(inv.apptId){ const ap = appointments.find(x=>x.id===inv.apptId);
+      if(ap && ['Aguarda pagamento','Confirmada'].includes(ap.estado)){ const q = queue.find(x=>x.apptId===ap.id); if(q) await Store.deleteDoc('queue', q.id);
+        await Store.setDoc('appointments', ap.id, {estado:'Cancelada', canceladaMotivo:'Factura removida: '+motivo, canceladaPor:quem, canceladaEm:agora}); } }
+    if(inv.ordemId){ const col = ordemCol(inv.ordemTipo), o = ordemLista(inv.ordemTipo).find(x=>x.id===inv.ordemId);
+      if(o && o.estado==='Aguarda pagamento') await Store.setDoc(col, o.id, {estado:'Cancelado', canceladoMotivo:'Factura removida: '+motivo, canceladoPor:quem, canceladoEm:agora}); }
+    const at = (typeof atestados!=='undefined') ? atestados.find(x=>x.invoiceId===inv.id) : null;
+    if(at) await Store.setDoc('atestados', at.id, {invoiceId:'', removidoMotivo:motivo});
+    await Store.deleteDoc('invoices', inv.id);
+    toast('✅ Factura removida do sistema.');
+  }, `<b>${esc(inv.pacienteNome||'—')}</b> · ${esc(inv.servico||inv.tipo||'')} · ${fmtMZN(inv.valor)}<br><span class="cell-sub">A factura sai do Caixa. A marcação ou prescrição ligada, se ainda não paga, fica cancelada. O motivo fica registado na auditoria.</span>`);
 }
 async function anularConsulta(a){
   const q = queue.find(x=>x.apptId===a.id);
