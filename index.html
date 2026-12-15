@@ -356,8 +356,8 @@ tbody tr:last-child td{border-bottom:none;}
           <div class="field"><label>Idade</label><input id="nc-novo-idade" type="number" min="0"></div>
         </div>
         <div class="field-row">
-          <div class="field"><label>Documento de identificação *</label><select id="nc-novo-doctipo"><option>BI</option><option>Passaporte</option><option>DIRE</option><option>Cartão de eleitor</option><option>Cédula</option><option>Carta de condução</option><option>Outro</option></select></div>
-          <div class="field"><label>Nº do documento *</label><input id="nc-novo-docnum" type="text"></div>
+          <div class="field"><label>Documento de identificação (opcional)</label><select id="nc-novo-doctipo"><option>BI</option><option>Passaporte</option><option>DIRE</option><option>Cartão de eleitor</option><option>Cédula</option><option>Carta de condução</option><option>Outro</option></select></div>
+          <div class="field"><label>Nº do documento (opcional)</label><input id="nc-novo-docnum" type="text"></div>
         </div>
         <div class="field-row">
           <div class="field"><label>Sexo</label><select id="nc-novo-sexo"><option>Feminino</option><option>Masculino</option></select></div>
@@ -450,7 +450,7 @@ tbody tr:last-child td{border-bottom:none;}
         <div class="field"><label>Tipo sanguíneo</label><select id="pf-sangue"><option>—</option><option>O+</option><option>O-</option><option>A+</option><option>A-</option><option>B+</option><option>B-</option><option>AB+</option><option>AB-</option></select></div>
       </div>
       <div class="field-row">
-        <div class="field"><label>Documento de identificação *</label><div style="display:flex;gap:4px;"><select id="pf-doctipo" style="max-width:140px;"><option>BI</option><option>Passaporte</option><option>DIRE</option><option>Cartão de eleitor</option><option>Cédula</option><option>Carta de condução</option><option>Outro</option></select><input id="pf-bi" type="text" placeholder="Nº do documento"></div></div>
+        <div class="field"><label>Documento de identificação (opcional)</label><div style="display:flex;gap:4px;"><select id="pf-doctipo" style="max-width:140px;"><option>BI</option><option>Passaporte</option><option>DIRE</option><option>Cartão de eleitor</option><option>Cédula</option><option>Carta de condução</option><option>Outro</option></select><input id="pf-bi" type="text" placeholder="Nº do documento"></div></div>
         <div class="field"><label>Telefone</label><input id="pf-tel" type="text"></div>
         <div class="field"><label>NUIT</label><input id="pf-nuit" type="text"></div>
       </div>
@@ -588,7 +588,7 @@ tbody tr:last-child td{border-bottom:none;}
       <div id="dd-box-existente" class="field"><label>Escolha o paciente</label><select id="dd-paciente" data-sqforce="1" onchange="ddAuto()"></select></div>
       <div id="dd-box-novo" style="display:none;">
         <div class="field-row"><div class="field"><label>Nome completo *</label><input id="dd-novo-nome" type="text"></div><div class="field"><label>Idade</label><input id="dd-novo-idade" type="number" min="0"></div></div>
-        <div class="field-row"><div class="field"><label>Documento de identificação *</label><select id="dd-novo-doctipo"><option>BI</option><option>Passaporte</option><option>DIRE</option><option>Cartão de eleitor</option><option>Cédula</option><option>Carta de condução</option><option>Outro</option></select></div><div class="field"><label>Nº do documento *</label><input id="dd-novo-docnum" type="text"></div></div>
+        <div class="field-row"><div class="field"><label>Documento de identificação (opcional)</label><select id="dd-novo-doctipo"><option>BI</option><option>Passaporte</option><option>DIRE</option><option>Cartão de eleitor</option><option>Cédula</option><option>Carta de condução</option><option>Outro</option></select></div><div class="field"><label>Nº do documento (opcional)</label><input id="dd-novo-docnum" type="text"></div></div>
         <div class="field-row"><div class="field"><label>Sexo</label><select id="dd-novo-sexo"><option value="M">M</option><option value="F">F</option></select></div><div class="field"><label>Contacto</label><input id="dd-novo-contacto" type="text"></div></div>
       </div>
       <div id="dd-benef-info"></div>
@@ -610,6 +610,8 @@ tbody tr:last-child td{border-bottom:none;}
     <div class="modal-body">
       <div class="muted-note" id="ordem-info" style="margin-bottom:12px;"></div>
       <label id="ordem-todas-box" style="display:none;font-size:12.5px;margin-bottom:8px;align-items:center;gap:6px;"><input type="checkbox" id="ordem-todas" onchange="ordemFiltroMudou()"> Mostrar também itens de outras especialidades (a lista mostra os de <b id="ordem-todas-nome"></b>)</label>
+      <div class="field" style="margin-bottom:8px;"><label>🔎 Pesquisar na lista</label><input type="search" id="ordem-busca" placeholder="Escreva parte do nome (ex.: OCT, hemograma, glicemia…) e clique para adicionar" oninput="ordemBuscar()" autocomplete="off"></div>
+      <div id="ordem-busca-res" style="display:none;max-height:190px;overflow:auto;border:1px solid var(--line,#ddd);border-radius:8px;margin-bottom:10px;"></div>
       <div id="ordem-items"></div>
       <button class="btn sm ghost" onclick="addOrdemRow()">+ Adicionar</button>
       <div class="field" style="margin-top:12px;"><label id="ordem-notas-label">Notas</label><textarea id="ordem-notas"></textarea></div>
@@ -763,7 +765,8 @@ tbody tr:last-child td{border-bottom:none;}
     <div class="modal-head"><h3 id="dia-title">Novo registo</h3><button class="modal-close" onclick="closeModal('modal-diario')">✕</button></div>
     <div class="modal-body">
       <div class="field"><label>Tipo de registo *</label><select id="dia-tipo"></select></div>
-      <div class="field"><label>Registo *</label><textarea id="dia-texto" style="min-height:110px;"></textarea></div>
+      <div class="field"><label>Data e hora do que foi feito *</label><input type="datetime-local" id="dia-hora"></div>
+      <div class="field"><label>Registo — o que foi feito *</label><textarea id="dia-texto" style="min-height:110px;"></textarea></div>
       <div class="pass-rules">Os registos ficam guardados com autor, data e hora e não podem ser apagados. Para corrigir, faça um novo registo de correcção.</div>
     </div>
     <div class="modal-foot"><button class="btn" onclick="closeModal('modal-diario')">Cancelar</button><button class="btn solid" onclick="saveDiario()">Guardar registo</button></div>
@@ -1487,14 +1490,14 @@ const Store = {
    -------------------------------------------------------------------- */
 const AUDIT_COLS = {patients:'Paciente', appointments:'Consulta', invoices:'Factura', users:'Utilizador', especialidades:'Especialidade',
   tratamentos:'Tratamento (catálogo)', exames:'Exame (catálogo)', tratamentosPrescritos:'Tratamento prescrito', pedidosExame:'Pedido de exames',
-  receitas:'Receita', prontuarios:'Prontuário', encomendasOptica:'Encomenda (óptica)', ordensOptica:'Trabalho de óptica', medicamentos:'Produto', vendas:'Venda', despesas:'Despesa', funcionarios:'Funcionário', turnosRecepcao:'Entrega de turno (recepção)', receitasOculos:'Receita de óculos', relatoriosMedicos:'Relatório médico', consentimentos:'Consentimento informado', recebimentosPlano:'Recibo de parcela', requisicoes:'Requisição de pagamento', transferencias:'Envio de fundos', salarios:'Folha de salários', assiduidade:'Assiduidade', adiantamentos:'Adiantamento', feriasPlano:'Férias', disciplinares:'Procedimento disciplinar', fundoManeio:'Fundo de maneio', reconciliacoes:'Reconciliação bancária', apuramentosIva:'Apuramento do IVA', config:'Configuração',
+  receitas:'Receita', prontuarios:'Prontuário', encomendasOptica:'Encomenda (óptica)', reqMaterial:'Requisição de material', pedidosRH:'Pedido de RH', resultadosExternos:'Resultado de exame externo', atestados:'Atestado de doença', ordensOptica:'Trabalho de óptica', medicamentos:'Produto', vendas:'Venda', despesas:'Despesa', funcionarios:'Funcionário', turnosRecepcao:'Entrega de turno (recepção)', receitasOculos:'Receita de óculos', relatoriosMedicos:'Relatório médico', consentimentos:'Consentimento informado', recebimentosPlano:'Recibo de parcela', requisicoes:'Requisição de pagamento', transferencias:'Envio de fundos', salarios:'Folha de salários', assiduidade:'Assiduidade', adiantamentos:'Adiantamento', feriasPlano:'Férias', disciplinares:'Procedimento disciplinar', fundoManeio:'Fundo de maneio', reconciliacoes:'Reconciliação bancária', apuramentosIva:'Apuramento do IVA', config:'Configuração',
   empresas:'Empresa', seguradoras:'Seguradora', internamentos:'Internamento', cardex:'Prescrição (cardex)', camas:'Cama', referenciacoes:'Encaminhamento', beneficiarios:'Beneficiário', recebimentos:'Recebimento de entidade', tratamentosInt:'Tratamento (internamento)', planos:'Plano terapêutico'};
 const AUDIT_KEYS = ['estado','estadoPagamento','valor','total','preco','stock','stockMin','role','ativo','metodo','username','tipo','data','hora','medicoId','salarioBase','faltasMes','nome','valorEntidade','valorPaciente','estadoEntidade','comparticipacao','tipoDoc','destino','internamentoId','entidadePago','validado','acordoFim','limiteAnual'];
 const AUDIT_HIDE = ['passwordHash','salt','pin'];
 let auditSuspended = false;
 function auditMem(col){
   return ({patients, appointments, invoices, users, especialidades, tratamentos, exames, tratamentosPrescritos, pedidosExame, receitas, prontuarios,
-    medicamentos, vendas, encomendasOptica, ordensOptica, despesas, funcionarios, turnosRecepcao, receitasOculos, relatoriosMedicos, consentimentos, recebimentosPlano, requisicoes, salarios, assiduidade, adiantamentos, feriasPlano, disciplinares, fundoManeio, reconciliacoes, apuramentosIva, empresas, seguradoras, internamentos, cardex, camas, referenciacoes, beneficiarios, tratamentosInt, planos, config:[configDoc]})[col] || null;
+    medicamentos, vendas, encomendasOptica, ordensOptica, reqMaterial, despesas, funcionarios, turnosRecepcao, receitasOculos, relatoriosMedicos, consentimentos, recebimentosPlano, requisicoes, salarios, assiduidade, adiantamentos, feriasPlano, disciplinares, fundoManeio, reconciliacoes, apuramentosIva, empresas, seguradoras, internamentos, cardex, camas, referenciacoes, beneficiarios, tratamentosInt, planos, config:[configDoc]})[col] || null;
 }
 function auditPick(col, o){
   const r = {};
@@ -1536,7 +1539,7 @@ function audit(acao, entidade, ref, resumo, col){
 let alertas=[], emails=[], auditoria=[], auditUnsub=null;
 let empresas=[], seguradoras=[];
 let beneficiarios=[], recebimentos=[], contasInt=[], tratamentosInt=[], movimentosStock=[], planos=[];
-let encomendasOptica=[], ordensOptica=[];
+let encomendasOptica=[], ordensOptica=[], reqMaterial=[], resultadosExternos=[], atestados=[];
 let camas=[], internamentos=[], cardex=[], administracoes=[], diarioEnf=[], sinaisVitais=[], passagensTurno=[], referenciacoes=[];
 let selectedInternId=null, intTab='cardex', intDia='';
 let tratamentos=[], exames=[], tratamentosPrescritos=[], pedidosExame=[];
@@ -1695,7 +1698,7 @@ const LIMPAR_GRUPOS = {
   clinico:{nome:'Pacientes e atendimento', txt:'pacientes, consultas, fila, prontuários, receitas, alertas, emails, pedidos de exames e tratamentos, internamentos (as camas ficam livres), encaminhamentos e beneficiários',
     cols:['patients','appointments','queue','prontuarios','receitas','alertas','emails','tratamentosPrescritos','pedidosExame','referenciacoes','beneficiarios','internamentos','cardex','administracoes','diarioEnfermagem','sinaisVitais','passagensTurno','turnosRecepcao','receitasOculos','relatoriosMedicos','consentimentos','recebimentosPlano','contasInt','tratamentosInt','internadosAtivos'], def:true},
   caixa:{nome:'Caixa e vendas', txt:'facturas, VD e recibos, vendas da farmácia, recebimentos de entidades e movimentos de stock', cols:['invoices','vendas','recebimentos','movimentosStock'], def:true},
-  contab:{nome:'Contabilidade e RH de teste', txt:'despesas, requisições de pagamento, fundo de maneio, reconciliações, apuramentos de IVA, folhas de salários, assiduidade, adiantamentos, férias e procedimentos disciplinares (os funcionários ficam)', cols:['despesas','requisicoes','transferencias','anexos','fundoManeio','reconciliacoes','apuramentosIva','salarios','assiduidade','adiantamentos','feriasPlano','disciplinares','presenca'], def:false},
+  contab:{nome:'Contabilidade e RH de teste', txt:'despesas, requisições de pagamento, fundo de maneio, reconciliações, apuramentos de IVA, folhas de salários, assiduidade, adiantamentos, férias e procedimentos disciplinares (os funcionários ficam)', cols:['despesas','requisicoes','transferencias','anexos','fundoManeio','reconciliacoes','apuramentosIva','salarios','assiduidade','adiantamentos','pedidosRH','feriasPlano','disciplinares','presenca'], def:false},
   numeracao:{nome:'Reiniciar a numeração', txt:'os números de pacientes (NID), facturas, receitas, etc. voltam a começar do 1', cols:['contadores'], def:true}
 };
 function cardLimparTeste(){
@@ -1814,8 +1817,9 @@ function reqAvisar(){
   _reqUltimo = n;
 }
 function reqTotais(itens, imposto){
-  const lin = (itens||[]).map(i=>({qtd:Number(i.qtd)||0, descricao:String(i.descricao||'').trim(), preco:Number(i.preco)||0}));
-  const subtotal = r2(lin.reduce((t,i)=>t+r2(i.qtd*i.preco),0));
+  const lin = (itens||[]).map(i=>({qtd:Number(i.qtd)||0, descricao:String(i.descricao||'').trim(), preco:Number(i.preco)||0, perecivel:!!i.perecivel, validade:i.perecivel ? String(i.validade||'') : '',
+    stock:String(i.stock===undefined||i.stock===null?'':i.stock).trim(), consumo:String(i.consumo===undefined||i.consumo===null?'':i.consumo).trim(), precoVenda:Number(i.precoVenda)||0, ...(i.qtdAut!==undefined && i.qtdAut!==null && i.qtdAut!=='' ? {qtdAut:Number(i.qtdAut)||0} : {})}));
+  const subtotal = r2(lin.reduce((t,i)=>t+r2((i.qtdAut!==undefined?i.qtdAut:i.qtd)*i.preco),0));
   return {lin, subtotal, imposto:r2(imposto), total:r2(subtotal+r2(imposto))};
 }
 function reqTag(r){
@@ -1833,7 +1837,7 @@ function viewRequisicoes(){
     ${ehEmissor()?`<div class="page-actions"><button class="btn solid" onclick="reqForm()">+ Nova requisição</button></div>`:''}</div>
   <div class="tabs"><div class="tab ${reqFiltro==='tratar'?'active':''}" onclick="reqSetFiltro('tratar')">Por tratar (${minhas.length})</div><div class="tab ${reqFiltro==='todas'?'active':''}" onclick="reqSetFiltro('todas')">Todas (${requisicoes.length})</div>${ehAdminClinica()?'':`<div class="tab ${reqFiltro==='fundos'?'active':''}" onclick="reqSetFiltro('fundos')">Fundos e pagamentos</div>`}</div>
   ${reqFiltro==='fundos' ? viewReqFundos() : `<div class="card"><div class="table-wrap"><table><thead><tr><th>Nº</th><th>Data</th><th>Fornecedor</th><th>Propósito</th><th>Total</th><th>Natureza</th><th>Estado</th><th></th></tr></thead><tbody>
-  ${l.map(r=>`<tr><td>${esc(r.numero)}</td><td class="cell-sub">${fmtDate(r.elaboradoEm)}</td><td class="cell-name">${esc(r.fornecedor)}</td><td class="cell-sub">${esc((r.proposito||'').slice(0,60))}</td><td><b>MZN ${num2(r.total)}</b></td><td class="cell-sub">${r.natureza==='corrente'?'Corrente e pontual':'Não corrente'}</td>
+  ${l.map(r=>`<tr><td>${esc(r.numero)}</td><td class="cell-sub">${fmtDate(r.elaboradoEm)}</td><td class="cell-name">${esc(r.fornecedor)}</td><td class="cell-sub">${r.tipo==='medicamentos'?'<span class="tag blue">Medicamentos</span> ':''}${esc((r.proposito||'').slice(0,60))}</td><td><b>MZN ${num2(r.total)}</b></td><td class="cell-sub">${r.natureza==='corrente'?'Corrente e pontual':'Não corrente'}</td>
     <td>${reqTag(r)}${r.estado==='Rejeitada'||r.estado==='Não conforme'?`<div class="cell-sub" style="color:#b00;max-width:220px;">${esc(r.motivo||'')}</div>`:''}${r.vistoDirector?`<div class="cell-sub">Visto do Director${r.vistoDirector.nota?': '+esc(r.vistoDirector.nota):''}</div>`:''}</td>
     <td style="white-space:nowrap;">${reqAcoes(r)}</td></tr>`).join('') || `<tr><td colspan="8"><div class="empty">${reqFiltro==='tratar'?'Nada por tratar.':'Ainda não há requisições.'}</div></td></tr>`}</tbody></table></div></div>`}`;
 }
@@ -1855,7 +1859,7 @@ function reqAcoes(r){
 }
 function reqVer(id){
   const r = requisicoes.find(x=>x.id===id); if(!r || !podeReq()) return;
-  const lin = (r.itens||[]).map(i=>`${i.qtd} × ${esc(i.descricao)} — MZN ${num2(i.preco)}`).join('<br>');
+  const lin = (r.itens||[]).map(i=>`${i.qtd}${i.qtdAut!==undefined&&i.qtdAut!==i.qtd?' (autorizado '+i.qtdAut+')':''} × ${esc(i.descricao)} — MZN ${num2(i.preco)}${i.stock!==''&&i.stock!==undefined?` <span class="cell-sub">stock ${esc(String(i.stock))}</span>`:''}${i.precoVenda?` <span class="cell-sub">venda ${num2(i.precoVenda)}</span>`:''}${i.perecivel?` <span class="tag amber">Validade ${i.validade?fmtDate(i.validade):'não indicada'}</span>`:''}`).join('<br>');
   const ev = (t,p,d,x)=>p?`<div>${t}: <b>${esc(p)}</b> <span class="cell-sub">${d?new Date(d).toLocaleString('pt-PT'):''}${x?' · '+esc(x):''}</span></div>`:'';
   gmodal('Requisição '+r.numero, [], 'Fechar', ()=>true,
     `<div><b>${esc(r.fornecedor)}</b> · NUIT ${esc(r.fornecedorNuit||'—')} · ${esc(r.fornecedorEndereco||'')}</div><div style="margin:8px 0;">${lin}</div>
@@ -1865,14 +1869,23 @@ function reqVer(id){
 /* ---- formulário de emissão ---- */
 let reqLinhaSeq = 0;
 function reqLinhaHtml(i){
-  const id = ++reqLinhaSeq;
-  return `<div class="field-row" data-rql="${id}" style="align-items:flex-end;"><div class="field" style="max-width:80px;"><label>Qtd</label><input class="rl-q" type="number" step="any" value="${i.qtd===undefined?'':i.qtd}" oninput="reqRecalc()"></div>
-    <div class="field" style="flex:3 1 200px;"><label>Descrição do item a comprar</label><input class="rl-d" type="text" value="${esc(i.descricao||'')}"></div>
-    <div class="field" style="max-width:120px;"><label>Preço</label><input class="rl-p" type="number" step="0.01" value="${i.preco===undefined?'':i.preco}" oninput="reqRecalc()"></div>
-    <div class="field" style="max-width:110px;"><label>Valor</label><div class="rl-v cell-sub" style="padding:8px 0;">0,00</div></div>
+  const id = ++reqLinhaSeq, med = (window._rqTipo||'geral')==='medicamentos', v = x=>x===undefined||x===null?'':esc(String(x));
+  return `<div class="field-row" data-rql="${id}" style="align-items:flex-end;border-bottom:1px dashed #ddd;padding-bottom:6px;margin-bottom:6px;"><div class="field" style="flex:3 1 200px;"><label>${med?'Medicamento / produto':'Descrição do item'}</label><input class="rl-d" type="text" value="${esc(i.descricao||'')}" ${med?'list="med-datalist"':''}></div>
+    <div class="field" style="max-width:90px;"><label>Stock existente</label><input class="rl-st" type="text" value="${v(i.stock)}"></div>
+    ${med ? '' : `<div class="field" style="max-width:100px;"><label>Consumo médio mensal</label><input class="rl-cm" type="text" value="${v(i.consumo)}"></div>`}
+    <div class="field" style="max-width:80px;"><label>${med?'Qtd a requisitar':'Qtd a requisitar'}</label><input class="rl-q" type="number" step="any" value="${i.qtd===undefined?'':i.qtd}" oninput="reqRecalc()"></div>
+    <div class="field" style="max-width:110px;"><label>${med?'Preço unit. de compra':'Preço unitário'}</label><input class="rl-p" type="number" step="0.01" value="${i.preco===undefined?'':i.preco}" oninput="reqRecalc()"></div>
+    <div class="field" style="max-width:105px;"><label>Valor total</label><div class="rl-v cell-sub" style="padding:8px 0;">0,00</div></div>
+    <div class="field" style="max-width:105px;"><label>Preço de venda</label><input class="rl-pv" type="number" step="0.01" value="${i.precoVenda===undefined||i.precoVenda===0?'':i.precoVenda}"></div>
+    ${med ? `<input class="rl-pe" type="checkbox" checked style="display:none"><div class="field" style="max-width:150px;"><label>Validade *</label><input class="rl-val" type="date" value="${esc(i.validade||'')}"></div>`
+    : `<div class="field" style="max-width:96px;"><label>Perecível?</label><label style="font-weight:400;font-size:12px;"><input class="rl-pe" type="checkbox" ${i.perecivel?'checked':''} onchange="reqPerecivel(this)"> com validade</label></div>
+    <div class="field" style="max-width:150px;${i.perecivel?'':'display:none;'}" data-val><label>Validade *</label><input class="rl-val" type="date" value="${esc(i.validade||'')}"></div>`}
     <button class="btn sm danger" type="button" onclick="this.closest('[data-rql]').remove();reqRecalc()">✕</button></div>`;
 }
-function reqLerLinhas(){ return [...document.querySelectorAll('#rq-itens [data-rql]')].map(r=>({qtd:r.querySelector('.rl-q').value, descricao:r.querySelector('.rl-d').value, preco:r.querySelector('.rl-p').value})); }
+function reqPerecivel(cb){ const f = cb.closest('[data-rql]').querySelector('[data-val]'); f.style.display = cb.checked ? '' : 'none'; if(!cb.checked) f.querySelector('input').value = ''; }
+function reqLerLinhas(){ return [...document.querySelectorAll('#rq-itens [data-rql]')].map(r=>{ const g = c=>{ const e = r.querySelector(c); return e ? e.value : ''; }; return {qtd:g('.rl-q'), descricao:g('.rl-d'), preco:g('.rl-p'), perecivel:r.querySelector('.rl-pe').checked, validade:g('.rl-val'), stock:g('.rl-st'), consumo:g('.rl-cm'), precoVenda:g('.rl-pv')}; }); }
+function reqTrocaTipo(){ const ls = reqLerLinhas(); window._rqTipo = el('rq-tipo').value; el('rq-itens').innerHTML = ''; (ls.length?ls:[{}]).forEach(i=>el('rq-itens').insertAdjacentHTML('beforeend', reqLinhaHtml(i))); reqRecalc(); }
+const REQ_MAX_LINHAS = 40;
 function reqRecalc(){
   const rows = [...document.querySelectorAll('#rq-itens [data-rql]')];
   rows.forEach(r=>{ r.querySelector('.rl-v').textContent = num2(r2((Number(r.querySelector('.rl-q').value)||0)*(Number(r.querySelector('.rl-p').value)||0))); });
@@ -1880,7 +1893,7 @@ function reqRecalc(){
   el('rq-total').textContent = 'Total da factura: MZN '+num2(t.total);
   el('rq-cheque-box').style.display = el('rq-fonte').value==='Cheque' ? '' : 'none';
 }
-function reqAddLinha(i){ if(document.querySelectorAll('#rq-itens [data-rql]').length>=8){ toast('⚠️ O modelo tem no máximo 8 linhas.'); return; } el('rq-itens').insertAdjacentHTML('beforeend', reqLinhaHtml(i||{})); reqRecalc(); }
+function reqAddLinha(i){ if(document.querySelectorAll('#rq-itens [data-rql]').length>=REQ_MAX_LINHAS){ toast('⚠️ Uma requisição tem no máximo '+REQ_MAX_LINHAS+' linhas.'); return; } el('rq-itens').insertAdjacentHTML('beforeend', reqLinhaHtml(i||{})); reqRecalc(); }
 function reqForm(id){
   if(!ehEmissor()) return;
   const r = id ? requisicoes.find(x=>x.id===id) : null;
@@ -1888,8 +1901,9 @@ function reqForm(id){
   let m = el('modal-req');
   if(!m){ m = document.createElement('div'); m.className = 'modal-bg'; m.id = 'modal-req'; document.body.appendChild(m); }
   const op = (arr,v)=>arr.map(o=>`<option ${o===v?'selected':''}>${o}</option>`).join('');
-  m.innerHTML = `<div class="modal" style="max-width:760px;"><div class="modal-head"><h3>${r?'Editar requisição '+esc(r.numero):'Nova requisição interna de pagamento'}</h3><button class="modal-close" onclick="closeModal('modal-req')">✕</button></div>
+  m.innerHTML = `<div class="modal" style="max-width:980px;"><div class="modal-head"><h3>${r?'Editar requisição '+esc(r.numero):'Nova requisição interna de pagamento'}</h3><button class="modal-close" onclick="closeModal('modal-req')">✕</button></div>
   <div class="modal-body">
+    <div class="field-row"><div class="field"><label>Modelo de requisição *</label><select id="rq-tipo" onchange="reqTrocaTipo()" ${r?'disabled':''}><option value="geral" ${(r&&r.tipo==='medicamentos')?'':'selected'}>Geral (material, serviços, equipamento)</option><option value="medicamentos" ${r&&r.tipo==='medicamentos'?'selected':''}>Medicamentos (stock, validade, qtd autorizada, preço de venda)</option></select></div><div class="field" style="max-width:200px;"><label>UGE / sector</label><input id="rq-uge" type="text" value="${esc(r?r.uge||'':'')}"></div></div>
     <div class="field-row"><div class="field"><label>Fornecedor *</label><input id="rq-forn" type="text" value="${esc(r?r.fornecedor:'')}"></div><div class="field"><label>NUIT</label><input id="rq-nuit" type="text" value="${esc(r?r.fornecedorNuit||'':'')}"></div></div>
     <div class="field"><label>Endereço do fornecedor</label><input id="rq-end" type="text" value="${esc(r?r.fornecedorEndereco||'':'')}"></div>
     <div id="rq-itens"></div><button class="btn sm" type="button" onclick="reqAddLinha()">+ Linha</button>
@@ -1901,6 +1915,8 @@ function reqForm(id){
     <div class="field-row"><div class="field"><label>Fonte de pagamento</label><select id="rq-fonte" onchange="reqRecalc()">${op(REQ_FONTES, r?r.fontePagamento:'')}</select></div><div class="field" id="rq-cheque-box" style="display:none;"><label>Cheque nº</label><input id="rq-cheque" type="text" value="${esc(r?r.chequeNo||'':'')}"></div>
       <div class="field"><label>Requisitado por</label><input id="rq-req" type="text" placeholder="Sector / pessoa que pediu" value="${esc(r?r.requisitadoPor||'':'')}"></div></div>
   </div><div class="modal-foot"><button class="btn" onclick="closeModal('modal-req')">Cancelar</button><button class="btn solid" id="rq-ok" onclick="reqGuardar('${r?r.id:''}')">${r&&r.estado==='Não conforme'?'Corrigir e reenviar':'Emitir requisição'}</button></div></div>`;
+  window._rqTipo = r && r.tipo==='medicamentos' ? 'medicamentos' : 'geral';
+  if(!el('med-datalist')){ const dl = document.createElement('datalist'); dl.id = 'med-datalist'; dl.innerHTML = medicamentos.map(x=>`<option value="${esc(x.nome)}">`).join(''); document.body.appendChild(dl); }
   (r&&r.itens&&r.itens.length ? r.itens : [{}]).forEach(i=>el('rq-itens').insertAdjacentHTML('beforeend', reqLinhaHtml(i)));
   reqRecalc(); openModal('modal-req');
 }
@@ -1910,11 +1926,15 @@ async function reqGuardar(id){
   const t = reqTotais(reqLerLinhas().filter(i=>i.descricao.trim()||Number(i.qtd)||Number(i.preco)), Number(el('rq-imposto').value)||0);
   if(!forn){ toast('⚠️ Indique o fornecedor.'); return; }
   if(!t.lin.length || t.lin.some(i=>!i.descricao || !(i.qtd>0) || i.preco<0)){ toast('⚠️ Cada linha precisa de descrição, quantidade e preço.'); return; }
+  const tipo = el('rq-tipo').value==='medicamentos' ? 'medicamentos' : 'geral';
+  if(tipo==='medicamentos') t.lin.forEach(i=>{ i.perecivel = true; });
+  if(t.lin.some(i=>i.perecivel && !i.validade)){ toast('⚠️ Indique a data de validade de cada item perecível (o Director precisa dela para aprovar).', 6000); return; }
+  if(t.lin.some(i=>i.perecivel && i.validade<todayStr()) && !confirm('Há itens perecíveis com a validade JÁ EXPIRADA. Continuar mesmo assim?')) return;
   if(!(t.total>0)){ toast('⚠️ O total tem de ser maior que zero.'); return; }
   if(t.imposto<0){ toast('⚠️ Imposto inválido.'); return; }
   if(!prop){ toast('⚠️ Indique o propósito da compra.'); return; }
   const dados = {fornecedor:forn, fornecedorNuit:el('rq-nuit').value.trim(), fornecedorEndereco:el('rq-end').value.trim(), itens:t.lin.map(i=>({...i, valor:r2(i.qtd*i.preco)})), subtotal:t.subtotal, imposto:t.imposto, total:t.total, taxaFactura:el('rq-taxa').value.trim(),
-    proposito:prop, classificacao:el('rq-class').value, natureza:el('rq-nat').value, fontePagamento:el('rq-fonte').value, chequeNo:el('rq-fonte').value==='Cheque'?el('rq-cheque').value.trim():'', requisitadoPor:el('rq-req').value.trim()};
+    proposito:prop, classificacao:el('rq-class').value, natureza:el('rq-nat').value, fontePagamento:el('rq-fonte').value, chequeNo:el('rq-fonte').value==='Cheque'?el('rq-cheque').value.trim():'', requisitadoPor:el('rq-req').value.trim(), tipo, uge:el('rq-uge').value.trim()};
   el('rq-ok').disabled = true;
   try{
     if(id){
@@ -1954,10 +1974,18 @@ async function reqAutorizar(id){
   const dir = ehDirector();
   const clin = ehAdminClinica();
   if(!dir && !clin && !(ehTesoureiro() && r.natureza==='corrente')){ toast('⚠️ Só o Director autoriza despesas não correntes.'); return; }
+  const med = r.tipo==='medicamentos';
   gmodal('Autorizar '+r.numero+' — MZN '+num2(r.total), [
+    ...(med ? (r.itens||[]).map((i,k)=>({id:'qa'+k, label:`Qtd autorizada — ${esc(i.descricao)} (pedido: ${i.qtd}${i.stock!==''&&i.stock!==undefined?' · stock '+esc(String(i.stock)):''} · validade ${i.validade?fmtDate(i.validade):'—'})`, type:'number', val:i.qtdAut!==undefined?i.qtdAut:i.qtd})) : []),
     {id:'forma', label:'Como a Financeira deve pagar *', type:'select', opts:REQ_FORMAS, val:REQ_FORMA_DEF[r.fontePagamento]||'Caixa'},
     {id:'obs', label:'Observação para a Financeira (opcional)', type:'textarea', rows:3}], 'Autorizar', async v=>{
       const agora = new Date().toISOString(), obs = (v.obs||'').trim(), patch = {autorizadoPor:currentUser.nome, autorizadoEm:agora, autorizadoNivel: dir?'director':(clin?'clinica':'tesoureira'), motivo:'', pagarPor:v.forma, observacaoAutorizacao:obs};
+      if(med){
+        const itens = r.itens.map((i,k)=>{ const q = Number(v['qa'+k]); return {...i, qtdAut: isNaN(q)||q<0 ? i.qtd : q}; });
+        const tt = reqTotais(itens, r.imposto);
+        if(!(tt.total>0)){ toast('⚠️ A quantidade autorizada total não pode ser zero. Para recusar, use Rejeitar.'); return false; }
+        Object.assign(patch, {itens:tt.lin.map(i=>({...i, valor:r2(i.qtdAut*i.preco)})), subtotal:tt.subtotal, total:tt.total, totalPedido:r.total});
+      }
       if(!dir && !clin) Object.assign(patch, {conformidade:'Conforme', verificadoPor: r.verificadoPor||currentUser.nome, verificadoEm: r.verificadoEm||agora});
       if(!(await reqMover(id, ['Emitida','Conforme'], 'Autorizada', patch))) return false;
       audit('requisicao_autorizada','Requisição',r.numero,(dir?'Director':(clin?'Administrador da Clínica':'Tesoureira'))+' · '+r.total+' MZN · pagar por: '+v.forma+(obs?' · obs: '+obs.slice(0,100):''));
@@ -2128,11 +2156,18 @@ function reqImprimir(id){
       <div style="font-weight:700;margin-top:8px;">ENDEREÇO: ${esc((c.morada||'Estrada Nacional Nº 1, Bairro do Aeroporto').toUpperCase())}</div><div style="font-weight:700;">TELEFONE: ${esc(c.telefone||'861669146 / 879912776')}</div><div style="font-weight:700;">NUIT: ${esc(c.nuit||'401649093')}</div>
       <div style="margin-top:8px;">REQUISIÇÃO INTERNA DE PAGAMENTO Nº <b>${esc(r.numero)}</b></div>${r.pagarPor?`<div style="margin-top:4px;font-size:11px;">PAGAR POR: <b>${esc(r.pagarPor.toUpperCase())}</b>${r.observacaoAutorizacao?' — '+esc(r.observacaoAutorizacao):''}</div>`:''}</td>
       <td style="vertical-align:top;"><table style="width:100%;border-collapse:collapse;"><tr><td style="${bx}width:30%;">FORNECEDOR</td><td style="${bx}">${esc(r.fornecedor)}</td></tr><tr><td style="${bx}">NUIT</td><td style="${bx}">${esc(r.fornecedorNuit||'')}</td></tr><tr><td style="${bx}">ENDEREÇO</td><td style="${bx}">${esc(r.fornecedorEndereco||'')}</td></tr></table></td></tr></table>
-    <table style="width:100%;border-collapse:collapse;margin-top:12px;"><thead><tr><th style="${bx}width:12%;">QUANTIDADE</th><th style="${bx}">DESCRIÇÃO DO ITEM A COMPRAR</th><th style="${bx}width:14%;">PREÇO</th><th style="${bx}width:16%;">VALOR</th></tr></thead><tbody>
-      ${ln.map(i=>`<tr><td style="${bx}text-align:center;">${i.qtd}</td><td style="${bx}">${esc(i.descricao)}</td><td style="${bx}text-align:right;">${num2(i.preco)}</td><td style="${bx}text-align:right;">${num2(i.valor!==undefined?i.valor:i.qtd*i.preco)}</td></tr>`).join('')}
-      ${(`<tr><td style="${bx}height:20px;"></td><td style="${bx}"></td><td style="${bx}"></td><td style="${bx}"></td></tr>`).repeat(vazias)}
-      <tr><td colspan="2" style="${bx}font-weight:700;">IMPOSTO <span style="font-weight:400;float:right;">TAXA E Nº FACTURA: ${esc(r.taxaFactura||'')}</span></td><td style="${bx}"></td><td style="${bx}text-align:right;">${num2(r.imposto)}</td></tr>
-      <tr><td colspan="3" style="${bx}font-weight:700;">TOTAL DA FACTURA</td><td style="${bx}text-align:right;font-weight:700;">${num2(r.total)}</td></tr></tbody></table>
+    ${r.tipo==='medicamentos' ? `<div style="margin-top:12px;font-weight:700;text-align:center;">REQUISIÇÃO INTERNA DE MEDICAMENTOS${r.uge?' · UGE '+esc(r.uge):''}</div>
+    <table style="width:100%;border-collapse:collapse;margin-top:6px;font-size:11px;"><thead><tr><th style="${bx}">DESCRIÇÃO DO ITEM</th><th style="${bx}">STOCK EXISTENTE</th><th style="${bx}">VALIDADE</th><th style="${bx}">QTD A REQUISITAR</th><th style="${bx}">QTD AUTORIZADA</th><th style="${bx}">PREÇO UNIT. DE COMPRA</th><th style="${bx}">VALOR TOTAL DE COMPRA</th><th style="${bx}">PREÇO DE VENDA</th></tr></thead><tbody>
+      ${ln.map(i=>`<tr><td style="${bx}">${esc(i.descricao)}</td><td style="${bx}text-align:center;">${esc(String(i.stock||''))}</td><td style="${bx}text-align:center;">${i.validade?fmtDate(i.validade):'—'}</td><td style="${bx}text-align:center;">${i.qtd}</td><td style="${bx}text-align:center;"><b>${i.qtdAut!==undefined?i.qtdAut:''}</b></td><td style="${bx}text-align:right;">${num2(i.preco)}</td><td style="${bx}text-align:right;">${num2(i.valor!==undefined?i.valor:i.qtd*i.preco)}</td><td style="${bx}text-align:right;">${i.precoVenda?num2(i.precoVenda):''}</td></tr>`).join('')}
+      ${(`<tr>${'<td style="'+bx+'height:20px;"></td>'.repeat(8)}</tr>`).repeat(vazias)}
+      <tr><td colspan="6" style="${bx}font-weight:700;">IMPOSTO <span style="font-weight:400;float:right;">TAXA E Nº FACTURA: ${esc(r.taxaFactura||'')}</span></td><td style="${bx}text-align:right;">${num2(r.imposto)}</td><td style="${bx}"></td></tr>
+      <tr><td colspan="6" style="${bx}font-weight:700;">TOTAL DA FACTURA</td><td style="${bx}text-align:right;font-weight:700;">${num2(r.total)}</td><td style="${bx}"></td></tr></tbody></table>`
+    : `<div style="margin-top:12px;font-weight:700;text-align:center;">REQUISIÇÃO INTERNA${r.uge?' · UGE '+esc(r.uge):''}</div>
+    <table style="width:100%;border-collapse:collapse;margin-top:6px;font-size:11px;"><thead><tr><th style="${bx}">DESCRIÇÃO DO ITEM</th><th style="${bx}">STOCK EXISTENTE</th><th style="${bx}">CONSUMO MÉDIO MENSAL</th><th style="${bx}">QUANTIDADE A REQUISITAR</th><th style="${bx}">PREÇO UNITÁRIO</th><th style="${bx}">VALOR TOTAL DE COMPRA</th><th style="${bx}">PREÇO DE VENDA</th></tr></thead><tbody>
+      ${ln.map(i=>`<tr><td style="${bx}">${esc(i.descricao)}${i.perecivel?`<div style="font-size:10px;">Validade: <b>${i.validade?fmtDate(i.validade):'—'}</b></div>`:''}</td><td style="${bx}text-align:center;">${esc(String(i.stock||''))}</td><td style="${bx}text-align:center;">${esc(String(i.consumo||''))}</td><td style="${bx}text-align:center;">${i.qtd}</td><td style="${bx}text-align:right;">${num2(i.preco)}</td><td style="${bx}text-align:right;">${num2(i.valor!==undefined?i.valor:i.qtd*i.preco)}</td><td style="${bx}text-align:right;">${i.precoVenda?num2(i.precoVenda):''}</td></tr>`).join('')}
+      ${(`<tr>${'<td style="'+bx+'height:20px;"></td>'.repeat(7)}</tr>`).repeat(vazias)}
+      <tr><td colspan="5" style="${bx}font-weight:700;text-align:center;">IMPOSTO <span style="font-weight:400;float:right;">TAXA E Nº FACTURA: ${esc(r.taxaFactura||'')}</span></td><td style="${bx}text-align:right;">${num2(r.imposto)}</td><td style="${bx}"></td></tr>
+      <tr><td colspan="5" style="${bx}font-weight:700;text-align:center;">TOTAL DA FACTURA</td><td style="${bx}text-align:right;font-weight:700;">${num2(r.total)}</td><td style="${bx}"></td></tr></tbody></table>`}
     <div style="margin-top:10px;font-weight:700;">DESCRIÇÃO DE PROPÓSITOS DE COMPRA</div><div style="border-bottom:1px solid #000;min-height:34px;padding:4px 0;">${esc(r.proposito||'')}</div>
     <div style="${bx}margin-top:10px;font-weight:700;">CLASSIFICAÇÃO DA DESPESA NA CONTABILIDADE: <span style="font-weight:400;">${esc(r.classificacao||'')}</span></div>
     <div style="margin-top:10px;">FONTE DE PAGAMENTO: ${REQ_FONTES.map(sel).join('')}</div>
@@ -2254,6 +2289,7 @@ function fichaDados(nid){
     receitas: receitas.filter(x=>String(x.pacienteNid)===n).sort((a,b)=>dt(a.data,b.data)),
     trat: tratamentosPrescritos.filter(x=>String(x.pacienteNid)===n).sort((a,b)=>dt(a.criadoEm||a.data,b.criadoEm||b.data)),
     exames: pedidosExame.filter(x=>String(x.pacienteNid)===n).sort((a,b)=>dt(a.criadoEm||a.data,b.criadoEm||b.data)),
+    externos: resultadosExternos.filter(x=>String(x.pacienteNid)===n).sort((a,b)=>dt(a.data,b.data)),
     ints: ints.map(i=>({i,
       sinais: sinaisVitais.filter(s=>s.internamentoId===i.id).sort((a,b)=>String(a.em).localeCompare(String(b.em))),
       adm: administracoes.filter(a=>a.internamentoId===i.id).sort((a,b)=>String(a.previstoEm).localeCompare(String(b.previstoEm))),
@@ -2277,6 +2313,7 @@ function fichaHtml(nid, imp){
   const ordRow = o => [dd(o.data||o.criadoEm), esc(o.medicoNome||(o.origemExterna?'Directo (sem médico)':'')), (o.categoria==='Procedimento'?'<b>Procedimento:</b> ':'')+itensOrd(o), esc(o.notas||''), esc(o.estado||'')+(o.concluidoEm?'<br>concluído '+dh(o.concluidoEm):'')];
   h += sec('Tratamentos e procedimentos', f.trat.length, tb(['Data','Médico','Itens','Notas','Estado'], f.trat.map(ordRow)));
   h += sec('Exames e resultados', f.exames.length, tb(['Data','Médico','Exames e resultados','Indicação','Estado'], f.exames.map(o=>[dd(o.data||o.criadoEm), esc(o.medicoNome||(o.origemExterna?'Directo (sem médico)':'')), (o.itens||[]).map(i=>'<b>'+esc(i.nome)+':</b> '+(i.resultado?esc(i.resultado):'<i>sem resultado</i>')).join('<br>'), esc(o.notas||''), esc(o.estado||'')])));
+  if((f.externos||[]).length) h += sec('Resultados de exames feitos noutro laboratório', f.externos.length, tb(['Data','Laboratório','Exames e resultados','Registado por'], f.externos.map(o=>[dd(o.data), esc(o.laboratorio||''), (o.itens||[]).map(i=>'<b>'+esc(i.nome)+':</b> '+esc(i.resultado||'—')).join('<br>')+(o.obs?'<br><i>'+esc(o.obs)+'</i>':''), esc(o.por||'')])));
   const intHtml = f.ints.map(x=>{ const i = x.i; return `<div style="margin:0 0 14px;padding:8px 10px;border:1px solid var(--border,#ccc);border-radius:8px;">
     <div><b>${dh(i.admitidoEm)}</b> — ${esc(i.camaNome||'')} · ${esc(i.medicoNome||'')} · <span class="tag ${i.estado==='Alta'?'green':'amber'}">${esc(i.estado||'')}</span></div>
     <div class="cell-sub">Motivo: ${esc(i.motivo||'—')} · Diagnóstico: ${esc(i.diagnostico||'—')}${i.planoInicial?' · Plano: '+esc(i.planoInicial):''}${i.estado==='Alta'?'<br>Alta: '+dh(i.altaEm)+' — '+esc(i.diagnosticoFinal||'')+' · '+esc(i.resumoAlta||''):''}</div>
@@ -2312,6 +2349,7 @@ function espBlocoHtml(inv){
 function espRender(){
   const box = el('cx-esp'); if(!box || !cxSt) return;
   const inv = cxSt.inv, vp = cxSt.c ? cxSt.c.valorPaciente : 0;
+  if(inv.atestadoId){ box.innerHTML = '<div class="muted-note">Atestado de doença: cobrado a todos os pacientes (seguro e empresas incluídos), sem isenção nem crédito.</div>'; box.dataset.k = 'atestado'; return; }
   const chave = inv.id+'|'+(inv.autEstado||'')+'|'+(vp>0)+'|'+inv.estado; if(box.dataset.k===chave) return; box.dataset.k = chave;
   if(!(vp>0) || inv.estado!=='Pendente'){ box.innerHTML=''; return; }
   const a = inv.aut;
@@ -2394,7 +2432,17 @@ function viewAutorizacoes(){
   ${todos.filter(i=>!ids.has(i.id)).map(i=>linha(i,'')).join('') || `<tr><td colspan="6"><div class="empty">Sem registos.</div></td></tr>`}</tbody></table></div></div>`;
 }
 const autVedado = ()=> !!(configDoc && configDoc.autAdminVedado);
-const APP_VERSAO = '2026-12-02 · v29 · admin da clínica autoriza (com visto do Director)';
+const VERSOES_LOG = [
+  {v:'v33', em:'2026-12-15 14:07', t:'Atestado de doença no modelo da clínica: o médico emite, o paciente paga 200 MZN (todos, incluindo seguros e empresas) e o atestado só se imprime no Caixa depois de pago. Corrigido o erro da ficha de oftalmologia (já não obriga a iniciar o atendimento). Radiologia: o exame só se marca como realizado (sem resultados). Laboratório: valor, unidade, limites e ficheiro por cada exame, e documento de resultados no modelo da clínica (parâmetros, abreviatura, resultados, unidades, limites).'},
+  {v:'v32', em:'2026-12-15 13:05', t:'Dois modelos de requisição (geral e medicamentos, com stock, validade, quantidade autorizada, preço de compra e de venda). RH: pedidos de dispensa, férias e licenças (doença, paternidade, maternidade, luto) com parecer do Gestor, parecer da Administradora e autorização do Director; adiantamentos seguem o mesmo percurso. Histórico de versões nas Configurações.'},
+  {v:'v31', em:'2026-12-15', t:'Resultados de exames: aviso ao médico quando o laboratório regista resultados; o médico lança resultados de exames feitos noutro laboratório (também depois da alta), que ficam no prontuário e na impressão.'},
+  {v:'v30', em:'2026-12-15 09:34', t:'Pacientes: bloqueio de registos duplicados (nome semelhante + mesmo contacto; cliques repetidos) e documento opcional. Requisições até 40 linhas, com validade nos perecíveis. Farmácia: detalhe por medicamento e impressão da receita. Enfermagem: tratamentos e procedimentos, notas por hora e requisições de material. Pesquisa de exames para os médicos.'},
+  {v:'v29', em:'2026-12-14', t:'O Administrador da clínica também autoriza requisições (o visto do Director continua necessário).'},
+  {v:'v28', em:'2026-12-14', t:'O médico edita receitas pendentes e pedidos de exames por pagar; a farmácia dispensa parcialmente quando falta stock e factura só o dispensado.'},
+  {v:'v27', em:'2026-12-14', t:'Novos perfis: Técnico de Radiologia, Técnico de Óptica e Operador de Equipamentos de Investigação; instrução de pagamento da Financeira ao autorizar requisições.'},
+  {v:'v26', em:'2026-12-13', t:'O Financeiro e o Administrador editam e eliminam movimentos do Fundo de maneio.'}
+];
+const APP_VERSAO = '2026-12-15 · v33 · atestado, laboratório por linha';
 /* reconciliação: autorizações já dadas (também as de versões anteriores) libertam o atendimento que ficou preso no Caixa */
 const _recEmCurso = new Set();
 async function espReconciliar(){
@@ -2692,15 +2740,20 @@ const OFT_SPEC = [
 ];
 function fichaOftAbrir(nid, apptId){
   if(!veOft() || !canSeePatient(nid)) return;
-  const e = prontuarios.find(x=>x.apptId===apptId), p = patientByNid(nid) || {};
-  if(!apptId){ toast('⚠️ Inicie o atendimento da consulta antes de preencher a ficha oftalmológica.'); return; }
+  /* a ficha abre sempre: usa a consulta indicada, a que está em atendimento ou a que já está pronta (não obriga a iniciar o atendimento) */
+  if(!apptId){
+    const meuA = a => currentUser.role==='admin' || a.medicoId===currentUser.id, mesmo = a => String(a.pacienteNid)===String(nid) && meuA(a);
+    const ab = appointments.find(a=>mesmo(a) && a.estado==='Em atendimento') || appointments.find(a=>mesmo(a) && ['Em espera','Confirmada'].includes(a.estado) && a.data===todayStr() && liberada(a));
+    apptId = ab ? ab.id : '';
+  }
+  const e = apptId ? prontuarios.find(x=>x.apptId===apptId) : prontuarios.find(x=>!x.apptId && x.oft && String(x.pacienteNid)===String(nid) && x.data===todayStr()), p = patientByNid(nid) || {};
   const vals = Object.assign({alergias:(p.alergias&&p.alergias!=='—')?p.alergias:'', motivo:e?e.queixa||'':''}, e && e.oft ? e.oft : {});
   fichaModal('Prontuário de Oftalmologia — '+(p.nome||''), OFT_SPEC, vals, 'Guardar no prontuário', async v=>{
     const a = appointments.find(x=>x.id===apptId), dx = [v.dxRef, v.dxMotor, v.dxPat].filter(Boolean).join(' · ');
     const data = {pacienteNid:nid, apptId, medicoId:a?a.medicoId:currentUser.id, medicoNome:a?a.medicoNome:currentUser.nome, especialidade:a?a.especialidadeNome:'Oftalmologia', data:e?e.data:todayStr(),
       queixa:v.motivo, exame:`AV longe OD ${v.avl_od||'—'} / OE ${v.avl_oe||'—'} · PIO ${v.pio_od||'—'}/${v.pio_oe||'—'}`, diagnostico:dx||(e?e.diagnostico||'':''), notas:v.obs, oft:v, atualizadoEm:new Date().toISOString()};
     if(e) await Store.setDoc('prontuarios', e.id, data); else await Store.addDoc('prontuarios', data);
-    toast('✅ Ficha oftalmológica guardada no prontuário.');
+    toast('✅ Ficha oftalmológica guardada no prontuário.'+(!apptId?' (sem consulta associada)':''));
   });
 }
 function fichaOftImprimir(entryId){
@@ -2927,6 +2980,7 @@ const MENU = [
     {id:"laboratorio", label:"Laboratório", icon:"🔬", roles:["admin","laboratorio"]},
     {id:"radiologia", label:"Radiologia", icon:"🩻", roles:["admin","radiologia"]},
     {id:"investigacao", label:"Investigação oftalmológica", icon:"🔭", roles:["admin","investigacao"]},
+    {id:"enfermagem", label:"Enfermagem", icon:"🩺", roles:["admin","enfermeiro"]},
     {id:"internamentos", label:"Internamento", icon:"🛏", roles:["admin","medico","enfermeiro"]},
     {id:"passagem", label:"Passagem de turno", icon:"🔁", roles:["admin","enfermeiro"]},
   ]},
@@ -3145,13 +3199,16 @@ function bootApp(){
   Store.listen('medicamentos', arr=>{ medicamentos = arr.sort((a,b)=>(a.nome||'').localeCompare(b.nome||'')); if(currentUser && currentUser.role==='optica') medicamentos = medicamentos.filter(m=>m.categoria==='Óptica'); if(currentUser) render(); });
   Store.listen('encomendasOptica', arr=>{ encomendasOptica = arr; if(currentUser && currentView==='farmacia') render(); });
   Store.listen('ordensOptica', arr=>{ ordensOptica = arr; if(currentUser && currentView==='farmacia') render(); });
+  Store.listen('atestados', arr=>{ atestados = arr; if(currentUser) render(); });
+  Store.listen('resultadosExternos', arr=>{ resultadosExternos = arr; if(currentUser) render(); });
+  Store.listen('reqMaterial', arr=>{ reqMaterial = arr; if(currentUser && ['enfermagem','farmacia'].includes(currentView)) render(); });
   Store.listen('vendas', arr=>{ vendas = arr; if(currentUser) render(); });
   Store.listen('despesas', arr=>{ despesas = arr; if(currentUser) render(); });
   Store.listen('funcionarios', arr=>{ funcionarios = arr; if(currentUser) render(); });
   Store.listen('transferencias', arr=>{ transferencias = arr; if(currentUser && currentView==='requisicoes') render(); });
   Store.listen('requisicoes', arr=>{ requisicoes = arr; if(currentUser){ if(currentView==='requisicoes') render(); reqAvisar(); } });
   const lRh = (col, set)=>Store.listen(col, arr=>{ set(arr); if(currentUser && ['rh','financeiro'].includes(currentView)) render(); });
-  lRh('salarios', a=>{ salarios = a; }); lRh('assiduidade', a=>{ assiduidade = a; }); lRh('adiantamentos', a=>{ adiantamentos = a; }); lRh('feriasPlano', a=>{ feriasPlano = a; });
+  lRh('salarios', a=>{ salarios = a; }); lRh('assiduidade', a=>{ assiduidade = a; }); lRh('adiantamentos', a=>{ adiantamentos = a; }); lRh('pedidosRH', a=>{ pedidosRH = a; }); lRh('feriasPlano', a=>{ feriasPlano = a; });
   lRh('disciplinares', a=>{ disciplinares = a; }); lRh('fundoManeio', a=>{ fundoManeio = a; }); lRh('reconciliacoes', a=>{ reconciliacoes = a; }); lRh('apuramentosIva', a=>{ apuramentosIva = a; });
   Store.listen('presenca', arr=>{ presenca = arr; const b = document.getElementById('presenca-banner'); if(b) b.innerHTML = presencaHtml(); });
   Store.listen('alertas', onAlertasSnapshot);
@@ -3576,6 +3633,7 @@ function render(){
     case "internamentos": c.innerHTML = viewInternamentos(); break;
     case "internado": c.innerHTML = viewInternado(); break;
     case "passagem": c.innerHTML = viewPassagem(); break;
+    case "enfermagem": c.innerHTML = viewEnfermagem(); break;
     case "autorizacoes": c.innerHTML = viewAutorizacoes(); break;
     case "subsidios": c.innerHTML = viewSubsidios(); break;
     case "turnorec": c.innerHTML = viewTurnoRecepcao(); break;
@@ -3800,7 +3858,8 @@ function medicoOcupado(medicoId, data, hora, ignoreId){
   if(!medicoId) return false;
   return appointments.some(x=>x.id!==ignoreId && x.medicoId===medicoId && x.data===data && x.hora===hora && !['Cancelada','Não compareceu','Finalizada'].includes(x.estado));
 }
-async function confirmNovaConsulta(){
+async function confirmNovaConsulta(){ return comTrinco('novaConsulta', ()=>confirmNovaConsultaImpl()); }
+async function confirmNovaConsultaImpl(){
   const m = el('modal-nova-consulta');
   const tipo = m.dataset.tipo || 'existente';
   const esp = especialidadeById(el('nc-especialidade').value);
@@ -3828,7 +3887,7 @@ async function confirmNovaConsulta(){
   if(medicoOcupado(medicoId, data, hora) && !confirm(`${medico.nome} já tem uma consulta marcada nesse dia e hora. Marcar mesmo assim?`)) return;
   if(tipo==='novo'){
     const dN = {nome:pacienteNome, idade:Number(el('nc-novo-idade').value)||null, contacto:el('nc-novo-contacto').value, docTipo:el('nc-novo-doctipo').value, docNum:el('nc-novo-docnum').value.trim()};
-    if(!docValido(dN.docNum)){ toast("⚠️ Indique o documento de identificação do paciente (BI, passaporte, DIRE ou, na falta, cartão de eleitor)."); return; }
+    if(!docOk(dN.docNum)){ toast("⚠️ O documento indicado é demasiado curto. Corrija ou deixe em branco."); return; }
     if(!pacienteVerificar(dN, '')) return;
     pacienteNid = await criarPacienteNid({
       docTipo:dN.docTipo, docNum:dN.docNum, bi:dN.docNum,
@@ -4133,6 +4192,7 @@ function viewCaixa(){
   ${(()=>{ const hoje = todayStr(), dd = invoices.filter(i=>i.estado==='Pago' && i.numero && diaDe(i)===hoje), tm = totaisPorMetodo(dd), tot = Object.values(tm).reduce((t,v)=>t+v,0);
     return `<div class="card" style="margin-bottom:14px;"><h3>Caixa de hoje</h3><div class="csub">Recebido dos pacientes, por forma de pagamento (${dd.length} documento(s))</div><div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:8px;">${FORMAS_PAG.map(f=>`<div class="price-chip">${f}: ${fmtMZN(tm[f]||0)}</div>`).join('')}<div class="price-chip" style="background:var(--ok-tint);color:var(--ok);">Total: ${fmtMZN(tot)}</div></div></div>`; })()}
   ${ehRecepcao() ? cxRelCard() : ''}
+  ${ehRecepcao() ? cardAtestadosCaixa() : ''}
   <div class="grid-2">
     <div class="card">
       <h3>A confirmar no Caixa</h3>
@@ -4388,7 +4448,7 @@ function patientRows(list){
       </td>
     </tr>`).join("");
 }
-const PAC_COLS = ['ordensOptica','appointments','queue','invoices','recebimentosPlano','prontuarios','receitas','vendas','alertas','emails','tratamentosPrescritos','pedidosExame','internamentos','cardex','administracoes','diarioEnfermagem','sinaisVitais','receitasOculos','relatoriosMedicos','consentimentos','referenciacoes','beneficiarios','recebimentos','contasInt','tratamentosInt','internadosAtivos','planos','anexos'];
+const PAC_COLS = ['reqMaterial','resultadosExternos','atestados','ordensOptica','appointments','queue','invoices','recebimentosPlano','prontuarios','receitas','vendas','alertas','emails','tratamentosPrescritos','pedidosExame','internamentos','cardex','administracoes','diarioEnfermagem','sinaisVitais','receitasOculos','relatoriosMedicos','consentimentos','referenciacoes','beneficiarios','recebimentos','contasInt','tratamentosInt','internadosAtivos','planos','anexos'];
 /* apaga o paciente e TUDO o que lhe pertence (financeiro, prontuário, internamento, anexos…). Só o Administrador. */
 async function deletePatient(nid){
   if(currentUser.role!=='admin'){ toast('⚠️ Só o Administrador pode apagar um paciente.'); return; }
@@ -4453,7 +4513,8 @@ function openPatientModal(nid){
   document.getElementById('modal-patient').dataset.isNew = p ? '' : '1';
   openModal('modal-patient');
 }
-async function savePatient(outro){
+async function savePatient(outro){ return comTrinco('savePatient', ()=>savePatientImpl(outro)); }
+async function savePatientImpl(outro){
   const isNew = document.getElementById('modal-patient').dataset.isNew === '1';
   let nid = document.getElementById('pf-nid').value.trim();
   if(currentUser.role==='medico' && (isNew || !(patientByNid(nid) && canSeePatient(nid)))){ toast("⚠️ Só a recepção regista novos pacientes."); return; }
@@ -4461,7 +4522,7 @@ async function savePatient(outro){
   if(!nome || (!isNew && !nid)){ toast("⚠️ Indique o nome do paciente."); return; }
   const existing = isNew ? null : patientByNid(nid), tel = document.getElementById('pf-tel').value.trim();
   const docTipo = document.getElementById('pf-doctipo').value, docNum = document.getElementById('pf-bi').value.trim();
-  if(!docValido(docNum)){ toast("⚠️ O documento de identificação é obrigatório (BI, passaporte, DIRE ou, na falta, cartão de eleitor, cédula…). É ele que garante um só NID por paciente.", 6500); return; }
+  if(!docOk(docNum)){ toast("⚠️ O documento indicado é demasiado curto. Corrija ou deixe em branco (é opcional).", 5000); return; }
   const dV = {nome, idade:Number(document.getElementById('pf-idade').value)||null, contacto:tel, docTipo, docNum, nuit:document.getElementById('pf-nuit').value};
   if(isNew){
     if(nid && patientByNid(nid)){ toast(`⚠️ O NID ${esc(nid)} já existe.`); return; }
@@ -4486,7 +4547,7 @@ async function savePatient(outro){
     let n = nid ? Number(nid) : nextNid(), feito = false;
     for(let k=0;k<60 && !feito;k++){
       const cand = nid ? nid : String(n+k);
-      try{ await Store.createOnce('patients', cand, {...base, nid:cand}); nid = cand; feito = true; }
+      try{ await Store.createOnce('patients', cand, {...base, nid:cand}); nid = cand; feito = true; lembrarPacienteNovo({id:cand, nome:base.nome, contacto:base.contacto, docNum:base.docNum, docTipo:base.docTipo, nuit:base.nuit}); }
       catch(e){ if(nid){ toast(`⚠️ O NID ${esc(nid)} já existe.`); return; } }
     }
     if(!feito){ toast("⚠️ Não foi possível atribuir um NID. Tente de novo."); return; }
@@ -4757,7 +4818,9 @@ function viewProntuario(){
   const consultaPronta = consultaAberta ? null : appointments.find(a=>a.pacienteNid===p.id && ['Em espera','Confirmada'].includes(a.estado) && liberada(a) && a.data===todayStr() && meu(a));
   const entradaAtual = consultaAberta ? prontuarios.find(x=>x.apptId===consultaAberta.id) : null;
 
-  return `
+  const novosRes = resultadosNovosDoMedico();
+  const bannerRes = novosRes.length ? `<div class="muted-note" style="margin-bottom:12px;border-color:var(--accent,#0a7);">🆕 <b>${novosRes.length} pedido(s) com resultados novos do laboratório:</b> ${[...new Map(novosRes.map(o=>[String(o.pacienteNid),o.pacienteNome])).entries()].map(([n,nm])=>`<a href="#" onclick="go('prontuario','${n}');return false;">${esc(nm||n)}</a>`).join(' · ')}</div>` : '';
+  return bannerRes + `
   <div class="page-head">
     <div><h1>Prontuário Médico Eletrónico</h1><div class="desc">Histórico clínico centralizado por paciente</div></div>
     <div class="page-actions">
@@ -4778,6 +4841,7 @@ function viewProntuario(){
       ${consultaAberta ? `<div class="row-flex" style="flex-wrap:wrap;">
         <button class="btn sm solid" onclick="openConsultaNota('${consultaAberta.id}','${p.id}')">📝 ${entradaAtual?'Editar diagnóstico':'Diagnóstico / registo clínico'}</button>
         <button class="btn sm" onclick="openRxModal('${p.id}','${consultaAberta.id}')">+ Prescrever</button>
+        <button class="btn sm" onclick="atestadoForm('${p.id}','${consultaAberta.id}')">📜 Atestado de doença</button>
         <button class="btn sm" onclick="openOrdem('tratamento','${p.id}','${consultaAberta.id}','','Tratamento')">+ Tratamento</button>
         <button class="btn sm" onclick="openOrdem('tratamento','${p.id}','${consultaAberta.id}','','Procedimento')">+ Procedimento</button>
         <button class="btn sm" onclick="openOrdem('exame','${p.id}','${consultaAberta.id}')">+ Exames</button>
@@ -4785,11 +4849,13 @@ function viewProntuario(){
       </div>` : consultaPronta ? `<div class="row-flex" style="flex-wrap:wrap;">
         <button class="btn sm solid" onclick="iniciarAtendimento('${consultaPronta.id}')">▶ Iniciar atendimento</button>
         <button class="btn sm" onclick="openRxModal('${p.id}','')">+ Prescrever</button>
+        <button class="btn sm" onclick="atestadoForm('${p.id}','${consultaPronta.id}')">📜 Atestado de doença</button>
         <button class="btn sm" onclick="openOrdem('tratamento','${p.id}','','','Tratamento')">+ Tratamento</button>
         <button class="btn sm" onclick="openOrdem('tratamento','${p.id}','','','Procedimento')">+ Procedimento</button>
         <button class="btn sm" onclick="openOrdem('exame','${p.id}','')">+ Exames</button>
       </div>` : `<div class="row-flex" style="flex-wrap:wrap;"><span class="cell-sub">Sem consulta em atendimento neste momento.</span>
         <button class="btn sm" onclick="openRxModal('${p.id}','')">+ Prescrever</button>
+        <button class="btn sm" onclick="atestadoForm('${p.id}','')">📜 Atestado de doença</button>
         <button class="btn sm" onclick="openOrdem('tratamento','${p.id}','','','Tratamento')">+ Tratamento</button>
         <button class="btn sm" onclick="openOrdem('tratamento','${p.id}','','','Procedimento')">+ Procedimento</button>
         <button class="btn sm" onclick="openOrdem('exame','${p.id}','')">+ Exames</button></div>`}
@@ -4819,6 +4885,7 @@ function viewProntuario(){
     </div>
   </div>
   ${cardOrdens(p.id)}
+  ${cardAtestados(p.id)}
   ${cardFichaCompleta(p.id)}
   `;
 }
@@ -4945,6 +5012,7 @@ async function iniciarAtendimento(apptId){
   toast("▶ Atendimento iniciado.");
   go('prontuario', a.pacienteNid);
 }
+function rxImprimirFarm(id){ const r = receitas.find(x=>x.id===id); if(r && ['admin','farmacia'].includes(currentUser.role)) printDoc(renderRxDoc(r)); }
 function reimprimirReceita(id){
   const r = receitas.find(x=>x.id===id);
   if(r && canSeePatient(r.pacienteNid)) printDoc(renderRxDoc(r));
@@ -5032,7 +5100,7 @@ function renderRxDoc(r){
     <div class="doc-section"><div class="lab">Paciente</div><div style="font-size:13.5px;"><b>${esc(r.pacienteNome)}</b></div></div>
     <div class="doc-section"><div class="lab">Medicação prescrita</div>
       <table class="doc-table"><thead><tr><th>Medicamento</th><th>Dosagem</th><th>Frequência</th><th>Duração</th></tr></thead>
-      <tbody>${r.itens.map(i=>`<tr><td>${esc(i.medicamento)}</td><td>${esc(i.dose)||'—'}</td><td>${i.freq}</td><td>${esc(i.duracao)||'—'}</td></tr>`).join("")}</tbody></table>
+      <tbody>${r.itens.map(i=>`<tr><td>${esc(i.medicamento)}${i.notaFarmacia?`<div style="font-size:10.5px;border-top:1px dotted #777;margin-top:2px;"><b>Farmácia:</b> ${esc(i.notaFarmacia)}</div>`:''}</td><td>${esc(i.dose)||'—'}</td><td>${i.freq}</td><td>${esc(i.duracao)||'—'}</td></tr>`).join("")}</tbody></table>
     </div>
     ${r.estado==='Rejeitada'?`<div class="doc-section" style="border:1px solid #999;padding:8px;font-size:12px;"><b>Nota:</b> receita não dispensada na farmácia da clínica — ${esc(r.motivoRejeicao||'')}. Pode ser aviada noutra farmácia.</div>`:''}
     ${r.dispensaParcial&&r.notaFarmacia?`<div class="doc-section" style="border:1px solid #999;padding:8px;font-size:12px;"><b>Nota da farmácia:</b> ${esc(r.notaFarmacia)}</div>`:''}
@@ -5259,6 +5327,7 @@ function viewFarmacia(){
   const admin = currentUser.role==='admin', optica = currentUser.role==='optica';
   const tabs = [['stock','Stock'],['vendas','Histórico de vendas'],['movimentos','Movimentos de stock']];
   if(optica || admin) tabs.push(['encomendas','Encomendas'], ['oficina','Oficina (montagem e reparação)']);
+  if(admin || currentUser.role==='farmacia') tabs.push(['reqint','Requisições da enfermagem ('+reqMaterial.filter(r=>r.estado==='Pedida').length+')']);
   if(!tabs.some(t=>t[0]===farmTab)) farmTab = 'stock';
   return `
   <div class="page-head">
@@ -5266,7 +5335,7 @@ function viewFarmacia(){
     <div class="page-actions"><button class="btn" onclick="openVendaModal()">+ Nova venda</button>${admin?`<button class="btn solid" onclick="openMedicamentoModal()">+ Novo produto</button>`:''}</div>
   </div>
   <div class="tabs">${tabs.map(([id,l])=>`<div class="tab ${farmTab===id?'active':''}" onclick="farmSetTab('${id}')">${l}</div>`).join('')}</div>
-  ${farmTab==='stock' ? farmStock(admin) : (farmTab==='vendas' ? farmVendas() : farmTab==='encomendas' ? opticaEncomendas() : farmTab==='oficina' ? opticaOficina() : farmMovimentos())}`;
+  ${farmTab==='stock' ? farmStock(admin) : (farmTab==='vendas' ? farmVendas() : farmTab==='encomendas' ? opticaEncomendas() : farmTab==='oficina' ? opticaOficina() : farmTab==='reqint' ? farmReqInt() : farmMovimentos())}`;
 }
 function medCasa(m, q){
   if(!q) return true;
@@ -5479,6 +5548,108 @@ async function optTrabalhoEstado(id, estado){
   toast('✅ Trabalho: '+estado+'.');
 }
 
+
+/* ================= ENFERMAGEM: tratamentos/procedimentos, notas por hora e requisições de material ================= */
+let enfTab = 'fazer';
+const enfMeusTrat = ()=>[...tratamentosPrescritos].filter(o=>o.estado!=='Cancelado').sort((a,b)=>(b.criadoEm||'').localeCompare(a.criadoEm||''));
+function enfNotasDe(tid){ return diarioEnf.filter(d=>d.tratamentoId===tid).sort((a,b)=>(a.em||'').localeCompare(b.em||'')); }
+function viewEnfermagem(){
+  if(!currentUser || !['admin','enfermeiro'].includes(currentUser.role)) return stubPage('Enfermagem não disponível','Este módulo não está disponível para o seu perfil.');
+  const l = enfMeusTrat(), pago = o=>['Pago','Em curso'].includes(o.estado), limite = diaMais(todayStr(), -30);
+  const vis = enfTab==='fazer' ? l.filter(pago) : enfTab==='pagar' ? l.filter(o=>o.estado==='Aguarda pagamento') : enfTab==='feitos' ? l.filter(o=>o.estado==='Concluído' && (o.data||'')>=limite) : enfTab==='req' ? [] : l;
+  const tab = (id, txt, c)=>`<button class="btn sm ${enfTab===id?'solid':''}" type="button" onclick="enfTab='${id}';render()">${txt}${c!==undefined?' ('+c+')':''}</button>`;
+  const minhasReq = [...reqMaterial].filter(r=>currentUser.role==='admin' || r.porId===currentUser.id).sort((a,b)=>(b.criadoEm||'').localeCompare(a.criadoEm||''));
+  const corR = {Pedida:'amber', Fornecida:'green', Recusada:'red'};
+  return `
+  <div class="page-head"><div><h1>Enfermagem</h1><div class="desc">Dê seguimento aos tratamentos e procedimentos prescritos, registe o que fez com a data e a hora, e requisite material ou medicamentos (não receitas).</div></div>
+    <div class="page-actions"><button class="btn solid" onclick="enfRequisitar('Tratamento')">+ Requisitar tratamento</button><button class="btn solid" onclick="enfRequisitar('Procedimento')">+ Requisitar procedimento</button><button class="btn" onclick="rqmForm()">+ Requisição de material / medicamentos</button></div></div>
+  <div class="card"><div class="toolbar" style="margin-bottom:10px;">${tab('fazer','A realizar',l.filter(pago).length)}${tab('pagar','Aguardam pagamento',l.filter(o=>o.estado==='Aguarda pagamento').length)}${tab('feitos','Concluídos (30 dias)')}${tab('todos','Todos')}${tab('req','Minhas requisições de material',minhasReq.length)}</div>
+  ${enfTab==='req' ? `<div class="table-wrap"><table><thead><tr><th>Nº</th><th>Data</th><th>Paciente / contexto</th><th>Itens</th><th>Estado</th></tr></thead><tbody>${minhasReq.map(r=>`<tr><td>${esc(r.numero)}</td><td class="cell-sub">${fmtDate(r.data)}</td><td>${esc(r.pacienteNome||'—')}<div class="cell-sub">${esc(r.contexto||'')}</div></td><td>${r.itens.map(i=>esc(i.qtd+' × '+i.nome)).join('<br>')}${r.obs?`<div class="cell-sub">${esc(r.obs)}</div>`:''}</td><td><span class="tag ${corR[r.estado]||'grey'}">${esc(r.estado)}</span>${r.motivoRecusa?`<div class="cell-sub">${esc(r.motivoRecusa)}</div>`:''}${r.fornecidaEm?`<div class="cell-sub">${fmtDate(r.fornecidaEm.slice(0,10))} · ${esc(r.fornecidaPor||'')}</div>`:''}</td></tr>`).join('') || `<tr><td colspan="5"><div class="empty">Sem requisições.</div></td></tr>`}</tbody></table></div>`
+  : `<div class="table-wrap"><table><thead><tr><th>Data</th><th>Paciente</th><th>Serviço</th><th>Estado</th><th>Notas</th><th></th></tr></thead><tbody>
+    ${vis.map(o=>`<tr><td class="cell-sub">${fmtDate(o.data)}</td><td class="cell-name">${esc(o.pacienteNome||'')}<div class="cell-sub">NID ${esc(String(o.pacienteNid||''))}</div></td>
+      <td>${o.categoria==='Procedimento'?'<span class="tag blue">Procedimento</span> ':''}${o.itens.map(i=>esc(i.nome)+(i.quantidade>1?' ×'+i.quantidade:'')).join(', ')}${o.notas?`<div class="cell-sub">${esc(o.notas)}</div>`:''}<div class="cell-sub">Pedido por ${esc(o.medicoNome||'')}</div></td>
+      <td>${statusTag(o.estado)}</td><td class="cell-sub">${enfNotasDe(o.id).length} nota(s)</td>
+      <td style="white-space:nowrap;">${o.estado==='Pago'?`<button class="btn sm solid" onclick="iniciarTratamento('${o.id}')">▶ Iniciar</button> `:''}${o.estado==='Em curso'?`<button class="btn sm solid" onclick="concluirTratamento('${o.id}')">✔ Concluir</button> `:''}${['Pago','Em curso','Concluído'].includes(o.estado)?`<button class="btn sm" onclick="enfNotas('${o.id}')">📝 Notas / evolução</button> `:`<span class="cell-sub">⏳ Aguarda pagamento no Caixa</span> `}<button class="btn sm ghost" onclick="reimprimirOrdem('tratamento','${o.id}')">Imprimir</button></td></tr>`).join('') || `<tr><td colspan="6"><div class="empty">Sem tratamentos ou procedimentos nesta lista.</div></td></tr>`}</tbody></table></div>`}</div>`;
+}
+function enfRequisitar(cat){
+  if(currentUser.role!=='enfermeiro' && currentUser.role!=='admin') return;
+  gmodal('Requisitar '+cat.toLowerCase(), [{id:'pac', label:'Paciente (nome ou NID) *', type:'select', opts:[['','— escolher —'], ...patients.map(p=>[String(p.id), p.nome+' — NID '+p.id])]}], 'Continuar →', async v=>{
+    if(!v.pac){ toast('⚠️ Escolha o paciente.'); return false; }
+    setTimeout(()=>openOrdem('tratamento', v.pac, '', '', cat==='Procedimento'?'Procedimento':''), 50);
+  });
+  setTimeout(()=>{ const sel = el('g-pac'); if(sel && window.sqEnhance) try{ sqEnhance(sel); }catch(e){} }, 0);
+}
+/* Notas de enfermagem de um tratamento/procedimento — com a hora a que o enfermeiro fez cada acto */
+function enfNotas(tid){
+  const o = tratamentosPrescritos.find(x=>x.id===tid); if(!o || !['enfermeiro','admin'].includes(currentUser.role) || !['Pago','Em curso','Concluído'].includes(o.estado)) return;
+  const aberto = o.estado!=='Concluído', lista = enfNotasDe(tid);
+  const hist = lista.map(d=>`<div style="margin-bottom:6px;"><b>${new Date(d.em).toLocaleString('pt-PT')}</b> · ${esc(d.autor)} · <span class="tag grey">${esc(d.tipo)}</span><div>${esc(d.texto)}</div></div>`).join('') || '<span class="cell-sub">Ainda sem notas.</span>';
+  const campos = aberto ? [{id:'hora', label:'Data e hora do que foi feito *', type:'datetime-local', val:fmtLocal(new Date())}, {id:'tipo', label:'Tipo', type:'select', opts:TIPOS_ENF}, {id:'texto', label:'O que foi feito *', type:'textarea', rows:4}] : [];
+  gmodal(`Notas — ${o.pacienteNome||''}`, campos, aberto ? 'Guardar nota' : 'Fechar', async v=>{
+    if(!aberto) return;
+    if(!v.texto.trim()){ toast('⚠️ Escreva o que foi feito.'); return false; }
+    const d = new Date(v.hora); if(isNaN(d) || d.getTime()>Date.now()+60000){ toast('⚠️ A hora não pode estar no futuro.'); return false; }
+    await Store.addDoc('diarioEnfermagem', {tratamentoId:tid, pacienteNid:o.pacienteNid, tipo:v.tipo, texto:v.texto.trim(), corrigeId:'', autorId:currentUser.id, autor:currentUser.nome, perfil:currentUser.role, em:d.toISOString(), registadoEm:new Date().toISOString()});
+    toast('✅ Nota guardada.');
+  }, `<b>${o.itens.map(i=>esc(i.nome)).join(', ')}</b> · ${statusTag(o.estado)}<div style="margin-top:8px;max-height:200px;overflow:auto;">${hist}</div>`);
+}
+/* Requisição interna de material / medicamento (nunca é receita): a farmácia fornece e dá baixa do stock */
+function rqmForm(){
+  if(!['enfermeiro','admin'].includes(currentUser.role)) return;
+  let m = el('modal-rqm'); if(!m){ m = document.createElement('div'); m.className = 'modal-bg'; m.id = 'modal-rqm'; document.body.appendChild(m); }
+  window._rqmProds = medicamentos.filter(x=>x.ativo!==false && x.categoria!=='Óptica');
+  m.innerHTML = `<div class="modal wide"><div class="modal-head"><h3>Requisição de material / medicamentos</h3><button class="modal-close" onclick="closeModal('modal-rqm')">✕</button></div><div class="modal-body">
+    <div class="muted-note" style="margin-bottom:10px;">Não é uma receita: é um pedido à farmácia/stock de material ou medicamentos em espécie para um tratamento, procedimento ou internamento.</div>
+    <div class="field"><label>Paciente (opcional)</label><select id="rqm-pac" data-sqforce="1"><option value="">— Uso geral / sem paciente —</option>${patients.map(p=>`<option value="${esc(String(p.id))}">${esc(p.nome)} — NID ${esc(String(p.id))}</option>`).join('')}</select></div>
+    <div class="field"><label>Para quê (tratamento, procedimento, internamento…)</label><input id="rqm-ctx" type="text"></div>
+    <div id="rqm-linhas"></div><button class="btn sm" type="button" onclick="rqmLinha()">+ Linha</button>
+    <div class="field" style="margin-top:10px;"><label>Observação</label><textarea id="rqm-obs" rows="2"></textarea></div></div>
+    <div class="modal-foot"><button class="btn" onclick="closeModal('modal-rqm')">Cancelar</button><button class="btn solid" onclick="rqmGuardar()">Enviar requisição</button></div></div>`;
+  rqmLinha(); openModal('modal-rqm');
+}
+function rqmLinha(){
+  const n = document.querySelectorAll('#rqm-linhas [data-rqml]').length; if(n>=40){ toast('⚠️ No máximo 40 linhas.'); return; }
+  el('rqm-linhas').insertAdjacentHTML('beforeend', `<div class="field-row" data-rqml style="align-items:flex-end;"><div class="field" style="flex:2 1 220px;"><label>Produto em stock</label><select class="rqm-p" data-sqforce="1"><option value="">— outro (descrever ao lado) —</option>${_rqmProds.map(x=>`<option value="${x.id}">${esc(x.nome)} (stock ${x.stock})</option>`).join('')}</select></div>
+    <div class="field" style="max-width:90px;"><label>Qtd</label><input class="rqm-q" type="number" min="1" value="1"></div><div class="field" style="flex:2 1 200px;"><label>Descrição (se não está na lista)</label><input class="rqm-d" type="text"></div>
+    <button class="btn sm danger" type="button" onclick="this.closest('[data-rqml]').remove()">✕</button></div>`);
+}
+async function rqmGuardar(){
+  return comTrinco('rqm', async ()=>{
+    if(!['enfermeiro','admin'].includes(currentUser.role)) return;
+    const itens = [...document.querySelectorAll('#rqm-linhas [data-rqml]')].map(r=>{ const pid = r.querySelector('.rqm-p').value, pr = pid ? medicamentos.find(x=>x.id===pid) : null, q = Math.floor(Number(r.querySelector('.rqm-q').value)||0), desc = r.querySelector('.rqm-d').value.trim();
+      return {produtoId:pr?pr.id:'', nome:pr?pr.nome:desc, qtd:q}; }).filter(i=>i.nome && i.qtd>0);
+    if(!itens.length){ toast('⚠️ Indique pelo menos um produto e a quantidade.'); return; }
+    const nid = el('rqm-pac').value, pac = nid ? patientByNid(nid) : null, numero = await docSeq('RQM');
+    await Store.addDoc('reqMaterial', {numero, data:todayStr(), itens, pacienteNid:nid||'', pacienteNome:pac?pac.nome:'', contexto:el('rqm-ctx').value.trim(), obs:el('rqm-obs').value.trim(), estado:'Pedida', porId:currentUser.id, por:currentUser.nome, criadoEm:new Date().toISOString()});
+    audit('requisicao_material','Requisição de material',numero,`${itens.length} linha(s)${pac?' · '+pac.nome:''}`);
+    closeModal('modal-rqm'); toast(`✅ Requisição ${numero} enviada à farmácia.`);
+  });
+}
+/* farmácia: atender as requisições internas */
+function farmReqInt(){
+  const l = [...reqMaterial].sort((a,b)=>((a.estado==='Pedida'?0:1)-(b.estado==='Pedida'?0:1)) || (b.criadoEm||'').localeCompare(a.criadoEm||'')), cor = {Pedida:'amber', Fornecida:'green', Recusada:'red'};
+  return `<div class="card"><h3>Requisições internas (enfermagem)</h3><div class="csub">Material e medicamentos pedidos pela enfermagem. Ao fornecer, o stock desce automaticamente.</div>
+  <div class="table-wrap"><table><thead><tr><th>Nº</th><th>Pedido por</th><th>Paciente / para quê</th><th>Itens</th><th>Estado</th><th></th></tr></thead><tbody>
+  ${l.map(r=>`<tr><td>${esc(r.numero)}<div class="cell-sub">${fmtDate(r.data)}</div></td><td>${esc(r.por||'')}</td><td>${esc(r.pacienteNome||'—')}<div class="cell-sub">${esc(r.contexto||'')}</div></td>
+    <td>${r.itens.map(i=>esc(i.qtd+' × '+i.nome)+(i.produtoId?'':' <span class="tag grey">fora do stock</span>')).join('<br>')}${r.obs?`<div class="cell-sub">${esc(r.obs)}</div>`:''}</td>
+    <td><span class="tag ${cor[r.estado]||'grey'}">${esc(r.estado)}</span>${r.motivoRecusa?`<div class="cell-sub">${esc(r.motivoRecusa)}</div>`:''}</td>
+    <td style="white-space:nowrap;">${r.estado==='Pedida'?`<button class="btn sm solid" onclick="rqmFornecer('${r.id}')">Fornecer</button> <button class="btn sm danger" onclick="rqmRecusar('${r.id}')">Recusar</button>`:''}</td></tr>`).join('') || `<tr><td colspan="6"><div class="empty">Sem requisições da enfermagem.</div></td></tr>`}</tbody></table></div></div>`;
+}
+async function rqmFornecer(id){
+  const r = reqMaterial.find(x=>x.id===id); if(!r || r.estado!=='Pedida' || !['admin','farmacia'].includes(currentUser.role)) return;
+  const baixas = r.itens.filter(i=>i.produtoId).map(i=>({id:i.produtoId, qtd:i.qtd, nome:i.nome}));
+  try{ if(baixas.length) await Store.takeStock(baixas, {tipo:'Requisição interna', ref:r.numero, motivo:`Requisição de ${r.por}${r.pacienteNome?' · '+r.pacienteNome:''}`}); }
+  catch(e){ toast(e.produto ? `⚠️ Stock insuficiente de ${esc(e.produto)} (disponível: ${e.disponivel}). Nada foi fornecido.` : '⚠️ Não foi possível actualizar o stock. Tente de novo.', 6000); return; }
+  await Store.setDoc('reqMaterial', id, {estado:'Fornecida', fornecidaPor:currentUser.nome, fornecidaEm:new Date().toISOString()});
+  audit('requisicao_material_fornecida','Requisição de material',r.numero,r.itens.map(i=>i.qtd+'×'+i.nome).join(', ').slice(0,160)); toast('✅ Fornecida e stock actualizado.');
+}
+async function rqmRecusar(id){
+  const r = reqMaterial.find(x=>x.id===id); if(!r || r.estado!=='Pedida' || !['admin','farmacia'].includes(currentUser.role)) return;
+  const m = (prompt('Motivo da recusa / o que falta (a enfermagem vê):')||'').trim(); if(m.length<3){ toast('Cancelado.'); return; }
+  await Store.setDoc('reqMaterial', id, {estado:'Recusada', motivoRecusa:m, recusadaPor:currentUser.nome, recusadaEm:new Date().toISOString()});
+  audit('requisicao_material_recusada','Requisição de material',r.numero,m.slice(0,120)); toast('Requisição recusada.');
+}
+
 /* ---- Venda balcão ---- */
 let vendaCounter = 0;
 function openVendaModal(){
@@ -5632,7 +5803,7 @@ function viewReceitasPendentes(){
     <div class="table-wrap"><table>
       <thead><tr><th>Nº</th><th>Paciente</th><th>Médico</th><th>Data</th><th>Itens</th><th></th></tr></thead>
       <tbody>${pendentes.map(r=>`<tr><td>${r.numero}</td><td class="cell-name">${esc(r.pacienteNome)}</td><td>${r.medicoNome}</td><td>${fmtDate(r.data)}</td><td>${r.itens.length}</td>
-        <td style="white-space:nowrap;"><button class="btn sm solid" onclick="openDispensarModal('${r.id}')">Dispensar</button> <button class="btn sm danger" onclick="rxRejeitar('${r.id}')">Rejeitar</button></td></tr>`).join("") || `<tr><td colspan="6"><div class="empty">Sem receitas pendentes.</div></td></tr>`}</tbody>
+        <td style="white-space:nowrap;"><button class="btn sm solid" onclick="openDispensarModal('${r.id}')">Dispensar</button> <button class="btn sm" onclick="rxImprimirFarm('${r.id}')">🖶 Imprimir</button> <button class="btn sm danger" onclick="rxRejeitar('${r.id}')">Rejeitar</button></td></tr>`).join("") || `<tr><td colspan="6"><div class="empty">Sem receitas pendentes.</div></td></tr>`}</tbody>
     </table></div>
   </div>
   ${rej.length?`<div class="card" style="margin-top:14px;"><h3>Rejeitadas (últimos registos)</h3><div class="table-wrap"><table><thead><tr><th>Nº</th><th>Paciente</th><th>Médico</th><th>Rejeitada em</th><th>Motivo</th></tr></thead><tbody>
@@ -5695,11 +5866,14 @@ function openDispensarModal(rxId){
         <select id="disp-prod-${idx}" data-sqforce="1" onchange="dispRecalc()"><option value="">— não disponível: não dispensar —</option>${venda.map(m=>`<option value="${m.id}" ${sug&&sug.id===m.id?'selected':''}>${esc(m.nome)} — ${fmtMZN(m.preco)} (${Number(m.stock)>=1?'stock '+m.stock:'SEM STOCK'})</option>`).join("")}</select>
         <input type="number" id="disp-qtd-${idx}" value="1" min="1" onchange="dispRecalc()" title="Quantidade a dispensar">
         <span class="cell-sub"><b>Receitado:</b> ${esc(it.medicamento)}</span><span class="cell-sub">${esc(it.dose||'')} · ${esc(it.duracao||'')}</span><span class="cell-sub" id="disp-linha-${idx}"></span>
+        <input type="text" id="disp-nt-${idx}" list="disp-motivos" value="${esc(it.notaFarmacia||'')}" placeholder="Detalhe para este medicamento (sem stock, paciente sem dinheiro…)" oninput="dispRecalc()" style="flex:1 1 100%;margin-top:4px;">
       </div>`; }).join("")}
+    <datalist id="disp-motivos"><option value="Sem stock de momento"><option value="Paciente sem dinheiro para comprar"><option value="Dispensada só parte da quantidade"><option value="Comprar noutra farmácia"></datalist>
     <div class="field-row" style="margin-top:12px;"><div class="field" id="disp-metodo-box" style="flex:2 1 300px;"><label>Forma(s) de pagamento (parte do paciente)</label>${pmHtml("disp-pm")}</div>
       <div class="field"><label style="visibility:hidden;">Total</label><div class="price-chip" id="disp-total">Total: MZN 0</div></div></div>
     <div class="field" style="margin-top:10px;"><label>Nota da farmácia (medicamentos que não foram dispensados)</label><textarea id="disp-nota" rows="2" oninput="this.dataset.manual='1'" placeholder="Preenchida automaticamente com os medicamentos sem stock"></textarea></div>
-    <div class="muted-note">Dispense o que existe em stock: os medicamentos marcados "não disponível" ficam na nota (o médico vê-a) e só se factura o que é dispensado. Produtos expirados ou inactivos não aparecem.</div>`;
+    <div class="muted-note">Dispense o que existe em stock: os medicamentos marcados "não disponível" ficam na nota (o médico vê-a) e só se factura o que é dispensado. Produtos expirados ou inactivos não aparecem.</div>
+    <div class="row-flex" style="margin-top:8px;"><button class="btn sm" type="button" onclick="rxGuardarNotasFarm('${r.id}')">💾 Guardar detalhes e imprimir a receita (sem dispensar)</button></div>`;
   dispRecalc();
   openModal('modal-dispensar');
 }
@@ -5723,6 +5897,14 @@ function dispItens(r){
   }
   return itens;
 }
+async function rxGuardarNotasFarm(id){
+  const r = receitas.find(x=>x.id===id); if(!r || !['admin','farmacia'].includes(currentUser.role) || r.estado!=='Pendente') return;
+  const itens = r.itens.map((it,idx)=>{ const nt = ((el('disp-nt-'+idx)||{}).value||'').trim(), n = {...it}; if(nt) n.notaFarmacia = nt; else delete n.notaFarmacia; return n; });
+  if(!itens.some(i=>i.notaFarmacia)){ toast('⚠️ Escreva o detalhe em, pelo menos, um medicamento.'); return; }
+  await Store.setDoc('receitas', id, {itens, notaFarmaciaPor:currentUser.nome, notaFarmaciaEm:new Date().toISOString()});
+  audit('receita_nota_farmacia','Receita',r.numero,itens.filter(i=>i.notaFarmacia).map(i=>i.medicamento+': '+i.notaFarmacia).join(' | ').slice(0,200));
+  printDoc(renderRxDoc({...r, itens})); toast('✅ Detalhes guardados. A receita continua pendente.');
+}
 function dispFaltas(r){ return r.itens.filter((_,idx)=>{ const sel = el('disp-prod-'+idx), q = Math.floor(Number(el('disp-qtd-'+idx)&&el('disp-qtd-'+idx).value)||0); return !sel || !sel.value || q<1; }); }
 function dispRecalc(){
   const r = receitas.find(x=>x.id===window._dispRx); if(!r) return;
@@ -5730,7 +5912,7 @@ function dispRecalc(){
   let usado = 0; itens.forEach(it=>{ const cv = dividirCobertura(it.subtotal, pg, it.cat, it.produtoId, r.pacienteNid, null, usado); it.valorEntidade = cv.valorEntidade; usado += cv.valorEntidade; });
   r.itens.forEach((_,idx)=>{ const l = el('disp-linha-'+idx), sel = el('disp-prod-'+idx), m = sel ? medById(sel.value) : null, q = Math.floor(Number(el('disp-qtd-'+idx).value)||0);
     if(l) l.innerHTML = m && q>0 ? `${q} × ${fmtMZN(m.preco)} = <b>${fmtMZN(r2((Number(m.preco)||0)*q))}</b>${Number(m.stock)<q?' <span style="color:#b00;">· sem stock suficiente</span>':''}` : '<span style="color:#b00;">não será dispensado nem facturado (fica na nota)</span>'; });
-  { const nota = el('disp-nota'); if(nota && nota.dataset.manual!=='1'){ const f = dispFaltas(r); nota.value = f.length ? 'Não dispensado por falta de stock: '+f.map(i=>i.medicamento+(i.dose?' '+i.dose:'')).join('; ')+'. Adquirir noutra farmácia.' : ''; } }
+  { const nota = el('disp-nota'); if(nota && nota.dataset.manual!=='1'){ const f = dispFaltas(r); nota.value = f.length ? 'Não dispensado: '+f.map(i=>{ const idx = r.itens.indexOf(i), dt = ((el('disp-nt-'+idx)||{}).value||'').trim(); return i.medicamento+(i.dose?' '+i.dose:'')+(dt?' ('+dt+')':''); }).join('; ')+'.' : ''; } }
   const total = r2(itens.reduce((t,i)=>t+i.subtotal,0)), ve = r2(itens.reduce((t,i)=>t+(i.valorEntidade||0),0)), sb = r2(itens.filter(i=>i.isento).reduce((t,i)=>t+i.subtotal,0));
   el('disp-total').textContent = 'Total: '+fmtMZN(total)+(pg.tipo!=='individual' ? ` · Entidade ${fmtMZN(ve)} · Paciente ${fmtMZN(total-ve)}` : '')+(sb>0 ? ` · Isento (subsídio) ${fmtMZN(sb)} · Paciente paga ${fmtMZN(r2(total-ve-sb))}` : '');
   el('disp-metodo-box').style.display = total-ve-sb>0 ? '' : 'none';
@@ -5761,7 +5943,7 @@ async function confirmDispensar(){
     valor:total, precoReferencia:ref, valorEntidade:ve, valorPaciente:vp, pagador:pg, metodo, pagamentos:pm.pagamentos, refPagamento:pm.refPagamento, estado:'Pago', estadoEntidade: ve>0 ? 'Pendente' : '', data:todayStr(), pagoEm:agora, pagoPor:currentUser.nome, emitidaEm:agora, emitidaPor:currentUser.nome};
   if(subs>0 && cobD){ invoice.naoFiscal = subPuroF; invoice.especial = especialDeAut({...cobD, motivo:'Cobertura prevista no subsídio '+(cobD.numeroAut||''), isentosNomes:itens.filter(i=>i.isento).map(i=>i.nome+(i.qtd>1?' ×'+i.qtd:''))}, r2(vp+subs), subs, subPuroF ? numero : await docSeq('AS')); invoice.especial.cobertura = null; }
   await Store.addDoc('invoices', invoice);
-  await Store.setDoc('receitas', r.id, {dispensadaPor:currentUser.nome, dispensadaEm:agora, ...(parcial ? {dispensaParcial:true, naoDispensados:faltas.map(i=>({medicamento:i.medicamento, dose:i.dose||''})), notaFarmacia:notaF} : {})});
+  await Store.setDoc('receitas', r.id, {itens:r.itens.map((it,idx)=>{ const nt = ((el('disp-nt-'+idx)||{}).value||'').trim(); const n = {...it}; if(nt) n.notaFarmacia = nt; else delete n.notaFarmacia; n.dispensado = !faltas.includes(it); return n; }), dispensadaPor:currentUser.nome, dispensadaEm:agora, ...(parcial ? {dispensaParcial:true, naoDispensados:faltas.map(i=>({medicamento:i.medicamento, dose:i.dose||''})), notaFarmacia:notaF} : {})});
   if(parcial) audit('dispensa_parcial','Receita',r.numero,`${r.pacienteNome} · não dispensado: ${faltas.map(i=>i.medicamento).join('; ')}`);
   closeModal('modal-dispensar');
   toast(`✅ Receita ${parcial?'dispensada parcialmente':'dispensada'} — ${tipoDoc==='VD'?'VD':'factura'} ${numero}.${parcial?' Nota registada para o médico.':''}`);
@@ -6195,7 +6377,7 @@ const CAMPOS_FUNC = {nome:'Nome', cargo:'Cargo', departamento:'Departamento', sa
 
 /* ================= FINANCEIRO + RH alargados: permissões, presença, folha, assiduidade, adiantamentos, férias, disciplinar,
    fundo de maneio, balancete, reconciliação bancária, IVA, IRPS ================= */
-let presenca=[], salarios=[], assiduidade=[], adiantamentos=[], feriasPlano=[], disciplinares=[], fundoManeio=[], reconciliacoes=[], apuramentosIva=[];
+let pedidosRH=[], presenca=[], salarios=[], assiduidade=[], adiantamentos=[], feriasPlano=[], disciplinares=[], fundoManeio=[], reconciliacoes=[], apuramentosIva=[];
 const ehRecepcao = ()=> !!currentUser && ['admin','recepcao','financeiro'].includes(currentUser.role);
 const ehFin = ()=> !!currentUser && ['admin','financeiro'].includes(currentUser.role);
 function podeRHOper(){ return !!currentUser && ['admin','rh','financeiro'].includes(currentUser.role); }
@@ -6301,11 +6483,11 @@ let rhTab = 'quadro', rhMes = todayStr().slice(0,7), assiData = todayStr(), feri
 function rhSetTab(t){ rhTab = t; render(); }
 const ASSI_TIPOS = ['Presente','Falta justificada','Falta injustificada','Atraso','Licença paga','Licença sem vencimento','Baixa médica','Férias'];
 function viewRH(){
-  const tabs = [['quadro','Funcionários'],['folha','Folha de salários'],['assiduidade','Assiduidade'],['adiantamentos','Adiantamentos'],['ferias','Férias'],['disciplinar','Disciplinar']];
+  const tabs = [['quadro','Funcionários'],['folha','Folha de salários'],['assiduidade','Assiduidade'],['pedidos','Pedidos e pareceres'],['adiantamentos','Adiantamentos'],['ferias','Férias'],['disciplinar','Disciplinar']];
   return `
   <div class="page-head"><div><h1>Recursos Humanos</h1><div class="desc">Funcionários, folha de salários (INSS e IRPS), assiduidade, adiantamentos, férias e processos disciplinares. Os registos não se apagam: desactivam-se, preservando o histórico.</div></div></div>
   <div class="tabs">${tabs.map(([id,l])=>`<div class="tab ${rhTab===id?'active':''}" onclick="rhSetTab('${id}')">${l}</div>`).join('')}</div>
-  ${({quadro:rhQuadro, folha:rhFolha, assiduidade:rhAssiduidade, adiantamentos:rhAdiantamentos, ferias:rhFerias, disciplinar:rhDisciplinar})[rhTab]()}`;
+  ${({quadro:rhQuadro, folha:rhFolha, assiduidade:rhAssiduidade, pedidos:rhPedidos, adiantamentos:rhAdiantamentos, ferias:rhFerias, disciplinar:rhDisciplinar})[rhTab]()}`;
 }
 function mesSelector(v, fn){ return `<div class="field" style="margin:0;"><label>Mês</label><input type="month" value="${v}" onchange="${fn}(this.value)"></div>`; }
 
@@ -6447,6 +6629,110 @@ async function assiGuardarDia(){
   toast('✅ Assiduidade do dia guardada.');
 }
 
+
+/* ================= RH: pedidos (dispensa, férias, licenças) e fluxo de pareceres ================= */
+/* fluxo: parecer do Gestor → parecer da Administradora → autorização do Director */
+const RH_TIPOS = {
+  'Dispensa': {assi:null, rotulo:'Pedido de dispensa'},
+  'Férias': {assi:'Férias', rotulo:'Pedido de férias'},
+  'Licença de doença': {assi:'Baixa médica', rotulo:'Licença de doença'},
+  'Licença de paternidade': {assi:'Licença paga', rotulo:'Licença de paternidade'},
+  'Licença de maternidade': {assi:'Licença paga', rotulo:'Licença de maternidade'},
+  'Licença por luto': {assi:'Licença paga', rotulo:'Licença por luto (infelicidade)'}
+};
+const rhEhGestor = ()=> !!currentUser && (currentUser.role==='rh' || ehAdminClinica());
+const rhEhAdministradora = ()=> !!currentUser && (ehTesoureiro() || ehAdminClinica());
+function rhFluxoEstado(d){
+  if(d.autorizacao) return d.autorizacao.decisao;
+  if(!d.parecerGestor) return 'Aguarda parecer do Gestor';
+  if(!d.parecerAdmin) return 'Aguarda parecer da Administradora';
+  return 'Aguarda autorização do Director';
+}
+function rhFluxoTxt(d){
+  const pc = (t,x)=> x ? `${t}: <b>${esc(x.decisao)}</b> <span class="cell-sub">(${esc(x.por)}${x.em?' · '+new Date(x.em).toLocaleString('pt-PT'):''})${x.nota?' — '+esc(x.nota):''}</span>` : `${t}: <span class="cell-sub">pendente</span>`;
+  return [pc('Gestor', d.parecerGestor), pc('Administradora', d.parecerAdmin), pc('Director', d.autorizacao)].join('<br>');
+}
+function rhFluxoAcoes(col, d){
+  if(d.autorizacao) return '';
+  const e = rhFluxoEstado(d), b = [];
+  if(e==='Aguarda parecer do Gestor' && rhEhGestor()) b.push(`<button class="btn sm solid" onclick="rhDarParecer('${col}','${d.id}','gestor')">Parecer do Gestor</button>`);
+  if(e==='Aguarda parecer da Administradora' && rhEhAdministradora() && !(d.parecerGestor && d.parecerGestor.porId===currentUser.id)) b.push(`<button class="btn sm solid" onclick="rhDarParecer('${col}','${d.id}','admin')">Parecer da Administradora</button>`);
+  if(e==='Aguarda autorização do Director' && ehDirector()) b.push(`<button class="btn sm solid" onclick="rhDarParecer('${col}','${d.id}','director')">Autorizar / recusar</button>`);
+  return b.join(' ');
+}
+function rhDarParecer(col, id, etapa){
+  const d = (col==='pedidosRH' ? pedidosRH : adiantamentos).find(x=>x.id===id); if(!d) return;
+  const e = rhFluxoEstado(d), ok = (etapa==='gestor' && e==='Aguarda parecer do Gestor' && rhEhGestor()) || (etapa==='admin' && e==='Aguarda parecer da Administradora' && rhEhAdministradora() && !(d.parecerGestor && d.parecerGestor.porId===currentUser.id)) || (etapa==='director' && e==='Aguarda autorização do Director' && ehDirector());
+  if(!ok){ toast('⚠️ Este passo não lhe cabe ou já foi dado.'); return; }
+  const dir = etapa==='director', tit = dir ? 'Autorização do Director' : (etapa==='gestor' ? 'Parecer do Gestor' : 'Parecer da Administradora');
+  gmodal(tit, [{id:'dec', label:'Decisão *', type:'select', opts: dir ? ['Autorizado','Recusado'] : ['Favorável','Desfavorável']}, {id:'nota', label:'Observação'+(dir?'':' (opcional)'), type:'textarea', rows:3}], 'Registar', async v=>{
+    if(dir && v.dec==='Recusado' && !v.nota.trim()){ toast('⚠️ Indique o motivo da recusa.'); return false; }
+    const reg = {decisao:v.dec, nota:v.nota.trim(), por:currentUser.nome, porId:currentUser.id, em:new Date().toISOString()};
+    const campo = dir ? 'autorizacao' : (etapa==='gestor' ? 'parecerGestor' : 'parecerAdmin');
+    const fresco = (col==='pedidosRH' ? pedidosRH : adiantamentos).find(x=>x.id===id);
+    if(!fresco || fresco[campo]){ toast('⚠️ Este passo já foi dado por outro utilizador.'); return false; }
+    const patch = {[campo]:reg};
+    if(dir && col==='adiantamentos' && v.dec==='Recusado'){ patch.estado = 'Recusado'; patch.recusaMotivo = reg.nota; }
+    if(dir && col==='pedidosRH') patch.estado = v.dec;
+    await Store.setDoc(col, id, patch);
+    if(dir && v.dec==='Autorizado' && col==='pedidosRH') await rhAplicarPedido({...fresco, ...patch});
+    audit('rh_'+campo, col==='pedidosRH' ? fresco.tipo : 'Adiantamento', nomeFunc(fresco.funcId), `${v.dec}${reg.nota?' · '+reg.nota.slice(0,100):''}`);
+    toast('✅ Registado.');
+  }, `<b>${esc(nomeFunc(d.funcId))}</b> · ${esc(d.tipo||'Adiantamento')} ${d.inicio?fmtDate(d.inicio)+' a '+fmtDate(d.fim):(d.valor?fmtMZN(d.valor):'')}<br>${rhFluxoTxt(d)}`);
+}
+/* autorizado: lança na assiduidade (e no plano de férias) */
+async function rhAplicarPedido(d){
+  const dias = []; for(let i=0;i<d.dias;i++) dias.push(somaDias(d.inicio, i));
+  const tipoAssi = d.tipo==='Dispensa' ? (d.remunerada===false ? 'Licença sem vencimento' : 'Falta justificada') : RH_TIPOS[d.tipo].assi;
+  await Store.bulkSet('assiduidade', dias.map(x=>({id:d.funcId+'_'+x, funcId:d.funcId, nome:nomeFunc(d.funcId), data:x, tipo:tipoAssi, obs:`${d.tipo} ${d.numero||''}`.trim(), registadoPor:currentUser.nome})));
+  if(d.tipo==='Férias') await Store.addDoc('feriasPlano', {funcId:d.funcId, ano:Number(d.inicio.slice(0,4)), inicio:d.inicio, fim:d.fim, dias:d.dias, estado:'Processado', criadoEm:new Date().toISOString(), registadoPor:d.registadoPor||'', processadoEm:new Date().toISOString(), processadoPor:currentUser.nome, pedidoRH:d.numero||''});
+}
+function rhPedidoNovo(){
+  if(!podeRHOper()) return;
+  const fs = funcionarios.filter(f=>f.ativo!==false);
+  if(!fs.length){ toast('⚠️ Não há funcionários activos.'); return; }
+  gmodal('Novo pedido de RH', [
+    {id:'tipo', label:'Tipo de pedido *', type:'select', opts:Object.keys(RH_TIPOS).map(k=>[k, RH_TIPOS[k].rotulo])},
+    {id:'func', label:'Funcionário *', type:'select', opts:fs.map(f=>[f.id, f.nome])},
+    {id:'inicio', label:'Primeiro dia *', type:'date', val:todayStr()},
+    {id:'fim', label:'Último dia *', type:'date', val:todayStr()},
+    {id:'rem', label:'Só para dispensa: é remunerada?', type:'select', opts:[['sim','Sim (falta justificada)'],['nao','Não (sem vencimento)']]},
+    {id:'motivo', label:'Motivo / observações', type:'textarea', rows:3}], 'Registar pedido', async v=>{
+      if(!v.inicio || !v.fim || v.fim<v.inicio){ toast('⚠️ Datas inválidas.'); return false; }
+      const dias = diasEntre(v.inicio, v.fim)+1;
+      if(pedidosRH.some(p=>p.funcId===v.func && !['Recusado','Cancelado'].includes(p.estado) && v.inicio<=p.fim && v.fim>=p.inicio)){ toast('⚠️ Já existe um pedido deste funcionário nestas datas.'); return false; }
+      if(v.tipo==='Férias'){ const f = funcionarios.find(x=>x.id===v.func), dir = direitoFerias(f, Number(v.inicio.slice(0,4))), ja = feriasPlano.filter(p=>p.funcId===v.func && p.ano===Number(v.inicio.slice(0,4)) && p.estado!=='Cancelado').reduce((s,p)=>s+p.dias,0) + pedidosRH.filter(p=>p.funcId===v.func && p.tipo==='Férias' && p.estado==='Pedido' && p.inicio.slice(0,4)===v.inicio.slice(0,4)).reduce((s,p)=>s+p.dias,0);
+        if(ja+dias>dir && !confirm(`Com este pedido ${f.nome} fica com ${ja+dias} dias de férias, acima do direito de ${dir}. Continuar?`)) return false; }
+      const numero = await docSeq('RH');
+      await Store.addDoc('pedidosRH', {numero, tipo:v.tipo, funcId:v.func, inicio:v.inicio, fim:v.fim, dias, motivo:v.motivo.trim(), ...(v.tipo==='Dispensa'?{remunerada:v.rem!=='nao'}:{}), estado:'Pedido', criadoEm:new Date().toISOString(), registadoPor:currentUser.nome});
+      audit('rh_pedido','Pedido de RH',nomeFunc(v.func),`${v.tipo} · ${v.inicio} a ${v.fim}`);
+      toast(`✅ Pedido ${numero} registado — segue para o parecer do Gestor.`, 6000);
+    });
+}
+async function rhPedidoCancelar(id){
+  const p = pedidosRH.find(x=>x.id===id); if(!p || p.estado!=='Pedido' || p.autorizacao || !podeRHOper() || !confirm('Cancelar este pedido?')) return;
+  await Store.setDoc('pedidosRH', id, {estado:'Cancelado', canceladoPor:currentUser.nome}); audit('rh_pedido_cancelado','Pedido de RH',nomeFunc(p.funcId),p.tipo);
+}
+function rhPedidoImprimir(id){
+  const p = pedidosRH.find(x=>x.id===id); if(!p) return;
+  const bl = (t,x)=>`<td style="width:33%;vertical-align:bottom;text-align:center;font-size:11px;padding:4px;"><b>${t}</b><div style="height:30px;"></div><div style="border-top:1px solid #000;padding-top:2px;">${x?esc(x.por)+' — <b>'+esc(x.decisao)+'</b><br>'+new Date(x.em).toLocaleDateString('pt-PT')+(x.nota?'<br><i>'+esc(x.nota)+'</i>':''):'&nbsp;'}</div></td>`;
+  printDoc(`<div class="doc" style="font-size:12px;">${docHeader(RH_TIPOS[p.tipo].rotulo, p.numero)}
+    <div class="doc-section"><div class="lab">Funcionário</div><div><b>${esc(nomeFunc(p.funcId))}</b></div></div>
+    <div class="doc-section"><div class="lab">Período</div><div>${fmtDate(p.inicio)} a ${fmtDate(p.fim)} · <b>${p.dias} dia(s)</b>${p.tipo==='Dispensa'?' · '+(p.remunerada===false?'sem vencimento':'remunerada'):''}</div></div>
+    <div class="doc-section"><div class="lab">Motivo</div><div style="min-height:40px;">${esc(p.motivo||'')}</div></div>
+    <table style="width:100%;border-collapse:collapse;margin-top:18px;"><tr>${bl('PARECER DO GESTOR',p.parecerGestor)}${bl('PARECER DA ADMINISTRADORA',p.parecerAdmin)}${bl('AUTORIZAÇÃO DO DIRECTOR',p.autorizacao)}</tr></table>
+    ${docFooter(currentUser.nome)}</div>`);
+}
+function rhPedidos(){
+  const l = [...pedidosRH].sort((a,b)=>(b.criadoEm||'').localeCompare(a.criadoEm||'')), cor = {Autorizado:'green', Recusado:'red', Cancelado:'grey'};
+  return `<div class="card"><div class="row-flex" style="justify-content:space-between;flex-wrap:wrap;"><h3 style="margin:0;">Pedidos de dispensa, férias e licenças</h3><button class="btn solid" onclick="rhPedidoNovo()">+ Novo pedido</button></div>
+    <div class="csub">Cada pedido passa por: <b>parecer do Gestor</b> → <b>parecer da Administradora</b> → <b>autorização do Director</b>. Quando autorizado, os dias ficam lançados na assiduidade (e, nas férias, no plano de férias). Os adiantamentos seguem o mesmo percurso (separador Adiantamentos).</div>
+    <div class="table-wrap"><table><thead><tr><th>Nº</th><th>Funcionário</th><th>Pedido</th><th>Período</th><th>Pareceres</th><th>Estado</th><th></th></tr></thead><tbody>
+    ${l.map(p=>`<tr><td>${esc(p.numero||'')}<div class="cell-sub">${p.criadoEm?fmtDate(p.criadoEm.slice(0,10)):''}</div></td><td class="cell-name">${esc(nomeFunc(p.funcId))}</td><td>${esc(RH_TIPOS[p.tipo]?RH_TIPOS[p.tipo].rotulo:p.tipo)}${p.motivo?`<div class="cell-sub">${esc(p.motivo)}</div>`:''}</td><td>${fmtDate(p.inicio)} a ${fmtDate(p.fim)}<div class="cell-sub">${p.dias} dia(s)</div></td>
+      <td style="font-size:12px;">${rhFluxoTxt(p)}</td><td><span class="tag ${cor[p.estado]||'amber'}">${p.estado==='Pedido'?esc(rhFluxoEstado(p)):esc(p.estado)}</span></td>
+      <td style="white-space:nowrap;">${p.estado==='Pedido'?rhFluxoAcoes('pedidosRH', p)+(podeRHOper()?` <button class="btn sm danger" onclick="rhPedidoCancelar('${p.id}')">Cancelar</button>`:''):''} <button class="btn sm ghost" onclick="rhPedidoImprimir('${p.id}')">🖶</button></td></tr>`).join('') || `<tr><td colspan="7"><div class="empty">Ainda não há pedidos.</div></td></tr>`}</tbody></table></div></div>`;
+}
+
 /* ---- Adiantamentos ---- */
 function rhAdiantamentos(){
   const l = [...adiantamentos].sort((a,b)=>(b.criadoEm||'').localeCompare(a.criadoEm||''));
@@ -6455,7 +6741,7 @@ function rhAdiantamentos(){
     <div class="table-wrap"><table><thead><tr><th>Data</th><th>Funcionário</th><th>Valor</th><th>Motivo</th><th>Estado</th><th>Por descontar</th><th></th></tr></thead><tbody>
     ${l.map(a=>{ const porDesc = r2((a.plano||[]).filter(p=>!p.descontado).reduce((s,p)=>s+(Number(p.valor)||0),0)); return `<tr><td class="cell-sub">${fmtDate(a.data)}</td><td class="cell-name">${esc(nomeFunc(a.funcId))}</td><td><b>${fmtMZN(a.valor)}</b></td><td>${esc(a.motivo||'')}</td>
       <td><span class="tag ${a.estado==='Pedido'?'amber':a.estado==='Recusado'?'red':a.estado==='Descontado'?'green':'blue'}">${a.estado}</span>${a.plano&&a.plano.length?`<div class="cell-sub">${a.plano.map(p=>p.mes+(p.descontado?' ✔':'')).join(' · ')}</div>`:''}</td>
-      <td>${a.estado==='Processado'?fmtMZN(porDesc):'—'}</td><td style="white-space:nowrap;">${a.estado==='Pedido'&&podeRHOper()?`<button class="btn sm solid" onclick="adProcessar('${a.id}')">Processar</button> <button class="btn sm danger" onclick="adRecusar('${a.id}')">Recusar</button>`:''}</td></tr>`; }).join('') || `<tr><td colspan="7"><div class="empty">Sem adiantamentos registados.</div></td></tr>`}</tbody></table></div></div>`;
+      <td>${a.estado==='Processado'?fmtMZN(porDesc):'—'}</td><td style="white-space:nowrap;">${a.fluxo&&a.estado==='Pedido'?`<div class="cell-sub">${rhFluxoTxt(a)}</div>${rhFluxoAcoes('adiantamentos', a)}`:''}${a.estado==='Pedido'&&podeRHOper()&&(!a.fluxo||(a.autorizacao&&a.autorizacao.decisao==='Autorizado'))?`<button class="btn sm solid" onclick="adProcessar('${a.id}')">Processar</button> <button class="btn sm danger" onclick="adRecusar('${a.id}')">Recusar</button>`:''}</td></tr>`; }).join('') || `<tr><td colspan="7"><div class="empty">Sem adiantamentos registados.</div></td></tr>`}</tbody></table></div></div>`;
 }
 function adNovo(){
   if(!podeRHOper()) return;
@@ -6469,12 +6755,13 @@ function adNovo(){
       const val = r2(v.valor); if(!(val>0)){ toast('⚠️ Indique o valor.'); return false; }
       const f = funcionarios.find(x=>x.id===v.func), aberto = adiantamentos.filter(a=>a.funcId===v.func && a.estado==='Processado').reduce((s,a)=>s+(a.plano||[]).filter(p=>!p.descontado).reduce((t,p)=>t+(Number(p.valor)||0),0),0);
       if(f && val + aberto > Number(f.salarioBase||0) && !confirm(`O valor (mais ${fmtMZN(aberto)} ainda por descontar) excede o salário base de ${f.nome} (${fmtMZN(f.salarioBase)}). Registar mesmo assim?`)) return false;
-      await Store.addDoc('adiantamentos', {funcId:v.func, data:v.data||todayStr(), valor:val, motivo:v.motivo.trim(), estado:'Pedido', criadoEm:new Date().toISOString(), registadoPor:currentUser.nome});
-      toast('✅ Pedido registado.');
+      await Store.addDoc('adiantamentos', {funcId:v.func, data:v.data||todayStr(), valor:val, motivo:v.motivo.trim(), estado:'Pedido', fluxo:true, criadoEm:new Date().toISOString(), registadoPor:currentUser.nome});
+      toast('✅ Pedido registado — segue para o parecer do Gestor, da Administradora e a autorização do Director.', 6000);
     });
 }
 function adProcessar(id){
   const a = adiantamentos.find(x=>x.id===id); if(!a || a.estado!=='Pedido' || !podeRHOper()) return;
+  if(a.fluxo && !(a.autorizacao && a.autorizacao.decisao==='Autorizado')){ toast('⚠️ Falta a autorização do Director.'); return; }
   gmodal('Processar adiantamento', [
     {id:'metodo', label:'Pago por', type:'select', opts:['Numerário','M-Pesa','e-Mola','Transferência bancária']},
     {id:'data', label:'Data do pagamento', type:'date', val:todayStr()},
@@ -7396,6 +7683,8 @@ function viewConfig(){
   const c = configDoc || {};
   return `
   <div class="page-head"><div><h1>Configurações</h1><div class="desc">Dados da clínica e preferências do sistema</div></div></div>
+  <div class="card" style="margin-bottom:14px;"><h3>Histórico de versões</h3><div class="csub">Cada actualização do sistema, com a data e hora e o que mudou. Versão actual: <b>${esc(APP_VERSAO)}</b></div>
+    <div class="table-wrap"><table><thead><tr><th>Versão</th><th>Data e hora</th><th>O que foi actualizado</th></tr></thead><tbody>${VERSOES_LOG.map(x=>`<tr><td><b>${esc(x.v)}</b></td><td class="cell-sub" style="white-space:nowrap;">${esc(x.em)}</td><td>${esc(x.t)}</td></tr>`).join('')}</tbody></table></div></div>
   ${currentUser.role==='admin' ? (ehDirector() ? cardLimparTeste()+cardApagarConsultas() : '')+cardTabela2026()+cardTabelaFarmacia()+cardImportExcel() : ''}
   <div class="grid-2">
     <div class="card">
@@ -7487,7 +7776,7 @@ async function resetSistema(){
   if(!confirm("ATENÇÃO: isto vai apagar PERMANENTEMENTE todos os dados do sistema — pacientes, consultas, facturas, receitas, stock, vendas, despesas, funcionários, especialidades e utilizadores. Esta ação não pode ser desfeita. Continuar?")) return;
   const confirmText = prompt('Para confirmar, escreva exactamente: APAGAR TUDO');
   if(confirmText !== 'APAGAR TUDO'){ toast("Reset cancelado — texto de confirmação não corresponde."); return; }
-  const collections = ['contadores','patients','appointments','queue','invoices','especialidades','prontuarios','receitas','medicamentos','vendas','despesas','funcionarios','alertas','emails','tratamentos','exames','tratamentosPrescritos','pedidosExame','encomendasOptica','ordensOptica','empresas','seguradoras','camas','internamentos','cardex','administracoes','diarioEnfermagem','sinaisVitais','passagensTurno','turnosRecepcao','receitasOculos','relatoriosMedicos','consentimentos','recebimentosPlano','referenciacoes','beneficiarios','recebimentos','contasInt','tratamentosInt','movimentosStock','planos','internadosAtivos','users','config','requisicoes','transferencias','anexos','presenca','salarios','assiduidade','adiantamentos','feriasPlano','disciplinares','fundoManeio','reconciliacoes','apuramentosIva'];   // 'auditoria' é preservada
+  const collections = ['contadores','patients','appointments','queue','invoices','especialidades','prontuarios','receitas','medicamentos','vendas','despesas','funcionarios','alertas','emails','tratamentos','exames','tratamentosPrescritos','pedidosExame','encomendasOptica','ordensOptica','reqMaterial','resultadosExternos','atestados','empresas','seguradoras','camas','internamentos','cardex','administracoes','diarioEnfermagem','sinaisVitais','passagensTurno','turnosRecepcao','receitasOculos','relatoriosMedicos','consentimentos','recebimentosPlano','referenciacoes','beneficiarios','recebimentos','contasInt','tratamentosInt','movimentosStock','planos','internadosAtivos','users','config','requisicoes','transferencias','anexos','presenca','salarios','assiduidade','adiantamentos','pedidosRH','feriasPlano','disciplinares','fundoManeio','reconciliacoes','apuramentosIva'];   // 'auditoria' é preservada
   toast("⏳ A apagar todos os dados…", 60000);
   auditSuspended = true;
   try{
@@ -7645,7 +7934,7 @@ function ordemEditar(tipo, id){
 }
 function openOrdem(tipo, pacienteNid, apptId, intId, categoria, ext){
   if(el('modal-ordem')) el('modal-ordem').dataset.editId = '';
-  if(ext ? !ehRecepcao() : (!['admin','medico'].includes(currentUser.role) || !canSeePatient(pacienteNid))) return;
+  if(ext ? !ehRecepcao() : (currentUser.role==='enfermeiro' ? tipo!=='tratamento' : (!['admin','medico'].includes(currentUser.role) || !canSeePatient(pacienteNid)))) return;
   const m = el('modal-ordem'), ap = apptId ? appointments.find(x=>x.id===apptId) : null, espCtx = ap && ap.especialidadeId ? ap.especialidadeId : '';
   m.dataset.tipo = tipo; m.dataset.nid = pacienteNid; m.dataset.apptId = apptId||''; m.dataset.intId = intId||''; m.dataset.cat = categoria||''; m.dataset.espCtx = espCtx; m.dataset.esp = espCtx; m.dataset.ext = ext ? JSON.stringify(ext) : '';
   const cat = listaOrdem(tipo), isProc = categoria==='Procedimento';
@@ -7662,9 +7951,30 @@ function openOrdem(tipo, pacienteNid, apptId, intId, categoria, ext){
     ? (isProc ? 'O paciente segue para o Caixa, onde é emitido o documento. Só depois da confirmação no Caixa o procedimento pode ser realizado.' : 'O paciente segue para o Caixa, onde é emitido o documento. Só depois da confirmação no Caixa o tratamento pode ser iniciado.')
     : 'O paciente segue para o Caixa, onde é emitido o documento. Só depois da confirmação no Caixa os exames podem ser realizados.';
   el('ordem-confirm').textContent = isT ? (isProc ? 'Requisitar procedimento' : 'Prescrever') : 'Solicitar exames';
-  el('ordem-items').innerHTML = '';
+  el('ordem-items').innerHTML = ''; el('ordem-busca').value = ''; el('ordem-busca-res').style.display = 'none';
   addOrdemRow();
   openModal('modal-ordem');
+}
+function ordemNorm(t){ return String(t||'').normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase(); }
+function ordemBuscar(){
+  const m = el('modal-ordem'), q = ordemNorm(el('ordem-busca').value).trim(), box = el('ordem-busca-res');
+  if(q.length<2){ box.style.display = 'none'; box.innerHTML = ''; return; }
+  const ent = entidadeDoPagador(ordemPagadorModal(m)), tipo = m.dataset.tipo;
+  const achados = listaOrdem(tipo).filter(c=>ordemNorm(c.nome).includes(q) || ordemNorm(c.sector||c.setor||'').includes(q)).slice(0,15);
+  box.style.display = '';
+  box.innerHTML = achados.length ? achados.map(c=>`<div class="ord-hit" data-id="${esc(c.id)}" style="padding:7px 10px;cursor:pointer;border-bottom:1px solid #eee;" onclick="ordemAddPorId(this.dataset.id)">${esc(c.nome)} <span class="cell-sub">— ${fmtMZN(precoContratual(ent, tipo, c.id, c.preco))}</span></div>`).join('') : '<div class="cell-sub" style="padding:8px;">Nada encontrado.</div>';
+}
+function ordemAddPorId(id){
+  const rows = [...document.querySelectorAll('#ordem-items .ord-row')], tipo = el('modal-ordem').dataset.tipo;
+  const ja = rows.find(r=>r.querySelector('select').value===id);
+  if(ja){ const qi = ja.querySelector('input[type=number]'); if(qi && tipo==='tratamento'){ qi.value = (Number(qi.value)||1)+1; } else toast('Já está na lista.'); ordRecalc(); }
+  else {
+    let alvo = rows.find(r=>!r.dataset.tocada && r===rows[0] && rows.length===1 && r.querySelector('select').dataset.virgem!=='0');
+    if(!alvo){ addOrdemRow(); alvo = document.querySelector('#ordem-items .ord-row:last-child'); }
+    alvo.querySelector('select').value = id; alvo.querySelector('select').dataset.virgem = '0'; alvo.dataset.tocada = '1';
+    const sel = alvo.querySelector('select'); sel.dispatchEvent(new Event('change',{bubbles:true})); ordRecalc();
+  }
+  el('ordem-busca').value = ''; el('ordem-busca-res').style.display = 'none'; el('ordem-busca').focus();
 }
 function addOrdemRow(){
   const m = el('modal-ordem'), tipo = m.dataset.tipo, cat = listaOrdem(tipo), ent = entidadeDoPagador(ordemPagadorModal(m));
@@ -7687,10 +7997,11 @@ function ordRecalc(){
   });
   el('ordem-total').textContent = 'Total: ' + fmtMZN(total);
 }
-async function confirmOrdem(){
+async function confirmOrdem(){ return comTrinco('ordem', ()=>confirmOrdemImpl()); }
+async function confirmOrdemImpl(){
   const m = el('modal-ordem'), tipo = m.dataset.tipo, isT = tipo==='tratamento', ext = m.dataset.ext ? JSON.parse(m.dataset.ext) : null;
   let nid = m.dataset.nid;
-  if(ext){ if(!ehRecepcao()) return; } else if(!canSeePatient(nid)) return;
+  if(ext){ if(!ehRecepcao()) return; } else if(currentUser.role==='enfermeiro' ? tipo!=='tratamento' : !canSeePatient(nid)) return;
   const pg = ordemPagadorModal(m), ent = entidadeDoPagador(pg), cat = listaOrdem(tipo), itens = [], isProc = m.dataset.cat==='Procedimento';
   document.querySelectorAll('#ordem-items .ord-row').forEach(row=>{
     const c = cat.find(x=>x.id===row.querySelector('select').value), qi = row.querySelector('input[type=number]');
@@ -7799,7 +8110,7 @@ function ddContinuar(){
     const nome = el('dd-novo-nome').value.trim();
     if(!nome){ toast("⚠️ Indique o nome do paciente."); return; }
     ext.novo = {nome, idade:Number(el('dd-novo-idade').value)||null, sexo:el('dd-novo-sexo').value, contacto:el('dd-novo-contacto').value.trim(), docTipo:el('dd-novo-doctipo').value, docNum:el('dd-novo-docnum').value.trim()};
-    if(!docValido(ext.novo.docNum)){ toast("⚠️ Indique o documento de identificação do paciente."); return; }
+    if(!docOk(ext.novo.docNum)){ toast("⚠️ O documento indicado é demasiado curto. Corrija ou deixe em branco."); return; }
     if(!pacienteVerificar(ext.novo, '')) return;
   } else { nid = el('dd-paciente').value; if(!nid){ toast("⚠️ Escolha o paciente."); return; } }
   const sv = el('dd-servico').value;
@@ -7856,8 +8167,8 @@ function labRows(){
       <td class="cell-name">${esc(o.pacienteNome||'')}<div class="cell-sub">NID ${esc(String(o.pacienteNid||''))}${o.origemExterna?' · referido de '+esc(o.origemExterna.unidade||''):''}</div></td>
       <td>${esc(o.medicoNome||(o.origemExterna&&o.origemExterna.profissional)||'—')}${o.notas?`<div class="cell-sub">${esc(o.notas)}</div>`:''}</td>
       <td>${meus.map(i=>esc(i.nome)+(i.quantidade>1?' ×'+i.quantidade:'')+(i.resultado?' ✔':'')).join('<br>')}${(o.ficheiros||[]).length?`<div>${labFichLinks(o)}</div>`:''}${o.relatorio?`<div class="cell-sub">📝 Relatório de ${esc(o.relatorioPor||'')}</div>`:''}</td>
-      <td>${statusTag(o.estado)}${pago?`<div class="cell-sub">${feitos}/${meus.length} com resultado</div>`:''}${o.chapasEntreguesEm?`<div class="cell-sub">🩻 Chapas entregues a ${esc(o.chapasEntreguesA||'')} em ${fmtDate(o.chapasEntreguesEm)}</div>`:''}</td>
-      <td style="white-space:nowrap;">${pago ? `<button class="btn sm solid" onclick="openResultados('${o.id}')">${setorFeito(o,labSetor)?'Ver / corrigir':'Registar resultados'}</button> <button class="btn sm ghost" onclick="reimprimirOrdem('exame','${o.id}')">Imprimir</button>${rx&&setorFeito(o,labSetor)&&!o.chapasEntreguesEm?` <button class="btn sm" onclick="chapasEntregar('${o.id}')">🩻 Entregar chapas</button>`:''}` : `<span class="cell-sub">⏳ Aguarda pagamento no Caixa</span>`}</td></tr>`;
+      <td>${statusTag(o.estado)}${pago?`<div class="cell-sub">${feitos}/${meus.length} ${rx?'realizado(s)':'com resultado'}</div>`:''}${o.chapasEntreguesEm?`<div class="cell-sub">🩻 Chapas entregues a ${esc(o.chapasEntreguesA||'')} em ${fmtDate(o.chapasEntreguesEm)}</div>`:''}</td>
+      <td style="white-space:nowrap;">${pago ? `<button class="btn sm solid" onclick="openResultados('${o.id}')">${setorFeito(o,labSetor)?'Ver / corrigir':(rx?'Marcar como realizado':'Registar resultados')}</button> <button class="btn sm ghost" onclick="reimprimirOrdem('exame','${o.id}')">Imprimir</button>${!rx&&meus.some(i=>i.resultado&&exameSetor(i)==='Laboratório')?` <button class="btn sm" onclick="labImprimirResultados('${o.id}')">🖶 Resultados</button>`:''}${rx&&setorFeito(o,labSetor)&&!o.chapasEntreguesEm?` <button class="btn sm" onclick="chapasEntregar('${o.id}')">🩻 Entregar chapas</button>`:''}` : `<span class="cell-sub">⏳ Aguarda pagamento no Caixa</span>`}</td></tr>`;
   }).join('');
 }
 function labFiltrar(f){ labFiltro = f; render(); }
@@ -7871,7 +8182,7 @@ async function chapasEntregar(id){
 }
 const SETOR_INFO = {
   'Laboratório': {titulo:'Laboratório', desc:'Pedidos de exames dos médicos. Só aparecem para realizar depois de o Caixa confirmar o pagamento.', cat:true},
-  'Radiologia': {titulo:'Radiologia', desc:'Raios X, TAC, histerossalpingografia e outros exames de imagem pedidos pelos médicos. Aparecem depois do pagamento no Caixa; o resultado e o relatório voltam ao médico que pediu e as chapas entregam-se ao paciente externo.'},
+  'Radiologia': {titulo:'Radiologia', desc:'Raios X, TAC, histerossalpingografia e outros exames de imagem pedidos pelos médicos. Aparecem depois do pagamento no Caixa; marque o exame como realizado (não há resultados no sistema: as chapas não entram), faça o relatório quando necessário e entregue as chapas ao paciente externo.'},
   'Investigação': {titulo:'Investigação oftalmológica', desc:'OCT, campimetria, retinografia, cálculo de lente intra-ocular, pressão intra-ocular, pressão arterial e autorefracção. Aparecem depois do pagamento no Caixa; o resultado e o relatório voltam ao médico que pediu.'}
 };
 function viewSetor(setor){
@@ -7890,7 +8201,7 @@ function viewSetor(setor){
 }
 const viewLaboratorio = ()=>viewSetor('Laboratório');
 
-function podeGerirOrdem(o){ if(SETOR_ROLE[currentUser.role]) return pedidosExame.includes(o) && pedidoTemSetor(o, SETOR_ROLE[currentUser.role]); if(o.origemExterna) return ['admin','medico','enfermeiro'].includes(currentUser.role); return ['admin','medico'].includes(currentUser.role) && canSeePatient(o.pacienteNid); }
+function podeGerirOrdem(o){ if(currentUser.role==='enfermeiro' && tratamentosPrescritos.includes(o)) return true; if(SETOR_ROLE[currentUser.role]) return pedidosExame.includes(o) && pedidoTemSetor(o, SETOR_ROLE[currentUser.role]); if(o.origemExterna) return ['admin','medico','enfermeiro'].includes(currentUser.role); return ['admin','medico'].includes(currentUser.role) && canSeePatient(o.pacienteNid); }
 async function cancelarOrdem(tipo, id){
   const o = ordemLista(tipo).find(x=>x.id===id);
   if(!o || !(currentUser.role==='admin' || (o.medicoId && o.medicoId===currentUser.id) || (o.origemExterna && currentUser.role==='recepcao'))) return;
@@ -7924,15 +8235,43 @@ async function concluirTratamento(id){
   if(semBaixa) audit('conclusao_sem_baixa_stock', 'Tratamento', o.numero||id, 'Concluído sem baixar o stock de suprimentos');
   toast(baixas.length && !semBaixa ? "✅ Tratamento concluído. Suprimentos baixados do stock." : "✅ Tratamento concluído.");
 }
+/* ---- Laboratório: valores de referência (unidade e limites sugeridos; o técnico pode corrigir em cada linha) ---- */
+const LAB_REF = [
+  [/glicemia|glicose|glucose/, 'GLU2','mmol/L','4.89-6.9'], [/creatinina/, 'CREJ2','umol/L','76.4-110.0'], [/acido urico|uricemia/, 'UA2','umol/L','240-324.0'],
+  [/aspartato|\bast\b|\btgo\b/, 'ASTL','U/L','36.6-52.8'], [/alanina|\balt\b|\btgp\b/, 'ALTL','U/L','40.2-57.6'], [/colesterol/, 'CHO2A','mmol/L','2.06-2.82'],
+  [/bilirrubina.*direct|direct.*bilirrubina/, 'BILD2','Umol/L','10.0-16.6'], [/bilirrubina/, 'BILT3','Umol/L','13.4-19.4'], [/proteina/, 'TP2M','g/L','64.0-83.0'],
+  [/ureia|\burea\b/, 'URSL','mmol/L','2.1-7.1'], [/trigliceri/, 'TGML','mg/dl','0.0-150.0'], [/albumina/, 'ALBM','g/L','26.4-37.8'], [/fosfatase alcalina|alkalin/, 'PASL','g/L','0-270']
+];
+function labRef(nome){
+  const n = String(nome||'').normalize('NFD').replace(/[̀-ͯ]/g,'').toLowerCase(), r = LAB_REF.find(x=>x[0].test(n));
+  return r ? {abrev:r[1], un:r[2], lim:r[3], grupo:'Bioquímica'} : {abrev:'', un:'', lim:'', grupo:''};
+}
+const RX_FEITO = 'Realizado (chapa de raio X)';
 function openResultados(id){
   const o = pedidosExame.find(x=>x.id===id);
   if(!o || !podeGerirOrdem(o)) return;
   if(!['Pago','Concluído'].includes(o.estado)){ toast("⚠️ Os resultados só se registam depois do pagamento no Caixa."); return; }
   el('modal-resultados').dataset.id = id;
   const meuSetor = setorDoUtilizador(), comRel = (o.itens||[]).some(i=>exameSetor(i)!=='Laboratório');
-  el('resultados-body').innerHTML = `<div class="muted-note" style="margin-bottom:10px;">Paciente examinado: <b>${esc(o.pacienteNome||'')}</b> · NID ${esc(String(o.pacienteNid||''))}</div>` + o.itens.map((it,i)=> (meuSetor && exameSetor(it)!==meuSetor) ? '' : `<div class="field"><label>${esc(it.nome)}</label><textarea id="rs-${i}" placeholder="Resultado / valores">${esc(it.resultado||'')}</textarea></div>`).join("") +
+  const meus = (o.itens||[]).map((it,i)=>({it,i})).filter(x=>!(meuSetor && exameSetor(x.it)!==meuSetor)), temLab = meus.some(x=>exameSetor(x.it)==='Laboratório');
+  const linha = ({it,i})=>{
+    const st = exameSetor(it);
+    if(st==='Radiologia') return `<div class="field"><label style="display:flex;gap:8px;align-items:center;font-weight:600;"><input type="checkbox" id="rx-ok-${i}" style="width:auto;" ${it.resultado?'checked':''}> ${esc(it.nome)} — exame realizado</label><div class="cell-sub">Não precisa de resultado: as chapas de raio X não entram no sistema (entregam-se ao paciente).</div></div>`;
+    if(st==='Laboratório'){
+      const rf = labRef(it.nome), un = it.resultadoUnidade!==undefined ? it.resultadoUnidade : rf.un, lim = it.resultadoLimites!==undefined ? it.resultadoLimites : rf.lim;
+      return `<div class="card" style="padding:10px;margin-bottom:8px;"><div style="font-weight:600;margin-bottom:4px;">${esc(it.nome)}${it.abrev||rf.abrev?` <span class="cell-sub">(${esc(it.abrev||rf.abrev)})</span>`:''}</div>
+        <div class="field-row"><div class="field" style="flex:2 1 160px;"><label>Valor / resultado</label><textarea id="rs-${i}" rows="1" placeholder="Valor ou texto">${esc(it.resultado||'')}</textarea></div>
+          <div class="field" style="max-width:110px;"><label>Unidade</label><input id="rsu-${i}" type="text" value="${esc(un)}"></div><div class="field" style="max-width:130px;"><label>Limites</label><input id="rsl-${i}" type="text" value="${esc(lim)}"></div></div>
+        <div class="field" style="margin:0;"><label>📎 Ou carregar o ficheiro deste exame (PDF, Excel, Word ou foto · máx. 600 KB)</label><input id="rsf-${i}" type="file" accept=".pdf,.xls,.xlsx,.csv,.doc,.docx,image/*">
+          ${it.ficheiro?`<div class="cell-sub" style="margin-top:3px;">Actual: <a href="#" onclick="anexoVer('${it.ficheiro.id}');return false;">📎 ${esc(it.ficheiro.nome)}</a> <label style="font-weight:400;"><input type="checkbox" id="rsfx-${i}" style="width:auto;"> remover</label></div>`:''}</div></div>`;
+    }
+    return `<div class="field"><label>${esc(it.nome)}</label><textarea id="rs-${i}" placeholder="Resultado / valores">${esc(it.resultado||'')}</textarea></div>`;
+  };
+  el('resultados-body').innerHTML = `<div class="muted-note" style="margin-bottom:10px;">Paciente examinado: <b>${esc(o.pacienteNome||'')}</b> · NID ${esc(String(o.pacienteNid||''))}</div>` +
+    (temLab ? `<div class="field-row"><div class="field"><label>Tipo de amostra</label><input id="rs-amostra" type="text" value="${esc(o.amostra||'Sangue')}"></div><div class="field"><label>Data da análise</label><input id="rs-dataan" type="date" value="${esc(o.dataAnalise||todayStr())}"></div><div class="field" style="max-width:120px;"><label>Hora</label><input id="rs-horaan" type="time" value="${esc(o.horaAnalise||'')}"></div></div>` : '') +
+    meus.map(linha).join("") +
     (comRel ? `<div class="field"><label>📝 Relatório (opcional — para os casos em que é necessário)</label><textarea id="rs-relatorio" placeholder="Descrição / conclusão do exame">${esc(o.relatorio||'')}</textarea></div>` : '') +
-    `<div class="field" style="margin-top:8px;"><label>📎 Ficheiro com o resultado — fica associado a <b>${esc(o.pacienteNome||'')}</b> (PDF, Excel ou Word · máx. 600 KB)</label>
+    `<div class="field" style="margin-top:8px;"><label>📎 Ficheiro geral do pedido — fica associado a <b>${esc(o.pacienteNome||'')}</b> (PDF, Excel ou Word · máx. 600 KB)</label>
       <div class="row-flex" style="gap:8px;"><input id="rs-file" type="file" accept=".pdf,.xls,.xlsx,.csv,.doc,.docx,image/*"><button class="btn sm" type="button" onclick="labFicheiroAnexar('${o.id}')">Anexar ficheiro</button></div>
       <div id="rs-ficheiros" style="margin-top:6px;">${labFichLinks(o, true)}</div>
       <label style="display:flex;gap:6px;align-items:center;font-size:12.5px;margin-top:6px;"><input type="checkbox" id="rs-concluir-fich" style="width:auto;"> Os resultados estão no(s) ficheiro(s) anexado(s) — concluir o pedido</label></div>`;
@@ -7943,21 +8282,170 @@ async function saveResultados(){
   if(!o || !podeGerirOrdem(o) || !['Pago','Concluído'].includes(o.estado)) return;
   const agora = new Date().toISOString();
   const ckf = !!(el('rs-concluir-fich') && el('rs-concluir-fich').checked && (o.ficheiros||[]).length);
-  const itens = o.itens.map((it,i)=>{
-    if(!el('rs-'+i)) return it;   // item de outro sector: não se mexe
-    let r = el('rs-'+i).value.trim(); if(!r && ckf) r = 'Ver ficheiro anexado';
-    return {...it, resultado: r, resultadoPor: r ? (r===(it.resultado||'') ? (it.resultadoPor||currentUser.nome) : currentUser.nome) : '', resultadoEm: r ? (r===(it.resultado||'') ? (it.resultadoEm||agora) : agora) : ''};
-  });
+  const itens = [];
+  for(let i=0;i<o.itens.length;i++){
+    const it = o.itens[i], st = exameSetor(it);
+    if(st==='Radiologia' && el('rx-ok-'+i)){
+      const r = el('rx-ok-'+i).checked ? RX_FEITO : '';
+      itens.push({...it, resultado:r, resultadoPor: r ? (it.resultado ? (it.resultadoPor||currentUser.nome) : currentUser.nome) : '', resultadoEm: r ? (it.resultado ? (it.resultadoEm||agora) : agora) : ''});
+      continue;
+    }
+    if(!el('rs-'+i)){ itens.push(it); continue; }   // item de outro sector: não se mexe
+    let r = el('rs-'+i).value.trim(), extra = {};
+    if(st==='Laboratório'){
+      extra = {resultadoUnidade:el('rsu-'+i).value.trim(), resultadoLimites:el('rsl-'+i).value.trim(), abrev:it.abrev||labRef(it.nome).abrev};
+      const fi = el('rsf-'+i) && el('rsf-'+i).files && el('rsf-'+i).files[0];
+      if(fi){
+        try{ const a = await labFicheiroPreparar(fi); const aid = await Store.addDoc('anexos', {...a, refTipo:'resultado', pedidoId:id, itemIdx:i, pacienteNid:o.pacienteNid, pacienteNome:o.pacienteNome||'', por:currentUser.nome, em:agora}); extra.ficheiro = {id:aid, nome:a.nome, mime:a.mime}; if(!r) r = 'Ver ficheiro anexado'; }
+        catch(e){ toast('⚠️ '+it.nome+': '+e.message); return; }
+      } else if(it.ficheiro && !(el('rsfx-'+i) && el('rsfx-'+i).checked)) extra.ficheiro = it.ficheiro;
+      else if(it.ficheiro){ extra.ficheiro = null; if(r==='Ver ficheiro anexado') r = ''; }
+    }
+    if(!r && ckf) r = 'Ver ficheiro anexado';
+    const base = {...it, ...extra}; if(base.ficheiro===null) delete base.ficheiro;
+    itens.push({...base, resultado: r, resultadoPor: r ? (r===(it.resultado||'') ? (it.resultadoPor||currentUser.nome) : currentUser.nome) : '', resultadoEm: r ? (r===(it.resultado||'') ? (it.resultadoEm||agora) : agora) : ''});
+  }
   const completo = itens.every(i=>i.resultado);
   const upd = {itens, estado: completo ? 'Concluído' : 'Pago'};
+  if(o.itens.some((it,i)=>(it.resultado||'')!==(itens[i].resultado||'')) && itens.some(i=>i.resultado && i.resultado!==RX_FEITO)){ upd.vistoMedico = false; upd.resultadoNovoEm = agora; upd.resultadoNovoPor = currentUser.nome; }
+  if(el('rs-amostra')){ upd.amostra = el('rs-amostra').value.trim(); upd.dataAnalise = el('rs-dataan').value; upd.horaAnalise = el('rs-horaan').value; }
   if(el('rs-relatorio')){ const rel = el('rs-relatorio').value.trim(); if(rel!==(o.relatorio||'')){ upd.relatorio = rel; upd.relatorioPor = rel ? currentUser.nome : ''; upd.relatorioEm = rel ? agora : ''; } }
   await Store.setDoc('pedidosExame', id, upd);
   closeModal('modal-resultados');
-  toast(completo ? "✅ Resultados registados — pedido concluído." : "✅ Resultados guardados (há exames ainda sem resultado).");
+  toast(completo ? "✅ Registado — pedido concluído." : "✅ Guardado (há exames ainda por concluir).");
+}
+/* documento de resultados do laboratório (modelo da clínica: parâmetros, abreviatura, resultado, unidades, limites) */
+function labResultadosPodeVer(o){ return !!currentUser && (['admin','laboratorio','recepcao'].includes(currentUser.role) || (currentUser.role==='medico' && canSeePatient(o.pacienteNid))); }
+function renderLabDoc(o){
+  const pc = patientByNid(o.pacienteNid) || {}, lab = (o.itens||[]).filter(i=>exameSetor(i)==='Laboratório' && i.resultado);
+  const grupos = {}; lab.forEach(i=>{ const rf = labRef(i.nome), g = rf.grupo || 'Análises'; (grupos[g] = grupos[g]||[]).push({i, rf}); });
+  const th = 'background:#8a8f99;color:#fff;padding:4px 8px;text-align:center;font-size:12px;', td = 'padding:4px 8px;font-size:12.5px;';
+  const dt = o.dataAnalise || ((lab[0]||{}).resultadoEm||'').slice(0,10) || o.data;
+  return `<div class="doc" style="font-size:13px;">${docHeader('Resultados de análises', o.numero||'', o.data)}
+    <div style="display:flex;justify-content:space-between;margin-top:8px;"><div>NOME DO PACIENTE: <b>${esc(o.pacienteNome||pc.nome||'')}</b></div><div>IDADE: <b>${esc(String(pc.idade||''))}</b> &nbsp;&nbsp; ${esc((pc.sexo||'').slice(0,1).toUpperCase())}</div></div>
+    <div style="display:flex;justify-content:space-between;margin:4px 0 12px;"><div>TIPO DE AMOSTRA: <b>${esc((o.amostra||'Sangue').toUpperCase())}</b></div><div>DATA DE ANÁLISE: <b>${dt?fmtDate(dt):''}</b></div><div>${esc(o.horaAnalise||'______')} HORAS</div></div>
+    ${Object.keys(grupos).map(g=>`<div style="font-weight:600;margin-top:8px;">${esc(g.toUpperCase())}</div><table style="width:100%;border-collapse:collapse;"><thead><tr><th style="${th}text-align:left;">PARÂMETROS</th><th style="${th}">ABREV.</th><th style="${th}">RESULTADOS</th><th style="${th}">UNIDADES</th><th style="${th}">LIMITES</th></tr></thead><tbody>
+      ${grupos[g].map(({i,rf},k)=>`<tr style="background:${k%2?'#fff':'#e4e6ea'};"><td style="${td}">${esc(i.nome)}</td><td style="${td}text-align:center;">${esc(i.abrev||rf.abrev||'')}</td><td style="${td}text-align:center;"><b>${i.ficheiro&&i.resultado==='Ver ficheiro anexado'?'ver ficheiro':esc(i.resultado)}</b></td><td style="${td}text-align:center;">${esc(i.resultadoUnidade!==undefined?i.resultadoUnidade:rf.un)}</td><td style="${td}text-align:center;">${esc(i.resultadoLimites!==undefined?i.resultadoLimites:rf.lim)}</td></tr>`).join('')}</tbody></table>`).join('') || '<div class="cell-sub" style="margin:12px 0;">Sem resultados de laboratório registados.</div>'}
+    <div style="text-align:center;margin-top:36px;">O analista clínico<div style="height:34px;"></div><div style="border-top:1px solid #000;width:60%;margin:0 auto;padding-top:2px;font-size:11px;">${esc((lab[0]||{}).resultadoPor||'')}</div></div>
+    ${docFooter(currentUser.nome)}</div>`;
+}
+function labImprimirResultados(id){
+  const o = pedidosExame.find(x=>x.id===id); if(!o || !labResultadosPodeVer(o)) return;
+  if(!(o.itens||[]).some(i=>exameSetor(i)==='Laboratório' && i.resultado)){ toast('⚠️ Ainda não há resultados de laboratório para imprimir.'); return; }
+  printDoc(renderLabDoc(o));
 }
 function reimprimirOrdem(tipo, id){
   const o = ordemLista(tipo).find(x=>x.id===id);
   if(o && (o.origemExterna || canSeePatient(o.pacienteNid))) printDoc(renderOrdemDoc(tipo, o));
+}
+
+/* ================= ATESTADO DE DOENÇA: o médico emite; só se imprime no Caixa depois de pago (valor fixo, todos os pacientes) ================= */
+const ATESTADO_VALOR = 200;
+const atestadoInv = a => invoices.find(i=>i.id===a.invoiceId);
+const atestadoPago = a => { const i = atestadoInv(a); return !!i && i.estado==='Pago'; };
+function atestadoEstadoTxt(a){ const i = atestadoInv(a); return !i ? 'Sem factura' : i.estado==='Pago' ? 'Pago — pode ser impresso no Caixa' : i.estado==='Anulada' ? 'Anulado' : 'Aguarda pagamento no Caixa'; }
+function atestadoForm(nid, apptId){
+  if(!['medico','admin'].includes(currentUser.role) || !canSeePatient(nid)) return;
+  const pc = patientByNid(nid) || {}, ap = apptId ? appointments.find(x=>x.id===apptId) : null, c = configDoc || {};
+  gmodal('Atestado de doença — '+(pc.nome||''), [
+    {id:'cargo', label:'(2) Categoria / cargo do médico', val:'Médico'},
+    {id:'unidade', label:'(3) Prestando serviço em', val:c.nome||'Clínica Boa Visão'},
+    {id:'bi', label:'Bilhete de Identidade nº (do paciente)', val:pc.docNum||pc.bi||''},
+    {id:'bilocal', label:'Passado pelo arquivo de identificação de', val:''},
+    {id:'bidata', label:'Passado em (data)', type:'date', val:''},
+    {id:'servico', label:'Observado na consulta (ou serviço) de', val:ap?ap.especialidadeNome||'':''},
+    {id:'ate', label:'Provavelmente impossibilitado de comparecer ao serviço até ao dia *', type:'date', val:somaDias(todayStr(), 2)},
+    {id:'junta', label:'(5) Deve ser presente à Junta Provincial de Saúde de', val:'', },
+    {id:'declaro', label:'(6) A pedido expresso do doente declaro (texto livre / observação)', type:'textarea', rows:2, val:''},
+    {id:'local', label:'Local de emissão', val:c.cidade||'Mocuba'}
+  ], 'Emitir atestado (200 MZN — segue para o Caixa)', async v=>{
+    return comTrinco('atestado', async ()=>{
+      if(!v.ate || v.ate<todayStr()){ toast('⚠️ Indique a data até à qual o paciente fica impossibilitado (hoje ou depois).'); return false; }
+      if(atestados.some(x=>String(x.pacienteNid)===String(nid) && x.data===todayStr() && atestadoInv(x) && atestadoInv(x).estado!=='Anulada' && !x.cancelado && x.ate===v.ate)){ toast('⚠️ Já foi emitido hoje um atestado para este paciente com a mesma data.'); return false; }
+      const numero = await docSeq('AT'), agora = new Date().toISOString();
+      const aid = await Store.addDoc('atestados', {numero, pacienteNid:String(nid), pacienteNome:pc.nome||'', pacienteIdade:pc.idade||'', pacienteSexo:pc.sexo||'', apptId:apptId||'', medicoId:currentUser.id, medicoNome:currentUser.nome, data:todayStr(), criadoEm:agora,
+        cargo:v.cargo.trim(), unidade:v.unidade.trim(), bi:v.bi.trim(), bilocal:v.bilocal.trim(), bidata:v.bidata||'', servico:v.servico.trim(), ate:v.ate, junta:v.junta.trim(), declaro:v.declaro.trim(), local:v.local.trim(), valor:ATESTADO_VALOR});
+      const invId = await Store.addDoc('invoices', {numero:'', pacienteNid:String(nid), pacienteNome:pc.nome||'', tipo:'Atestado', categoria:'Atestado', servico:'Atestado de doença '+numero,
+        itens:[{nome:'Atestado de doença', quantidade:1, precoUnit:ATESTADO_VALOR, subtotal:ATESTADO_VALOR}], valor:ATESTADO_VALOR, precoReferencia:ATESTADO_VALOR, valorEntidade:0, valorPaciente:ATESTADO_VALOR, pagador:{tipo:'individual'},
+        metodo:'', estado:'Pendente', data:todayStr(), atestadoId:aid});
+      await Store.setDoc('atestados', aid, {invoiceId:invId});
+      audit('atestado_emitido','Atestado',numero,`${pc.nome||''} · ${fmtMZN(ATESTADO_VALOR)} · até ${v.ate}`);
+      toast(`✅ Atestado ${numero} emitido. O paciente paga ${fmtMZN(ATESTADO_VALOR)} no Caixa, onde o atestado é impresso.`, 7000);
+    });
+  }, 'O atestado só é impresso <b>no Caixa</b>, depois de o paciente pagar <b>'+fmtMZN(ATESTADO_VALOR)+'</b> — valor igual para todos os pacientes (seguros e empresas incluídos).');
+}
+function cardAtestados(nid){
+  const l = atestados.filter(x=>String(x.pacienteNid)===String(nid)).sort((a,b)=>(b.criadoEm||'').localeCompare(a.criadoEm||''));
+  if(!l.length || !['medico','admin','recepcao'].includes(currentUser.role)) return '';
+  return `<div class="card" style="margin-top:14px;"><h3>Atestados de doença</h3>${l.map(a=>`<div class="row-flex" style="justify-content:space-between;gap:8px;margin:4px 0;font-size:13px;"><span>${esc(a.numero)} · ${fmtDate(a.data)} · até ${fmtDate(a.ate)} · ${esc(a.medicoNome||'')}</span><span><span class="tag ${atestadoPago(a)?'green':'amber'}">${esc(atestadoEstadoTxt(a))}</span> ${ehRecepcao()&&atestadoPago(a)?`<button class="btn sm" onclick="atestadoImprimir('${a.id}')">🖶 Imprimir</button>`:''}</span></div>`).join('')}</div>`;
+}
+function cardAtestadosCaixa(){
+  const l = atestados.filter(a=>atestadoInv(a) && atestadoInv(a).estado!=='Anulada').sort((a,b)=>(b.criadoEm||'').localeCompare(a.criadoEm||'')).slice(0,15);
+  if(!l.length) return '';
+  return `<div class="card" style="margin-bottom:14px;"><h3>Atestados de doença</h3><div class="csub">Só se imprimem depois de pagos (${fmtMZN(ATESTADO_VALOR)}, todos os pacientes).</div>
+    <div class="table-wrap"><table><thead><tr><th>Nº</th><th>Paciente</th><th>Médico</th><th>Estado</th><th></th></tr></thead><tbody>${l.map(a=>{ const i = atestadoInv(a); return `<tr><td>${esc(a.numero)}<div class="cell-sub">${fmtDate(a.data)}</div></td><td class="cell-name">${esc(a.pacienteNome||'')}</td><td>${esc(a.medicoNome||'')}</td><td><span class="tag ${atestadoPago(a)?'green':'amber'}">${esc(atestadoEstadoTxt(a))}</span></td><td>${atestadoPago(a)?`<button class="btn sm solid" onclick="atestadoImprimir('${a.id}')">🖶 Imprimir</button>`:`<button class="btn sm" onclick="openPagamento('${i.id}')">Receber ${fmtMZN(ATESTADO_VALOR)}</button>`}</td></tr>`; }).join('')}</tbody></table></div></div>`;
+}
+function atestadoImprimir(id){
+  const a = atestados.find(x=>x.id===id); if(!a || !ehRecepcao()) return;
+  if(!atestadoPago(a)){ toast('⚠️ O atestado só se imprime depois de pago no Caixa.'); return; }
+  audit('atestado_impresso','Atestado',a.numero,a.pacienteNome||'');
+  printDoc(renderAtestadoDoc(a));
+}
+function renderAtestadoDoc(a){
+  const ln = (v,w)=>`<span style="display:inline-block;min-width:${w||120}px;border-bottom:1px solid #000;padding:0 4px;">${v?esc(v):'&nbsp;'}</span>`, d = x=>x?fmtDate(x):'', dt = (a.data||todayStr()).split('-');
+  const meses = ['janeiro','fevereiro','março','abril','maio','junho','julho','agosto','setembro','outubro','novembro','dezembro'], inv = atestadoInv(a);
+  const bx = 'border:2px solid #000;';
+  return `<div class="doc" style="font-size:12.5px;line-height:2;">
+    <div style="${bx}">
+      <table style="width:100%;border-collapse:collapse;"><tr><td style="width:50%;padding:10px;border-right:2px solid #000;"><img class="doc-logo" src="${LOGO_B64}" alt="logo" style="max-height:60px;"></td><td style="text-align:center;font-size:18px;font-weight:700;">ATESTADO DE DOENÇA</td></tr></table>
+      <div style="border-top:2px solid #000;padding:12px 16px;">
+        Eu, (1) ${ln(a.medicoNome,330)}<br>(2) ${ln(a.cargo,140)} prestando serviço em (3) ${ln(a.unidade,220)}<br>
+        Declaro por minha honra que (4) ${ln(a.pacienteNome,330)}<br>
+        titular do Bilhete de Identidade nº ${ln(a.bi,150)} passado pelo arquivo de identificação de ${ln(a.bilocal,120)} em ${ln(d(a.bidata),90)}<br>
+        foi hoje por mim observado na consulta (ou serviço) de ${ln(a.servico,200)}<br>
+        tendo constatado que estará provavelmente impossibilitado de comparecer ao serviço até ao dia ${ln(d(a.ate),100)}. (5) pelo que deve ser presente Junta Provincial de Saúde ${ln(a.junta,180)}<br>
+        A pedido expresso do doente declaro (6) ${ln(a.declaro,300)}<br>
+        <div style="text-align:right;">${ln(a.local,110)}, ${dt[2]} de ${meses[Number(dt[1])-1]} de ${dt[0]}</div>
+        <div style="text-align:center;margin-top:10px;">(7) ${ln('',260)}<div style="font-size:11px;line-height:1.3;">${esc(a.medicoNome||'')}</div></div>
+      </div>
+      <div style="border-top:2px solid #000;padding:12px 16px;text-align:center;">Reconheço a assinatura supra como sendo duma entidade autorizada a emitir este atestado<br>${ln('',140)} de ${ln('',100)} de 20${ln('',30)}<br><br>O médico chefe<br>(8) ${ln('',260)}</div>
+      <div style="border-top:2px solid #000;padding:8px 12px;text-align:center;font-size:11px;line-height:1.4;">Este atestado só é válido mediante a assinatura do médico chefe desse hospital e carimbo usado nessa instituição</div>
+    </div>
+    <div style="font-size:10px;margin-top:6px;">Atestado ${esc(a.numero)} · ${inv&&inv.numero?'Documento '+esc(inv.numero)+' · ':''}pago no Caixa · impresso por ${esc(currentUser.nome)} em ${fmtDate(todayStr())}</div></div>`;
+}
+
+/* ---- Resultados de exames: do nosso laboratório (avisam o médico) e de laboratórios externos (lançados pelo médico) ---- */
+const resultadoExtPode = nid => !!currentUser && (currentUser.role==='admin' || currentUser.role==='medico') && canSeePatient(nid);
+async function resultadoVisto(id){
+  const o = pedidosExame.find(x=>x.id===id); if(!o || !(currentUser.role==='admin' || o.medicoId===currentUser.id)) return;
+  await Store.setDoc('pedidosExame', id, {vistoMedico:true, vistoMedicoEm:new Date().toISOString(), vistoMedicoPor:currentUser.nome});
+}
+function resultadosNovosDoMedico(){
+  if(!currentUser || !['medico','admin'].includes(currentUser.role)) return [];
+  return pedidosExame.filter(o=>o.vistoMedico===false && o.resultadoNovoEm && o.estado!=='Cancelado' && (currentUser.role==='admin' || o.medicoId===currentUser.id));
+}
+function resultadoExtForm(nid, id){
+  if(!resultadoExtPode(nid)) return;
+  const o = id ? resultadosExternos.find(x=>x.id===id) : null, p = patientByNid(nid);
+  gmodal(o ? 'Corrigir resultado externo' : 'Resultado de exame feito noutro laboratório', [
+    {id:'data', label:'Data do exame *', type:'date', val:o?o.data:todayStr()},
+    {id:'lab', label:'Laboratório / unidade onde foi feito *', val:o?o.laboratorio:''},
+    {id:'texto', label:'Exames e resultados * (uma linha por exame, ex.: Hemoglobina: 12,5 g/dL)', type:'textarea', rows:6, val:o?(o.itens||[]).map(i=>i.nome+': '+i.resultado).join('\n'):''},
+    {id:'obs', label:'Observação / interpretação (opcional)', type:'textarea', rows:2, val:o?o.obs:''},
+    {id:'ficheiro', label:'Ficheiro do resultado (foto ou PDF, opcional)', type:'file', accept:'image/*,application/pdf'}
+  ], o?'Guardar correcção':'Guardar no prontuário', async v=>{
+    if(!v.data || !v.lab.trim()){ toast('⚠️ Indique a data e o laboratório.'); return false; }
+    if(v.data>todayStr()){ toast('⚠️ A data do exame não pode estar no futuro.'); return false; }
+    const itens = v.texto.split('\n').map(l=>l.trim()).filter(Boolean).map(l=>{ const k = l.indexOf(':'); return k>0 ? {nome:l.slice(0,k).trim(), resultado:l.slice(k+1).trim()} : {nome:l, resultado:''}; });
+    if(!itens.length){ toast('⚠️ Escreva pelo menos um exame com o resultado.'); return false; }
+    if(itens.some(i=>!i.resultado) && !v.ficheiro && !confirm('Há exames sem resultado escrito. Guardar mesmo assim?')) return false;
+    const doc = {pacienteNid:String(nid), pacienteNome:p?p.nome:'', data:v.data, laboratorio:v.lab.trim(), itens, obs:v.obs.trim()};
+    if(v.ficheiro){ const a = await labFicheiroPreparar(v.ficheiro); doc.anexoId = await Store.addDoc('anexos', {...a, refTipo:'resultado', pacienteNid:String(nid), pacienteNome:doc.pacienteNome, por:currentUser.nome, em:new Date().toISOString()}); doc.anexoNome = a.nome; }
+    if(o){ await Store.setDoc('resultadosExternos', o.id, {...doc, editadoPor:currentUser.nome, editadoEm:new Date().toISOString()}); }
+    else await Store.addDoc('resultadosExternos', {...doc, por:currentUser.nome, porId:currentUser.id, medicoId:currentUser.id, criadoEm:new Date().toISOString()});
+    audit(o?'resultado_externo_corrigido':'resultado_externo','Resultado externo',doc.laboratorio,`${doc.pacienteNome} · ${itens.map(i=>i.nome).join(', ').slice(0,120)}`);
+    toast('✅ Resultado guardado no prontuário.');
+  }, p ? `Paciente: <b>${esc(p.nome)}</b> · NID ${esc(String(nid))}` : '');
 }
 function cardOrdens(nid){
   const desc = (a,b)=>(b.criadoEm||'').localeCompare(a.criadoEm||'');
@@ -7979,13 +8467,21 @@ function cardOrdens(nid){
     let acao = '';
     if(o.estado==='Aguarda pagamento') acao = `<span class="cell-sub">⏳ Aguarda pagamento no Caixa — ainda não pode ser realizado</span>${ordemEditavel('exame',o)?`<button class="btn sm solid" onclick="ordemEditar('exame','${o.id}')">✎ Editar</button>`:''}${meuOuAdmin(o)?`<button class="btn sm" onclick="cancelarOrdem('exame','${o.id}')">Cancelar</button>`:''}`;
     else if(['Pago','Concluído'].includes(o.estado)) acao = podeGerirOrdem(o) ? `<button class="btn sm ${o.estado==='Pago'?'solid':''}" onclick="openResultados('${o.id}')">${o.estado==='Pago'?'Registar resultados':'Editar resultados'}</button>` : '';
-    const res = ['Pago','Concluído'].includes(o.estado) ? `<div class="tl-body" style="margin-top:4px;">${o.itens.map(i=>`<div><b>${esc(i.nome)}:</b> ${i.resultado?esc(i.resultado):'<span class="cell-sub">resultado por registar</span>'}</div>`).join("")}${(o.ficheiros||[]).length?`<div style="margin-top:3px;">${labFichLinks(o)}</div>`:''}${o.relatorio?`<div style="margin-top:4px;"><b>📝 Relatório</b> <span class="cell-sub">(${esc(o.relatorioPor||'')})</span><div>${esc(o.relatorio)}</div></div>`:''}${o.chapasEntreguesEm?`<div class="cell-sub">🩻 Chapas entregues a ${esc(o.chapasEntreguesA||'')} em ${fmtDate(o.chapasEntreguesEm)}</div>`:''}</div>` : '';
+    const novo = o.vistoMedico===false && (o.medicoId===currentUser.id || currentUser.role==='admin') && o.resultadoNovoEm ? `<div class="muted-note" style="margin-top:4px;border-color:var(--accent,#0a7);">🆕 Novo resultado registado por ${esc(o.resultadoNovoPor||'laboratório')} em ${new Date(o.resultadoNovoEm).toLocaleString('pt-PT')} <button class="btn sm" onclick="resultadoVisto('${o.id}')">Marcar como visto</button></div>` : '';
+    const res = novo + (['Pago','Concluído'].includes(o.estado) ? `<div class="tl-body" style="margin-top:4px;">${o.itens.map(i=>`<div><b>${esc(i.nome)}:</b> ${i.resultado?esc(i.resultado):(exameSetor(i)==='Radiologia'?'<span class="cell-sub">por realizar (chapa — não tem resultado no sistema)</span>':'<span class="cell-sub">resultado por registar</span>')}${i.ficheiro?` <a href="#" onclick="anexoVer('${i.ficheiro.id}');return false;">📎</a>`:''}${i.resultadoUnidade?` <span class="cell-sub">${esc(i.resultadoUnidade)}${i.resultadoLimites?' · ref. '+esc(i.resultadoLimites):''}</span>`:''}</div>`).join("")}${(o.ficheiros||[]).length?`<div style="margin-top:3px;">${labFichLinks(o)}</div>`:''}${o.relatorio?`<div style="margin-top:4px;"><b>📝 Relatório</b> <span class="cell-sub">(${esc(o.relatorioPor||'')})</span><div>${esc(o.relatorio)}</div></div>`:''}${o.chapasEntreguesEm?`<div class="cell-sub">🩻 Chapas entregues a ${esc(o.chapasEntreguesA||'')} em ${fmtDate(o.chapasEntreguesEm)}</div>`:''}</div>` : '');
     return `<div class="ord-card">${cab(o)}${o.notas?`<div class="cell-sub" style="margin-top:3px;">Indicação: ${esc(o.notas)}</div>`:''}${res}
-      <div class="row-flex" style="margin-top:6px;flex-wrap:wrap;">${acao}<button class="btn sm ghost" onclick="reimprimirOrdem('exame','${o.id}')">🖶</button></div></div>`;
+      <div class="row-flex" style="margin-top:6px;flex-wrap:wrap;">${acao}<button class="btn sm ghost" onclick="reimprimirOrdem('exame','${o.id}')">🖶</button>${o.itens.some(i=>i.resultado&&exameSetor(i)==='Laboratório')?`<button class="btn sm" onclick="labImprimirResultados('${o.id}')">🖶 Resultados</button>`:''}</div></div>`;
   }).join("") || `<div class="empty">Sem exames solicitados.</div>`;
+  const podeExt = resultadoExtPode(nid);
+  const extHtml = resultadosExternos.filter(x=>String(x.pacienteNid)===String(nid)).sort((a,b)=>(b.data||'').localeCompare(a.data||'')).map(o=>`<div class="ord-card"><div class="cell-name" style="font-size:12.8px;">🏥 ${esc(o.laboratorio||'Outro laboratório')} <span class="tag grey">externo</span></div>
+    <div class="cell-sub">${fmtDate(o.data)} · registado por ${esc(o.por||'')}${o.editadoPor?' · corrigido por '+esc(o.editadoPor):''}</div>
+    <div class="tl-body" style="margin-top:4px;">${(o.itens||[]).map(i=>`<div><b>${esc(i.nome)}:</b> ${esc(i.resultado||'—')}</div>`).join('')}${o.obs?`<div class="cell-sub">${esc(o.obs)}</div>`:''}${o.anexoId?`<div style="margin-top:3px;"><span class="tag blue"><a href="#" onclick="anexoVer('${o.anexoId}');return false;" style="color:inherit;text-decoration:none;">📎 ${esc(o.anexoNome||'ficheiro')}</a></span></div>`:''}</div>
+    ${podeExt?`<div class="row-flex" style="margin-top:6px;"><button class="btn sm" onclick="resultadoExtForm('${nid}','${o.id}')">✎ Corrigir</button></div>`:''}</div>`).join('');
   return `<div class="grid-2" style="margin-top:14px;">
     <div class="card"><h3>Tratamentos</h3><div class="csub">Só iniciam depois do pagamento no Caixa</div>${trHtml}</div>
-    <div class="card"><h3>Exames laboratoriais</h3><div class="csub">Realizados depois do pagamento; resultados ficam no prontuário</div>${exHtml}</div>
+    <div class="card"><h3>Exames laboratoriais</h3><div class="csub">Realizados depois do pagamento; resultados ficam no prontuário</div>${exHtml}
+      ${podeExt?`<div style="margin-top:10px;"><button class="btn sm solid" onclick="resultadoExtForm('${nid}')">+ Resultado de exame feito noutro laboratório</button><div class="cell-sub" style="margin-top:3px;">Pode ser lançado a qualquer momento, mesmo depois da alta.</div></div>`:''}
+      ${extHtml?`<h4 style="margin:12px 0 6px;font-size:13px;">Exames feitos fora da clínica</h4>${extHtml}`:''}</div>
   </div>`;
 }
 
@@ -8252,7 +8748,7 @@ function aplicarFiltroAuditoria(){
 
 /* ================= CÓPIA DE SEGURANÇA ================= */
 const BACKUP_COLS = ['contadores','config','users','patients','appointments','queue','invoices','especialidades','prontuarios','receitas','medicamentos','vendas','despesas',
-  'funcionarios','alertas','emails','tratamentos','exames','tratamentosPrescritos','pedidosExame','encomendasOptica','ordensOptica','empresas','seguradoras','camas','internamentos','cardex','administracoes','diarioEnfermagem','sinaisVitais','passagensTurno','turnosRecepcao','receitasOculos','relatoriosMedicos','consentimentos','recebimentosPlano','referenciacoes','beneficiarios','recebimentos','contasInt','tratamentosInt','movimentosStock','planos','internadosAtivos','requisicoes','transferencias','anexos','salarios','assiduidade','adiantamentos','feriasPlano','disciplinares','fundoManeio','reconciliacoes','apuramentosIva','auditoria'];
+  'funcionarios','alertas','emails','tratamentos','exames','tratamentosPrescritos','pedidosExame','encomendasOptica','ordensOptica','reqMaterial','resultadosExternos','atestados','empresas','seguradoras','camas','internamentos','cardex','administracoes','diarioEnfermagem','sinaisVitais','passagensTurno','turnosRecepcao','receitasOculos','relatoriosMedicos','consentimentos','recebimentosPlano','referenciacoes','beneficiarios','recebimentos','contasInt','tratamentosInt','movimentosStock','planos','internadosAtivos','requisicoes','transferencias','anexos','salarios','assiduidade','adiantamentos','pedidosRH','feriasPlano','disciplinares','fundoManeio','reconciliacoes','apuramentosIva','auditoria'];
 function baixarFicheiro(nome, texto, tipo){
   const a = document.createElement('a');
   a.href = URL.createObjectURL(new Blob([texto], {type: tipo||'application/json'}));
@@ -8809,12 +9305,19 @@ async function guardarVitais(){
 }
 /* ---- diário de enfermagem / evolução médica ---- */
 const TIPOS_ENF = ['Observação','Cuidado prestado','Intercorrência','Comunicação ao médico','Orientação para passagem de turno'];
+/* hora escolhida pelo enfermeiro (não pode ser futura) → ISO; '' e aviso se inválida */
+function enfHoraEscolhida(){
+  const v = (el('dia-hora')||{}).value; if(!v) return new Date().toISOString();
+  const d = new Date(v); if(isNaN(d)){ toast('⚠️ Data e hora inválidas.'); return ''; }
+  if(d.getTime() > Date.now()+60000){ toast('⚠️ A hora do registo não pode estar no futuro.'); return ''; }
+  return d.toISOString();
+}
 function intDiario(i, ativo, souEnf, souMed){
   const lista = diarioEnf.filter(d=>d.internamentoId===i.id).sort((a,b)=>(b.em||'').localeCompare(a.em||''));
   return `<div class="card"><div class="row-flex" style="justify-content:space-between;flex-wrap:wrap;"><div><h3 style="margin:0;">Diário clínico do internamento</h3><div class="csub" style="margin:2px 0 0;">Registos de enfermagem e evolução médica, por ordem cronológica. Não se apagam: as correcções são novos registos.</div></div>
     ${(souEnf||souMed)&&ativo?`<button class="btn solid" onclick="openDiario()">+ Novo registo</button>`:''}</div>
     <div class="timeline" style="margin-top:14px;">${lista.map(d=>{ const ref = d.corrigeId ? diarioEnf.find(x=>x.id===d.corrigeId) : null;
-      return `<div class="tl-item"><div class="tl-date">${new Date(d.em).toLocaleString('pt-PT')} · ${esc(d.autor)} (${esc(roleName(d.perfil))})</div>
+      return `<div class="tl-item"><div class="tl-date">${new Date(d.em).toLocaleString('pt-PT')} · ${esc(d.autor)} (${esc(roleName(d.perfil))})${d.registadoEm && Math.abs(new Date(d.registadoEm)-new Date(d.em))>600000 ? ` <span class="cell-sub">· lançado às ${new Date(d.registadoEm).toLocaleTimeString('pt-PT',{hour:'2-digit',minute:'2-digit'})}</span>`:''}</div>
       <div class="tl-title"><span class="tag ${d.tipo==='Intercorrência'?'red':(d.tipo==='Evolução médica'?'blue':(d.tipo==='Correcção'?'amber':'grey'))}">${esc(d.tipo)}</span></div>
       <div class="tl-body">${esc(d.texto)}${ref?`<div class="cell-sub">↳ corrige o registo de ${new Date(ref.em).toLocaleString('pt-PT')}</div>`:''}</div>
       ${ativo && d.autorId===currentUser.id && d.tipo!=='Correcção' ? `<button class="btn sm ghost" onclick="openDiario('${d.id}')">Corrigir</button>`:''}</div>`; }).join('') || '<div class="empty">Sem registos.</div>'}</div></div>`;
@@ -8825,7 +9328,7 @@ function openDiario(corrigeId){
   const tipos = (role==='medico' ? ['Evolução médica'] : TIPOS_ENF).slice();
   if(corrigeId) tipos.unshift('Correcção');
   el('dia-tipo').innerHTML = tipos.map(t=>`<option>${t}</option>`).join('');
-  el('dia-texto').value = '';
+  el('dia-texto').value = ''; el('dia-hora').value = fmtLocal(new Date()); el('dia-hora').max = fmtLocal(new Date());
   el('dia-title').textContent = corrigeId ? 'Correcção de registo' : (role==='medico' ? 'Evolução médica' : 'Registo de enfermagem');
   el('modal-diario').dataset.corrigeId = corrigeId||'';
   openModal('modal-diario');
@@ -8834,8 +9337,9 @@ async function saveDiario(){
   const i = internamentos.find(x=>x.id===selectedInternId), role = currentUser.role, texto = el('dia-texto').value.trim();
   if(!i || i.estado!=='Internado' || !['enfermeiro','medico'].includes(role)) return;
   if(!texto){ toast("⚠️ Escreva o registo."); return; }
+  const quando = enfHoraEscolhida(); if(!quando) return;
   await Store.addDoc('diarioEnfermagem', {internamentoId:i.id, pacienteNid:i.pacienteNid, tipo:el('dia-tipo').value, texto, corrigeId:el('modal-diario').dataset.corrigeId||'',
-    autorId:currentUser.id, autor:currentUser.nome, perfil:role, em:new Date().toISOString()});
+    autorId:currentUser.id, autor:currentUser.nome, perfil:role, em:quando, registadoEm:new Date().toISOString()});
   closeModal('modal-diario');
   toast("✅ Registo guardado.");
 }
@@ -9544,6 +10048,18 @@ const docKey = n => String(n||'').replace(/[^0-9a-z]/gi,'').toLowerCase();
 const docNumDe = p => p ? (p.docNum || p.bi || '') : '';
 const docTipoDe = p => p ? (p.docTipo || (p.bi ? 'BI' : '')) : '';
 const docValido = n => docKey(n).length >= 4;
+/* O documento passou a ser opcional; se for indicado tem de ter pelo menos 4 caracteres. */
+const docOk = n => !String(n||'').trim() || docValido(n);
+/* Trinco: ignora cliques repetidos enquanto uma gravação está a decorrer (sistema lento) */
+const _trincos = {};
+async function comTrinco(chave, fn){
+  if(_trincos[chave]) { toast('⏳ A guardar… aguarde, não clique outra vez.'); return; }
+  _trincos[chave] = true;
+  try{ return await fn(); } finally{ _trincos[chave] = false; }
+}
+/* Pacientes criados há instantes por este computador (a lista ainda pode não ter chegado do servidor) */
+const _pacRecentes = [];
+function lembrarPacienteNovo(p){ _pacRecentes.push({...p, _t:Date.now()}); while(_pacRecentes.length>30) _pacRecentes.shift(); }
 const nomeToks = n => String(n||'').normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase().split(/[^a-z0-9]+/).filter(Boolean);
 function lev(a,b){ const m=a.length,n=b.length; if(!m) return n; if(!n) return m; let pr=Array.from({length:n+1},(_,j)=>j); for(let i=1;i<=m;i++){ const cu=[i]; for(let j=1;j<=n;j++) cu[j]=Math.min(pr[j]+1, cu[j-1]+1, pr[j-1]+(a[i-1]===b[j-1]?0:1)); pr=cu; } return pr[n]; }
 /* "qualquer semelhança no nome": igual, mesmo 1.º e último nome, nomes contidos um no outro, ou quase iguais (erros de escrita) */
@@ -9560,29 +10076,30 @@ function nomeSemelhante(a, b){
 /* devolve true se o registo pode avançar: um paciente = um NID, confrontado sempre com o documento de identificação */
 function pacienteVerificar(d, ignoreNid){
   const so = x=>String(x||'').replace(/\D/g,'');
-  const outros = patients.filter(p=>String(p.id)!==String(ignoreNid||''));
+  const recentes = _pacRecentes.filter(r=>Date.now()-r._t<180000 && !patients.some(p=>String(p.id)===String(r.id)));
+  const outros = [...patients, ...recentes].filter(p=>String(p.id)!==String(ignoreNid||''));
   const dk = docKey(d.docNum||d.bi), nuit = so(d.nuit), tel = so(d.contacto);
   const igDoc = dk && outros.find(p=>docKey(docNumDe(p))===dk);
   if(igDoc){ toast(`⚠️ Este documento (${esc(docTipoDe(igDoc)||'doc.')} ${esc(docNumDe(igDoc))}) já pertence a <b>${esc(igDoc.nome)}</b> — NID <b>${esc(String(igDoc.id))}</b>. Um paciente só pode ter um NID: use o NID existente.`, 8000); return false; }
   const igNuit = nuit && outros.find(p=>so(p.nuit)===nuit);
   if(igNuit){ toast(`⚠️ Este NUIT já pertence a <b>${esc(igNuit.nome)}</b> — NID <b>${esc(String(igNuit.id))}</b>. Um paciente só pode ter um NID.`, 8000); return false; }
   const sem = outros.filter(p=>nomeSemelhante(p.nome, d.nome));
+  const tmesmo = tel.length>=7 ? sem.find(x=>so(x.contacto).slice(-9)===tel.slice(-9)) : null;
+  if(tmesmo){ toast(`⚠️ Já existe <b>${esc(tmesmo.nome)}</b> (NID <b>${esc(String(tmesmo.id))}</b>) com nome semelhante e o mesmo contacto. Trata-se, quase de certeza, do mesmo paciente: use o NID existente. O registo não foi aceite.`, 9000); return false; }
   for(const x of sem){
     const xk = docKey(docNumDe(x));
     const mesmoNome = nomeToks(x.nome).join('')===nomeToks(d.nome).join('');
     if(mesmoNome){
       toast(`⚠️ Já existe um paciente com este nome: <b>${esc(x.nome)}</b> — NID <b>${esc(String(x.id))}</b>${x.idade?` · ${esc(String(x.idade))} anos`:''}${x.contacto?` · ${esc(String(x.contacto))}`:''}. <b>Verifique os dados</b> e use o NID existente. O registo não foi aceite; se for mesmo outra pessoa, escreva o nome completo (com todos os nomes) para o distinguir.`, 10000); return false; }
     if(!xk){
-      if(ehDirector() || ehAdminClinica()){
-        if(!confirm(`Existe um paciente com nome semelhante e SEM documento: ${x.nome} (NID ${x.id}).\n\nO normal é abrir essa ficha e completar o documento. Só continue se for OUTRA pessoa.\n\nÉ outra pessoa?`)) return false;
-      } else { toast(`⚠️ Já existe um paciente com nome semelhante e sem documento registado: <b>${esc(x.nome)}</b> — NID <b>${esc(String(x.id))}</b>. Abra essa ficha (Pacientes → Editar) e complete o documento; se for mesmo outra pessoa, peça ao Administrador.`, 9000); return false; }
+      if(!confirm(`Existe um paciente com nome semelhante e SEM documento: ${x.nome} (NID ${x.id}${x.contacto?', '+x.contacto:''}).\n\nO normal é abrir essa ficha e completar os dados. Só continue se for OUTRA pessoa.\n\nÉ outra pessoa?`)) return false;
     } else if(!confirm(`Existe um paciente com nome semelhante: ${x.nome} (NID ${x.id}, ${docTipoDe(x)||'doc.'} ${docNumDe(x)}).\n\nO documento é diferente do que indicou (${d.docTipo||'doc.'} ${d.docNum||d.bi||''}).\nSe for o MESMO paciente (por ex. tem BI e passaporte), cancele e use o NID existente.\n\nÉ outra pessoa?`)) return false;
   }
   return true;
 }
 async function criarPacienteNid(base){
   const n = nextNid();
-  for(let k=0;k<60;k++){ const cand = String(n+k); try{ await Store.createOnce('patients', cand, {...base, nid:cand}); return cand; }catch(e){} }
+  for(let k=0;k<60;k++){ const cand = String(n+k); try{ await Store.createOnce('patients', cand, {...base, nid:cand}); lembrarPacienteNovo({id:cand, nome:base.nome, contacto:base.contacto, docNum:base.docNum, docTipo:base.docTipo, nuit:base.nuit}); return cand; }catch(e){} }
   throw new Error('Não foi possível atribuir um NID. Tente de novo.');
 }
 
