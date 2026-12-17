@@ -1887,10 +1887,9 @@ function reqLinhaHtml(i){
     <div class="field" style="max-width:80px;"><label>${med?'Qtd a requisitar':'Qtd a requisitar'}</label><input class="rl-q" type="number" step="any" value="${i.qtd===undefined?'':i.qtd}" oninput="reqRecalc()"></div>
     <div class="field" style="max-width:110px;"><label>${med?'Preço unit. de compra':'Preço unitário'}</label><input class="rl-p" type="number" step="0.01" value="${i.preco===undefined?'':i.preco}" oninput="reqRecalc()"></div>
     <div class="field" style="max-width:105px;"><label>Valor total</label><div class="rl-v cell-sub" style="padding:8px 0;">0,00</div></div>
-    <div class="field" style="max-width:105px;"><label>Preço de venda</label><input class="rl-pv" type="number" step="0.01" value="${i.precoVenda===undefined||i.precoVenda===0?'':i.precoVenda}"></div>
+    ${med ? `<div class="field" style="max-width:105px;"><label>Preço de venda</label><input class="rl-pv" type="number" step="0.01" value="${i.precoVenda===undefined||i.precoVenda===0?'':i.precoVenda}"></div>` : ''}
     ${med ? `<input class="rl-pe" type="checkbox" checked style="display:none"><div class="field" style="max-width:150px;"><label>Validade *</label><input class="rl-val" type="date" value="${esc(i.validade||'')}"></div>`
-    : `<div class="field" style="max-width:96px;"><label>Perecível?</label><label style="font-weight:400;font-size:12px;"><input class="rl-pe" type="checkbox" ${i.perecivel?'checked':''} onchange="reqPerecivel(this)"> com validade</label></div>
-    <div class="field" style="max-width:150px;${i.perecivel?'':'display:none;'}" data-val><label>Validade *</label><input class="rl-val" type="date" value="${esc(i.validade||'')}"></div>`}
+    : `<input class="rl-pe" type="checkbox" style="display:none"><input class="rl-val" type="hidden" value="">`}
     <button class="btn sm danger" type="button" onclick="this.closest('[data-rql]').remove();reqRecalc()">✕</button></div>`;
 }
 function reqPerecivel(cb){ const f = cb.closest('[data-rql]').querySelector('[data-val]'); f.style.display = cb.checked ? '' : 'none'; if(!cb.checked) f.querySelector('input').value = ''; }
@@ -1939,7 +1938,8 @@ async function reqGuardar(id){
   if(!t.lin.length || t.lin.some(i=>!i.descricao || !(i.qtd>0) || i.preco<0)){ toast('⚠️ Cada linha precisa de descrição, quantidade e preço.'); return; }
   const tipo = el('rq-tipo').value==='medicamentos' ? 'medicamentos' : 'geral';
   if(tipo==='medicamentos') t.lin.forEach(i=>{ i.perecivel = true; });
-  if(t.lin.some(i=>i.perecivel && !i.validade)){ toast('⚠️ Indique a data de validade de cada item perecível (o Director precisa dela para aprovar).', 6000); return; }
+  else t.lin.forEach(i=>{ i.perecivel = false; i.validade = ''; });   // a requisição geral (produtos e serviços) não leva validade
+  if(t.lin.some(i=>i.perecivel && !i.validade)){ toast('⚠️ Indique a data de validade de cada medicamento (o Director precisa dela para aprovar).', 6000); return; }
   if(t.lin.some(i=>i.perecivel && i.validade<todayStr()) && !confirm('Há itens perecíveis com a validade JÁ EXPIRADA. Continuar mesmo assim?')) return;
   if(!(t.total>0)){ toast('⚠️ O total tem de ser maior que zero.'); return; }
   if(t.imposto<0){ toast('⚠️ Imposto inválido.'); return; }
@@ -2444,6 +2444,8 @@ function viewAutorizacoes(){
 }
 const autVedado = ()=> !!(configDoc && configDoc.autAdminVedado);
 const VERSOES_LOG = [
+  {v:'v40', em:'2026-12-16 12:48', t:'Requisições: a requisição geral (produtos e serviços) deixa de pedir data de validade e preço de venda. A data de validade passa a existir só na requisição de medicamentos, onde é obrigatória para o Director aprovar.'},
+  {v:'v39', em:'2026-12-16 12:06', t:'A receita médica passa a imprimir-se em folha A5 na vertical (148 × 210 mm), com o conteúdo ajustado à largura da folha. A receita de óculos mantém o formato anterior.'},
   {v:'v38', em:'2026-12-15 18:12', t:'Cadastro do paciente com data de nascimento (dia / mês / ano) e idade calculada automaticamente (em anos, meses ou dias para bebés). Disponível no registo de paciente, na marcação de consulta com paciente novo e nos procedimentos directos. A idade passa a actualizar-se sozinha com o tempo; pacientes antigos sem data mantêm a idade registada e a idade pode ser indicada à mão se a data for desconhecida.'},
   {v:'v37', em:'2026-12-15 17:58', t:'O Administrador pode remover do sistema, uma a uma, as facturas ainda não pagas (botão "Remover" no Caixa), indicando obrigatoriamente o motivo. O motivo fica na auditoria e a marcação ou prescrição ligada, se ainda não paga, fica cancelada. Facturas já pagas ou emitidas não podem ser removidas.'},
   {v:'v36', em:'2026-12-15 17:45', t:'Prefixo da senha de chamada passa a ser Dr + as 2 iniciais do médico (nome e apelido). Se dois médicos tiverem as mesmas iniciais, o sistema atribui a um deles outras 2 letras do seu nome. Continua possível definir o prefixo manualmente na ficha do médico.'},
@@ -2458,7 +2460,7 @@ const VERSOES_LOG = [
   {v:'v27', em:'2026-12-14', t:'Novos perfis: Técnico de Radiologia, Técnico de Óptica e Operador de Equipamentos de Investigação; instrução de pagamento da Financeira ao autorizar requisições.'},
   {v:'v26', em:'2026-12-13', t:'O Financeiro e o Administrador editam e eliminam movimentos do Fundo de maneio.'}
 ];
-const APP_VERSAO = '2026-12-15 · v38 · data de nascimento e idade automática';
+const APP_VERSAO = '2026-12-15 · v40 · validade só nos medicamentos';
 /* reconciliação: autorizações já dadas (também as de versões anteriores) libertam o atendimento que ficou preso no Caixa */
 const _recEmCurso = new Set();
 async function espReconciliar(){
@@ -5200,7 +5202,7 @@ async function issueRx(){
   printDoc(renderRxDoc({numero, pacienteNome:p.nome, itens, instrucoes:document.getElementById('rx-instr').value, medicoNome:currentUser.nome}));
 }
 function renderRxDoc(r){
-  return `<div class="doc" data-fmt="a5">
+  return `<div class="doc" data-fmt="a5p">
     ${docHeader("Receita Médica", r.numero)}
     <div class="doc-section"><div class="lab">Paciente</div><div style="font-size:13.5px;"><b>${esc(r.pacienteNome)}</b></div></div>
     <div class="doc-section"><div class="lab">Medicação prescrita</div>
@@ -9931,8 +9933,8 @@ function renderOrdemDoc(tipo, o){
 }
 function printDoc(html){
   let st = document.getElementById('print-page'); if(!st){ st = document.createElement('style'); st.id = 'print-page'; document.head.appendChild(st); }
-  const a5 = /data-fmt="a5"/.test(html);
-  st.textContent = a5 ? '@page{size:A5 landscape;margin:6mm;} @media print{ #print-area .doc{font-size:10.5px !important;max-width:none;} #print-area .doc-logo{max-height:46px;} #print-area .doc svg{max-width:46%;height:auto;max-height:90px;} }' : '@page{size:A4 portrait;margin:12mm;}';
+  const a5 = /data-fmt="a5"/.test(html), a5p = /data-fmt="a5p"/.test(html);
+  st.textContent = a5p ? '@page{size:148mm 210mm;margin:8mm;} @media print{ html,body{width:148mm;} #print-area{width:132mm !important;} #print-area .doc{width:132mm !important;max-width:132mm !important;margin:0 !important;padding:0 !important;font-size:10.5px !important;box-sizing:border-box;} #print-area .doc-head{margin-bottom:10px;padding-bottom:8px;} #print-area .doc-logo{max-height:42px;max-width:150px;width:auto;} #print-area .doc-table th,#print-area .doc-table td{padding:4px 5px;font-size:10px;} #print-area .doc svg{max-width:46%;height:auto;max-height:80px;} #print-area .doc-section{margin-bottom:8px;} }' : a5 ? '@page{size:A5 landscape;margin:6mm;} @media print{ #print-area .doc{font-size:10.5px !important;max-width:none;} #print-area .doc-logo{max-height:46px;} #print-area .doc svg{max-width:46%;height:auto;max-height:90px;} }' : '@page{size:A4 portrait;margin:12mm;}';
   document.getElementById('print-area').innerHTML = html; setTimeout(()=>window.print(), 150); }
 
 /* ================= MELHORIAS: pesquisa nas listas, relatórios (Recepção e Caixa), ficheiros do laboratório, duplicações, reembolsos ================= */
