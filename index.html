@@ -2475,6 +2475,7 @@ function viewAutorizacoes(){
 }
 const autVedado = ()=> !!(configDoc && configDoc.autAdminVedado);
 const VERSOES_LOG = [
+  {v:'v44', em:'2026-12-17 13:45', t:'Recursos Humanos: o perfil Financeiro (Tesoureira e Financeira) passa a ter acesso total ao módulo RH — criar, editar, desactivar/reactivar funcionários, histórico, contratos, processar e anular folhas, e dar parecer de Gestor nos pedidos de RH.'},
   {v:'v43', em:'2026-12-17 12:58', t:'Pacientes duplicados: novo botão «Pacientes duplicados» (Administrador) que detecta o mesmo nome com contacto igual, mostra que NID fica (o de maior actividade) e funde os repetidos — o histórico passa para o NID mantido, as facturas pendentes repetidas são removidas, o NID repetido é apagado e é descarregada cópia de segurança. Prevenção: cliques repetidos em simultâneo já não criam vários NIDs (bloqueio de registo em curso + verificação final de nome/contacto).'},
   {v:'v42', em:'2026-12-17 12:25', t:'Correcções pedidas pelo cliente: (1) Caixa — o operador escolhe quais exames cobrar; os não escolhidos ficam registados como «por pagar» (cartão «Exames por pagar», com cobrança posterior ou «não realizado» com motivo) e não aparecem nos sectores até serem pagos. (2) Registo de pacientes — barreira final contra duplicados (mesmo nome e contacto) mesmo com o sistema lento. (3) Resultados laboratoriais escritos numa só linha passam a ser separados por parâmetro (valor, unidade, limites) no ecrã e na impressão. (4) Requisições — dados do fornecedor (titular, banco, conta, NIB, NUIT, telefones, email, endereço), modalidades Institucional / Fundo de maneio, pagamento em numerário sem comprovativo (com responsável), fonte Caixa abate automaticamente ao saldo do caixa e à entrega de turno, histórico de pagamento. (5) RH — folha de pagamento separada para colaboradores internos e externos, subsídios discriminados por colaborador (ficha, mapa e recibo), custo de pessoal inclui subsídios. (6) Menus — Óptica passa a ter entrada própria; «Sala de Investigações»; o Administrador vê sempre Requisições, Óptica e Sala de Investigações.'},
   {v:'v41', em:'2026-12-17 09:25', t:'Despesas: o Financeiro (e o Administrador) pode acrescentar as suas próprias classificações de despesa, em vez de ficar só com "Outras despesas" (botão "Classificações" na página de Despesas). As novas aparecem nas despesas e nas requisições; "Outras despesas" continua sempre disponível.'},
@@ -2494,7 +2495,7 @@ const VERSOES_LOG = [
   {v:'v27', em:'2026-12-14', t:'Novos perfis: Técnico de Radiologia, Técnico de Óptica e Operador de Equipamentos de Investigação; instrução de pagamento da Financeira ao autorizar requisições.'},
   {v:'v26', em:'2026-12-13', t:'O Financeiro e o Administrador editam e eliminam movimentos do Fundo de maneio.'}
 ];
-const APP_VERSAO = '2026-12-17 · v43 · pacientes duplicados: fundir e prevenir';
+const APP_VERSAO = '2026-12-17 · v44 · Financeiro com acesso total ao RH';
 /* reconciliação: autorizações já dadas (também as de versões anteriores) libertam o atendimento que ficou preso no Caixa */
 const _recEmCurso = new Set();
 async function espReconciliar(){
@@ -6597,7 +6598,7 @@ async function guardarParametros(){
 
 /* ================= RH ================= */
 /* ================= RECURSOS HUMANOS ================= */
-function podeRH(){ return ['admin','rh'].includes(currentUser.role); }
+function podeRH(){ return !!currentUser && ['admin','rh','financeiro'].includes(currentUser.role); }   // o Financeiro tem acesso total ao RH (criar, editar, desactivar, anular)
 let rhVerInativos = false;
 const TIPOS_CONTRATO = ['Tempo indeterminado','A termo certo','A termo incerto'];
 const CAMPOS_FUNC = {categoria:'Categoria (interno/externo)', nome:'Nome', cargo:'Cargo', departamento:'Departamento', salarioBase:'Salário base', tipoContrato:'Modalidade de contrato', bi:'BI / documento', nuit:'NUIT', morada:'Morada', contacto:'Contacto', dataAdmissao:'Data de admissão'};
@@ -6743,7 +6744,7 @@ function rhFolha(){
     <div class="row-flex" style="margin-top:12px;flex-wrap:wrap;">
       ${c.fechada ? `<button class="btn solid" onclick="folhaPagar('sal')" ${pagoSal?'disabled':''}>${pagoSal?'Salários pagos em '+fmtDate(pagoSal):'Registar pagamento dos salários'}</button>
         <button class="btn" onclick="folhaPagar('irps')" ${pagoIrps||!c.totIrps?'disabled':''}>${pagoIrps?'IRPS entregue em '+fmtDate(pagoIrps):'Registar entrega do IRPS à AT'}</button>
-        ${currentUser.role==='admin'?`<button class="btn danger" onclick="folhaAnular()">Anular folha (administrador)</button>`:''}`
+        ${podeRH()?`<button class="btn danger" onclick="folhaAnular()">Anular folha</button>`:''}`
       : `<button class="btn solid" onclick="folhaProcessar()" ${c.linhas.length?'':'disabled'}>Processar folha de ${rhMes}</button>`}
       <button class="btn" onclick="folhaImprimir()">🖶 Imprimir mapa</button></div></div>`;
 }
@@ -6765,7 +6766,7 @@ async function folhaProcessar(){
   toast('✅ Folha processada.');
 }
 async function folhaAnular(){
-  if(!currentUser || currentUser.role!=='admin') return;
+  if(!currentUser || !podeRH()) return;
   const c = salarios.find(s=>s.id===folhaId(rhMes, rhFolhaCat)); if(!c) return;
   if(c.pagoSalariosEm || c.pagoIrpsEm){ toast('⚠️ Há pagamentos registados para esta folha. Anule primeiro as despesas respectivas.'); return; }
   if(!confirm(`Anular a folha de ${rhMes}? Os adiantamentos voltam a ficar por descontar.`)) return;
@@ -6830,7 +6831,7 @@ function rhQuadro(){
     <div class="row-flex" style="justify-content:space-between;flex-wrap:wrap;"><h3 style="margin:0;">Quadro de funcionários</h3>
       <div class="row-flex"><label style="font-size:12.5px;display:flex;gap:6px;align-items:center;"><input type="checkbox" ${rhVerInativos?'checked':''} onchange="rhVerInativos=this.checked;render()"> Mostrar inactivos</label>
       <button class="btn solid" onclick="openFuncionarioModal()">+ Novo funcionário</button></div></div>
-    ${adm ? '' : `<div class="csub" style="margin-top:6px;">Pode cadastrar funcionários. Editar, desactivar e emitir contratos é função do Administrador ou do perfil de RH.</div>`}
+    ${adm ? '' : `<div class="csub" style="margin-top:6px;">Sem permissão para editar.</div>`}
     <div class="table-wrap" style="margin-top:10px;"><table>
       <thead><tr><th>Nome</th><th>Cargo</th><th>Departamento</th><th>Contrato</th><th>Admissão</th><th>Salário base</th><th>INSS trabalhador</th><th>Estado</th><th></th></tr></thead>
       <tbody>${lista.map(f=>{
@@ -6879,7 +6880,7 @@ const RH_TIPOS = {
   'Licença de maternidade': {assi:'Licença paga', rotulo:'Licença de maternidade'},
   'Licença por luto': {assi:'Licença paga', rotulo:'Licença por luto (infelicidade)'}
 };
-const rhEhGestor = ()=> !!currentUser && (currentUser.role==='rh' || ehAdminClinica());
+const rhEhGestor = ()=> !!currentUser && (currentUser.role==='rh' || currentUser.role==='financeiro' || ehAdminClinica());
 const rhEhAdministradora = ()=> !!currentUser && (ehTesoureiro() || ehAdminClinica());
 function rhFluxoEstado(d){
   if(d.autorizacao) return d.autorizacao.decisao;
@@ -7612,7 +7613,7 @@ function openContrato(id){
   el('ct-horario').value = 'De segunda a sexta-feira, das 07h30 às 16h00'; el('ct-local').value = (configDoc&&configDoc.nome?configDoc.nome:'Clínica')+(configDoc&&configDoc.cidade?', '+configDoc.cidade:'');
   el('ct-funcoes').value = f.cargo||''; el('ct-remun').value = f.salarioBase||''; el('ct-benef').value = '';
   el('ct-emp-nome').value = (configDoc&&configDoc.nome)||'Clínica Boa Visão'; el('ct-emp-nuit').value = param('clinicaNuit',''); el('ct-emp-sede').value = param('clinicaMorada', (configDoc&&configDoc.cidade)||'');
-  el('ct-repr').value = currentUser.nome; el('ct-repr-cargo').value = currentUser.role==='admin' ? 'Administrador' : 'Recursos Humanos'; el('ct-cidade').value = (configDoc&&configDoc.cidade)||'';
+  el('ct-repr').value = currentUser.nome; el('ct-repr-cargo').value = currentUser.role==='admin' ? 'Administrador' : (currentUser.role==='financeiro' ? 'Financeiro' : 'Recursos Humanos'); el('ct-cidade').value = (configDoc&&configDoc.cidade)||'';
   ctModalChanged(); gerarContrato();
   openModal('modal-contrato');
 }
