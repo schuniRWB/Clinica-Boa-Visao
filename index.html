@@ -1920,7 +1920,7 @@ function reqForm(id){
     <div class="field-row" style="margin-top:10px;"><div class="field"><label>Imposto (MZN)</label><input id="rq-imposto" type="number" step="0.01" value="${r?r.imposto:0}" oninput="reqRecalc()"></div><div class="field"><label>Taxa e nº da factura</label><input id="rq-taxa" type="text" value="${esc(r?r.taxaFactura||'':'')}"></div></div>
     <div class="price-chip" id="rq-total">Total da factura: MZN 0,00</div>
     <div class="field" style="margin-top:10px;"><label>Descrição de propósitos de compra *</label><textarea id="rq-prop" rows="2">${esc(r?r.proposito||'':'')}</textarea></div>
-    <div class="field-row"><div class="field"><label>Classificação da despesa na contabilidade *</label><select id="rq-class">${op(DESP_CATS, r?r.classificacao:'')}</select></div>
+    <div class="field-row"><div class="field"><label>Classificação da despesa na contabilidade *</label><select id="rq-class">${op(despCats(), r?r.classificacao:'')}</select></div>
       <div class="field"><label>Natureza da despesa</label><select id="rq-nat"><option value="corrente" ${r&&r.natureza==='corrente'?'selected':''}>${REQ_NATUREZA.corrente}</option><option value="naocorrente" ${r&&r.natureza==='naocorrente'?'selected':''}>${REQ_NATUREZA.naocorrente}</option></select></div></div>
     <div class="field-row"><div class="field"><label>Fonte de pagamento</label><select id="rq-fonte" onchange="reqRecalc()">${op(REQ_FONTES, r?r.fontePagamento:'')}</select></div><div class="field" id="rq-cheque-box" style="display:none;"><label>Cheque nº</label><input id="rq-cheque" type="text" value="${esc(r?r.chequeNo||'':'')}"></div>
       <div class="field"><label>Requisitado por</label><input id="rq-req" type="text" placeholder="Sector / pessoa que pediu" value="${esc(r?r.requisitadoPor||'':'')}"></div></div>
@@ -2444,6 +2444,7 @@ function viewAutorizacoes(){
 }
 const autVedado = ()=> !!(configDoc && configDoc.autAdminVedado);
 const VERSOES_LOG = [
+  {v:'v41', em:'2026-12-17 09:25', t:'Despesas: o Financeiro (e o Administrador) pode acrescentar as suas próprias classificações de despesa, em vez de ficar só com "Outras despesas" (botão "Classificações" na página de Despesas). As novas aparecem nas despesas e nas requisições; "Outras despesas" continua sempre disponível.'},
   {v:'v40', em:'2026-12-16 12:48', t:'Requisições: a requisição geral (produtos e serviços) deixa de pedir data de validade e preço de venda. A data de validade passa a existir só na requisição de medicamentos, onde é obrigatória para o Director aprovar.'},
   {v:'v39', em:'2026-12-16 12:06', t:'A receita médica passa a imprimir-se em folha A5 na vertical (148 × 210 mm), com o conteúdo ajustado à largura da folha. A receita de óculos mantém o formato anterior.'},
   {v:'v38', em:'2026-12-15 18:12', t:'Cadastro do paciente com data de nascimento (dia / mês / ano) e idade calculada automaticamente (em anos, meses ou dias para bebés). Disponível no registo de paciente, na marcação de consulta com paciente novo e nos procedimentos directos. A idade passa a actualizar-se sozinha com o tempo; pacientes antigos sem data mantêm a idade registada e a idade pode ser indicada à mão se a data for desconhecida.'},
@@ -2460,7 +2461,7 @@ const VERSOES_LOG = [
   {v:'v27', em:'2026-12-14', t:'Novos perfis: Técnico de Radiologia, Técnico de Óptica e Operador de Equipamentos de Investigação; instrução de pagamento da Financeira ao autorizar requisições.'},
   {v:'v26', em:'2026-12-13', t:'O Financeiro e o Administrador editam e eliminam movimentos do Fundo de maneio.'}
 ];
-const APP_VERSAO = '2026-12-15 · v40 · validade só nos medicamentos';
+const APP_VERSAO = '2026-12-15 · v41 · classificações de despesa personalizadas';
 /* reconciliação: autorizações já dadas (também as de versões anteriores) libertam o atendimento que ficou preso no Caixa */
 const _recEmCurso = new Set();
 async function espReconciliar(){
@@ -6069,9 +6070,27 @@ function recebido(i){ return recebidoPaciente(i) + recebidoEntidade(i); }
 function porCobrar(i){ return (i.estado==='Pago' && Number(i.valorEntidade)>0) ? entEmDivida(i) : 0; }
 function despTotal(d){ return d.estado==='Anulada' ? 0 : (Number(d.total!==undefined ? d.total : d.valor)||0); }
 function despPaga(d){ return d.estado!=='Pendente' && d.estado!=='Anulada'; }
+/* ---- Classificações de despesa: as de base + as que o Financeiro acrescenta (guardadas na configuração) ---- */
+function despCatsExtra(){ return String(param('despCatsExtra','')).split('\n').map(x=>x.trim()).filter(Boolean); }
+function despCats(){
+  const base = DESP_CATS_BASE.filter(c=>c!=='Outras despesas'), vistos = new Set(base.map(c=>c.toLowerCase())), extra = [];
+  despCatsExtra().forEach(c=>{ if(!vistos.has(c.toLowerCase())){ vistos.add(c.toLowerCase()); extra.push(c); } });
+  return [...base, ...extra, 'Outras despesas'];
+}
+function podeGerirCatsDesp(){ return !!currentUser && (currentUser.role==='admin' || currentUser.role==='financeiro'); }
+function despCatsGerir(){
+  if(!podeGerirCatsDesp()){ toast('⚠️ Só o Administrador ou o Financeiro podem gerir as classificações.'); return; }
+  gmodal('Classificações de despesa', [{id:'extra', label:'As suas classificações (uma por linha)', type:'textarea', rows:8, val:despCatsExtra().join('\n')}], 'Guardar', async v=>{
+    const lista = [], vistos = new Set(DESP_CATS_BASE.map(c=>c.toLowerCase()));
+    for(const l of String(v.extra||'').split('\n')){ const c = l.trim().replace(/\s+/g,' '); if(!c) continue; if(c.length>60){ toast('⚠️ Cada classificação pode ter no máximo 60 caracteres.'); return false; } if(vistos.has(c.toLowerCase())) continue; vistos.add(c.toLowerCase()); lista.push(c); }
+    await Store.setDoc('config','main',{despCatsExtra: lista.join('\n')});
+    audit('Alterar','Classificações de despesa','', lista.length+' classificação(ões) personalizada(s): '+(lista.join('; ')||'nenhuma'));
+    toast('✅ Classificações de despesa guardadas.');
+  }, `Classificações já existentes: <span class="cell-sub">${esc(DESP_CATS_BASE.filter(c=>c!=='Outras despesas').join(', '))}.</span><br><span class="cell-sub">Escreva aqui as novas, uma por linha. Ficam disponíveis nas despesas e nas requisições. Remover uma linha não altera as despesas já registadas.</span>`);
+}
 function param(k, def){ const v = configDoc && configDoc[k]; return (v===undefined || v===null || v==='') ? def : v; }
 function ivaTaxas(){ const t = String(param('ivaTaxas','16,0')).split(',').map(x=>Number(x.trim())).filter(x=>!isNaN(x)); return t.length ? t : [0]; }
-const DESP_CATS = ['Medicamentos','Material médico','Material de escritório','Serviços','Manutenção','Salários','INSS','Impostos','Energia, água e internet','Renda','Outras despesas'];
+const DESP_CATS_BASE = ['Medicamentos','Material médico','Material de escritório','Serviços','Manutenção','Salários','INSS','Impostos','Energia, água e internet','Renda','Outras despesas'];
 let finTab = 'resumo', finPer = {tipo:'mes', de:'', ate:''};
 function finSetTab(t){ finTab = t; render(); }
 function diaMais(str, n){ const [y,m,d] = str.split('-').map(Number); return new Date(Date.UTC(y, m-1, d+n)).toISOString().slice(0,10); }
@@ -6211,7 +6230,7 @@ function finDespesas(){
   const cats = [...new Set(despesas.map(d=>d.categoria).filter(Boolean))].sort(), admin = currentUser.role==='admin';
   return `<div class="card"><div class="row-flex" style="justify-content:space-between;flex-wrap:wrap;margin-bottom:10px;">
       <div><h3 style="margin:0;">Despesas e contas a pagar</h3><div class="csub" style="margin:2px 0 0;">Contas a pagar em aberto: <b>${fmtMZN(aPagar)}</b>. Despesas não se apagam: anulam-se com motivo, ficando o histórico.</div></div>
-      <button class="btn solid" onclick="openDespesaModal()">+ Nova despesa</button></div>
+      ${podeGerirCatsDesp()?'<button class="btn ghost" onclick="despCatsGerir()">⚙ Classificações</button> ':''}<button class="btn solid" onclick="openDespesaModal()">+ Nova despesa</button></div>
     <div class="toolbar"><select onchange="finDespFiltro.estado=this.value;render()"><option value="">Todos os estados</option>${['Paga','Pendente','Anulada'].map(e=>`<option ${finDespFiltro.estado===e?'selected':''}>${e}</option>`).join('')}</select>
       <select onchange="finDespFiltro.cat=this.value;render()"><option value="">Todas as categorias</option>${cats.map(c=>`<option ${finDespFiltro.cat===c?'selected':''}>${esc(c)}</option>`).join('')}</select></div>
     <div class="table-wrap"><table><thead><tr><th>Nº</th><th>Data</th><th>Descrição</th><th>Fornecedor</th><th>Categoria</th><th>Base</th><th>IVA</th><th>Total</th><th>Estado</th><th></th></tr></thead>
@@ -6236,7 +6255,7 @@ function openDespesaModal(id){
   if(d && currentUser.role!=='admin') return;
   const m = el('modal-despesa'); m.dataset.editId = d ? d.id : '';
   el('df-title').textContent = d ? 'Editar despesa' : 'Nova despesa';
-  el('df-cats').innerHTML = DESP_CATS.map(c=>`<option value="${c}">`).join('');
+  el('df-cats').innerHTML = despCats().map(c=>`<option value="${esc(c)}">`).join('');
   el('df-iva').innerHTML = ivaTaxas().map(t=>`<option value="${t}">${t}%${t===0?' (isento)':''}</option>`).join('');
   el('df-data').value = d ? d.data : todayStr(); el('df-cat').value = d ? (d.categoria||'') : '';
   el('df-desc').value = d ? (d.descricao||d.desc||'') : ''; el('df-forn').value = d ? (d.fornecedor||'') : '';
@@ -7140,7 +7159,7 @@ function fmTransf(){
 function fmDespesa(){
   if(!ehFin()) return;
   gmodal('Despesa paga do fundo de maneio', [{id:'data', label:'Data', type:'date', val:todayStr()},
-    {id:'sup', label:'Pago com', type:'select', opts:FM_SUP}, {id:'cat', label:'Categoria', type:'select', opts:DESP_CATS}, {id:'desc', label:'Descrição'}, {id:'forn', label:'Fornecedor'},
+    {id:'sup', label:'Pago com', type:'select', opts:FM_SUP}, {id:'cat', label:'Categoria', type:'select', opts:despCats()}, {id:'desc', label:'Descrição'}, {id:'forn', label:'Fornecedor'},
     {id:'base', label:'Valor sem IVA (MZN)', type:'number', step:'0.01'}, {id:'iva', label:'IVA (%)', type:'select', opts:ivaTaxas().map(t=>[t, t+'%'+(t===0?' (isento)':'')])}, {id:'ref', label:'Nº do documento / recibo'}], 'Registar despesa', async v=>{
       const base = r2(v.base), taxa = Number(v.iva)||0, iva = r2(base*taxa/100), total = r2(base+iva);
       if(!(base>0) || !v.desc.trim()){ toast('⚠️ Indique a descrição e o valor.'); return false; } if(!fmSaldoOk(v.sup, total)) return false;
