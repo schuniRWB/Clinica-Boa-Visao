@@ -1204,6 +1204,11 @@ tbody tr:last-child td{border-bottom:none;}
         <div class="field"><label>Salário base (MZN)</label><input id="ff-salario" type="number"></div>
         <div class="field"><label>Faltas no mês</label><input id="ff-faltas" type="number" value="0"></div>
       </div>
+      <div class="field-row">
+        <div class="field"><label>Categoria do colaborador *</label><select id="ff-cat"><option value="interno">Interno (quadro da clínica — folha com INSS e IRPS)</option><option value="externo">Externo (prestador / colaborador externo — folha própria)</option></select></div>
+        <div class="field"><label>Retenção na fonte (%) — só externos</label><input id="ff-ret" type="number" step="0.01" min="0" value="0"></div>
+      </div>
+      <div class="field"><label>Subsídios (um por linha, ex.: Transporte: 1500 · Alimentação: 2000) — aparecem discriminados na folha e no recibo</label><textarea id="ff-subs" rows="3" placeholder="Transporte: 1500&#10;Alimentação: 2000"></textarea></div>
       <div style="border-top:1px solid var(--line,#ddd);margin-top:10px;padding-top:10px;">
         <div class="row-flex" style="justify-content:space-between;"><b>Dependentes (para o IRPS)</b><button class="btn sm" type="button" onclick="depAdd()">+ Dependente</button></div>
         <div class="csub">Só contam para a dedução os dependentes aceites pelo Código do IRPS (Lei 33/2007, art. 18.º): filhos, adoptados e enteados menores; filhos maiores até 25 anos que estudam (12.ª classe, ensino secundário ou superior) ou fizeram serviço militar; filhos incapacitados; menores sob tutela; e pais/avós a cargo e incapazes para o trabalho. O cônjuge não é dependente. Em todos os casos o dependente não pode ter rendimentos acima de 12 salários mínimos por ano.</div>
@@ -1580,6 +1585,8 @@ const SETORES = ['Laboratório','Radiologia','Investigação'];
 const SETOR_ROLE = {laboratorio:'Laboratório', radiologia:'Radiologia', investigacao:'Investigação'};
 const SETOR_VIEW = {'Laboratório':'laboratorio', 'Radiologia':'radiologia', 'Investigação':'investigacao'};
 function exameSetor(it){
+  if(it && it.estadoPag==='Pendente') return 'Por pagar';          // exame solicitado mas não escolhido para pagar no Caixa: fica registado, ninguém o executa
+  if(it && it.estadoPag==='Não realizado') return 'Não realizado';
   const nome = String((it&&it.nome)||''), cat = (typeof exames!=='undefined' ? exames : []).find(e=>e.id===(it&&it.exameId) || (e.nome||'').trim().toLowerCase()===nome.trim().toLowerCase());
   if(it && SETORES.includes(it.setor)) return it.setor;
   if(cat && SETORES.includes(cat.setor)) return cat.setor;
@@ -1791,7 +1798,7 @@ const ehDirector = ()=> !!currentUser && currentUser.role==='admin' && nivelDe(c
 const ehTesoureiro = ()=> !!currentUser && currentUser.role==='financeiro' && nivelDe(currentUser)==='1';
 const ehFin2 = ()=> !!currentUser && currentUser.role==='financeiro' && nivelDe(currentUser)==='2';
 const ehEmissor = ()=> ehFin2() || ehAdminClinica();   // quem pode elaborar requisições
-const podeReq = ()=> ehDirector() || ehTesoureiro() || ehFin2() || ehAdminClinica();
+const podeReq = ()=> (!!currentUser && currentUser.role==='admin') || ehDirector() || ehTesoureiro() || ehFin2() || ehAdminClinica();
 function roleLabel(u){
   if(!u) return '';
   if(u.role==='admin') return nivelDe(u)==='director' ? 'Administrador — Director' : 'Administrador da Clínica';
@@ -1800,12 +1807,13 @@ function roleLabel(u){
   return roleName(u.role);
 }
 const REQ_NATUREZA = {corrente:'Corrente e pontual', naocorrente:'Não corrente (só o Director autoriza)'};
-const REQ_FONTES = ['Transf. bancária','Cheque','Caixa','M-Pesa','e-Mola'];
+const REQ_FONTES = ['Transf. bancária','Cheque','Caixa','M-Pesa','e-Mola','Fundo de maneio'];
+const REQ_MODALIDADES = {institucional:'Institucional (circuito administrativo e financeiro normal)', fundo:'Através do Fundo de maneio (paga pela Financeira, com prestação de contas)'};
 /* Quem autoriza diz à Financeira como pagar (e pode deixar uma observação) */
 const REQ_FORMAS = ['Fundo de maneio','Caixa','Cheque BCI','Cheque ABSA','e-Mola','Fundo externo'];
 const REQ_FORMA_DEF = {'Transf. bancária':'Cheque BCI','Cheque':'Cheque BCI','Caixa':'Caixa','M-Pesa':'e-Mola','e-Mola':'e-Mola'};
 const REQ_FORMA_METODO = {'Fundo de maneio':'Numerário','Caixa':'Numerário','Cheque BCI':'Cheque','Cheque ABSA':'Cheque','e-Mola':'e-Mola'};
-const REQ_METODO = {'Transf. bancária':'Transferência bancária', 'Cheque':'Cheque', 'Caixa':'Numerário', 'M-Pesa':'M-Pesa', 'e-Mola':'e-Mola'};
+const REQ_METODO = {'Transf. bancária':'Transferência bancária', 'Cheque':'Cheque', 'Caixa':'Numerário', 'M-Pesa':'M-Pesa', 'e-Mola':'e-Mola', 'Fundo de maneio':'Numerário'};
 const num2 = n => Number(n||0).toLocaleString('pt-PT',{minimumFractionDigits:2, maximumFractionDigits:2});
 function reqPendentesMinhas(){
   if(ehTesoureiro()) return requisicoes.filter(r=>r.estado==='Emitida');
@@ -1848,7 +1856,7 @@ function viewRequisicoes(){
     ${ehEmissor()?`<div class="page-actions"><button class="btn solid" onclick="reqForm()">+ Nova requisição</button></div>`:''}</div>
   <div class="tabs"><div class="tab ${reqFiltro==='tratar'?'active':''}" onclick="reqSetFiltro('tratar')">Por tratar (${minhas.length})</div><div class="tab ${reqFiltro==='todas'?'active':''}" onclick="reqSetFiltro('todas')">Todas (${requisicoes.length})</div>${ehAdminClinica()?'':`<div class="tab ${reqFiltro==='fundos'?'active':''}" onclick="reqSetFiltro('fundos')">Fundos e pagamentos</div>`}</div>
   ${reqFiltro==='fundos' ? viewReqFundos() : `<div class="card"><div class="table-wrap"><table><thead><tr><th>Nº</th><th>Data</th><th>Fornecedor</th><th>Propósito</th><th>Total</th><th>Natureza</th><th>Estado</th><th></th></tr></thead><tbody>
-  ${l.map(r=>`<tr><td>${esc(r.numero)}</td><td class="cell-sub">${fmtDate(r.elaboradoEm)}</td><td class="cell-name">${esc(r.fornecedor)}</td><td class="cell-sub">${r.tipo==='medicamentos'?'<span class="tag blue">Medicamentos</span> ':''}${esc((r.proposito||'').slice(0,60))}</td><td><b>MZN ${num2(r.total)}</b></td><td class="cell-sub">${r.natureza==='corrente'?'Corrente e pontual':'Não corrente'}</td>
+  ${l.map(r=>`<tr><td>${esc(r.numero)}</td><td class="cell-sub">${fmtDate(r.elaboradoEm)}</td><td class="cell-name">${esc(r.fornecedor)}</td><td class="cell-sub">${r.modalidade==='fundo'?'<span class="tag amber">Fundo de maneio</span> ':''}${r.tipo==='medicamentos'?'<span class="tag blue">Medicamentos</span> ':''}${esc((r.proposito||'').slice(0,60))}</td><td><b>MZN ${num2(r.total)}</b></td><td class="cell-sub">${r.natureza==='corrente'?'Corrente e pontual':'Não corrente'}</td>
     <td>${reqTag(r)}${r.estado==='Rejeitada'||r.estado==='Não conforme'?`<div class="cell-sub" style="color:#b00;max-width:220px;">${esc(r.motivo||'')}</div>`:''}${r.vistoDirector?`<div class="cell-sub">Visto do Director${r.vistoDirector.nota?': '+esc(r.vistoDirector.nota):''}</div>`:''}</td>
     <td style="white-space:nowrap;">${reqAcoes(r)}</td></tr>`).join('') || `<tr><td colspan="8"><div class="empty">${reqFiltro==='tratar'?'Nada por tratar.':'Ainda não há requisições.'}</div></td></tr>`}</tbody></table></div></div>`}`;
 }
@@ -1868,14 +1876,18 @@ function reqAcoes(r){
   if(r.estado==='Autorizada'){ b.push(`<button class="btn sm" onclick="reqImprimir('${r.id}')">🖶 Imprimir</button>`); }
   return b.join(' ');
 }
+function reqDadosPagHtml(r){
+  const l = [['Titular', r.fornecedorTitular], ['Banco', r.fornecedorBanco], ['Conta', r.fornecedorConta], ['NIB', r.fornecedorNib], ['Tel.', r.fornecedorTel], ['E-mail', r.fornecedorEmail]].filter(x=>x[1]);
+  return l.length ? `<div class="cell-sub" style="margin-top:4px;">${l.map(x=>x[0]+': <b>'+esc(x[1])+'</b>').join(' · ')}</div>` : '';
+}
 function reqVer(id){
   const r = requisicoes.find(x=>x.id===id); if(!r || !podeReq()) return;
   const lin = (r.itens||[]).map(i=>`${i.qtd}${i.qtdAut!==undefined&&i.qtdAut!==i.qtd?' (autorizado '+i.qtdAut+')':''} × ${esc(i.descricao)} — MZN ${num2(i.preco)}${i.stock!==''&&i.stock!==undefined?` <span class="cell-sub">stock ${esc(String(i.stock))}</span>`:''}${i.precoVenda?` <span class="cell-sub">venda ${num2(i.precoVenda)}</span>`:''}${i.perecivel?` <span class="tag amber">Validade ${i.validade?fmtDate(i.validade):'não indicada'}</span>`:''}`).join('<br>');
   const ev = (t,p,d,x)=>p?`<div>${t}: <b>${esc(p)}</b> <span class="cell-sub">${d?new Date(d).toLocaleString('pt-PT'):''}${x?' · '+esc(x):''}</span></div>`:'';
   gmodal('Requisição '+r.numero, [], 'Fechar', ()=>true,
-    `<div><b>${esc(r.fornecedor)}</b> · NUIT ${esc(r.fornecedorNuit||'—')} · ${esc(r.fornecedorEndereco||'')}</div><div style="margin:8px 0;">${lin}</div>
+    `<div><span class="tag ${r.modalidade==='fundo'?'amber':'blue'}">${r.modalidade==='fundo'?'Fundo de maneio':'Institucional'}</span> <b>${esc(r.fornecedor)}</b> · NUIT ${esc(r.fornecedorNuit||'—')} · ${esc(r.fornecedorEndereco||'')}</div>${reqDadosPagHtml(r)}<div style="margin:8px 0;">${lin}</div>
      <div>Imposto: MZN ${num2(r.imposto)} · <b>Total: MZN ${num2(r.total)}</b></div><div>Propósito: ${esc(r.proposito||'')}</div><div>Classificação: ${esc(r.classificacao||'')} · Fonte: ${esc(r.fontePagamento||'')}${r.chequeNo?' nº '+esc(r.chequeNo):''} · ${r.natureza==='corrente'?'Corrente e pontual':'Não corrente'}</div><hr>
-     ${ev('Elaborado por', r.elaboradoPor, r.elaboradoEm)}${ev('Verificado por', r.verificadoPor, r.verificadoEm, r.conformidade)}${ev('Autorizado por', r.autorizadoPor, r.autorizadoEm, r.autorizadoNivel==='director'?'Director':(r.autorizadoNivel==='clinica'?'Administrador da Clínica':'Tesoureira'))}${r.pagarPor?`<div>Pagar por: <b>${esc(r.pagarPor)}</b>${r.observacaoAutorizacao?` · <i>${esc(r.observacaoAutorizacao)}</i>`:''}</div>`:''}${r.vistoDirector?ev('Visto do Director', r.vistoDirector.por, r.vistoDirector.em, r.vistoDirector.nota):''}${r.financiadaTransfNumero?`<div>Financiada por: <b>${esc(r.financiadaTransfNumero)}</b></div>`:''}${r.paga?`<div>Paga por: <b>${esc(r.pagaPor)}</b> <span class="cell-sub">${fmtDate(r.pagaEm)} · ${esc(r.pagaMetodo||'')}${r.pagaRef?' · '+esc(r.pagaRef):''} · ${r.pagaPerfil==='financeira2'?'do fundo da Financeira':'pagamento directo'}</span></div>`:''}${r.motivo?`<div style="color:#b00;">Motivo: ${esc(r.motivo)}</div>`:''}`);
+     ${ev('Elaborado por', r.elaboradoPor, r.elaboradoEm)}${ev('Verificado por', r.verificadoPor, r.verificadoEm, r.conformidade)}${ev('Autorizado por', r.autorizadoPor, r.autorizadoEm, r.autorizadoNivel==='director'?'Director':(r.autorizadoNivel==='clinica'?'Administrador da Clínica':'Tesoureira'))}${(r.historico||[]).map(h=>`<div class="cell-sub">${esc(h.ev)}: ${esc(h.por)} · ${new Date(h.em).toLocaleString('pt-PT')} · ${esc(h.fonte||'')} ${esc(h.metodo||'')}${h.responsavel?' · entregue a '+esc(h.responsavel):''}</div>`).join('')}${r.pagarPor?`<div>Pagar por: <b>${esc(r.pagarPor)}</b>${r.observacaoAutorizacao?` · <i>${esc(r.observacaoAutorizacao)}</i>`:''}</div>`:''}${r.vistoDirector?ev('Visto do Director', r.vistoDirector.por, r.vistoDirector.em, r.vistoDirector.nota):''}${r.financiadaTransfNumero?`<div>Financiada por: <b>${esc(r.financiadaTransfNumero)}</b></div>`:''}${r.paga?`<div>Paga por: <b>${esc(r.pagaPor)}</b> <span class="cell-sub">${fmtDate(r.pagaEm)} · ${esc(r.pagaMetodo||'')}${r.pagaRef?' · '+esc(r.pagaRef):''} · ${r.pagaPerfil==='financeira2'?'do fundo da Financeira':'pagamento directo'}</span></div>`:''}${r.motivo?`<div style="color:#b00;">Motivo: ${esc(r.motivo)}</div>`:''}`);
 }
 /* ---- formulário de emissão ---- */
 let reqLinhaSeq = 0;
@@ -1894,6 +1906,7 @@ function reqLinhaHtml(i){
 }
 function reqPerecivel(cb){ const f = cb.closest('[data-rql]').querySelector('[data-val]'); f.style.display = cb.checked ? '' : 'none'; if(!cb.checked) f.querySelector('input').value = ''; }
 function reqLerLinhas(){ return [...document.querySelectorAll('#rq-itens [data-rql]')].map(r=>{ const g = c=>{ const e = r.querySelector(c); return e ? e.value : ''; }; return {qtd:g('.rl-q'), descricao:g('.rl-d'), preco:g('.rl-p'), perecivel:r.querySelector('.rl-pe').checked, validade:g('.rl-val'), stock:g('.rl-st'), consumo:g('.rl-cm'), precoVenda:g('.rl-pv')}; }); }
+function reqModalidade(){ if(el('rq-modal').value==='fundo'){ el('rq-fonte').value='Fundo de maneio'; } else if(el('rq-fonte').value==='Fundo de maneio'){ el('rq-fonte').value='Transf. bancária'; } reqRecalc(); }
 function reqTrocaTipo(){ const ls = reqLerLinhas(); window._rqTipo = el('rq-tipo').value; el('rq-itens').innerHTML = ''; (ls.length?ls:[{}]).forEach(i=>el('rq-itens').insertAdjacentHTML('beforeend', reqLinhaHtml(i))); reqRecalc(); }
 const REQ_MAX_LINHAS = 40;
 function reqRecalc(){
@@ -1915,7 +1928,13 @@ function reqForm(id){
   <div class="modal-body">
     <div class="field-row"><div class="field"><label>Modelo de requisição *</label><select id="rq-tipo" onchange="reqTrocaTipo()" ${r?'disabled':''}><option value="geral" ${(r&&r.tipo==='medicamentos')?'':'selected'}>Geral (material, serviços, equipamento)</option><option value="medicamentos" ${r&&r.tipo==='medicamentos'?'selected':''}>Medicamentos (stock, validade, qtd autorizada, preço de venda)</option></select></div><div class="field" style="max-width:200px;"><label>UGE / sector</label><input id="rq-uge" type="text" value="${esc(r?r.uge||'':'')}"></div></div>
     <div class="field-row"><div class="field"><label>Fornecedor *</label><input id="rq-forn" type="text" value="${esc(r?r.fornecedor:'')}"></div><div class="field"><label>NUIT</label><input id="rq-nuit" type="text" value="${esc(r?r.fornecedorNuit||'':'')}"></div></div>
-    <div class="field"><label>Endereço do fornecedor</label><input id="rq-end" type="text" value="${esc(r?r.fornecedorEndereco||'':'')}"></div>
+    <div class="field-row"><div class="field"><label>Modalidade da requisição *</label><select id="rq-modal" onchange="reqModalidade()">${Object.entries(REQ_MODALIDADES).map(([k,v])=>`<option value="${k}" ${((r&&r.modalidade)||'institucional')===k?'selected':''}>${esc(v)}</option>`).join('')}</select></div></div>
+    <div class="field"><label>Endereço físico do fornecedor</label><input id="rq-end" type="text" value="${esc(r?r.fornecedorEndereco||'':'')}"></div>
+    <div class="card" style="padding:10px;margin:8px 0;"><div style="font-weight:600;margin-bottom:6px;">Dados da instituição / fornecedor que vai receber o pagamento</div>
+      <div class="field-row"><div class="field"><label>Titular da conta bancária</label><input id="rq-titular" type="text" value="${esc(r?r.fornecedorTitular||'':'')}"></div><div class="field"><label>Banco</label><input id="rq-banco" type="text" value="${esc(r?r.fornecedorBanco||'':'')}"></div></div>
+      <div class="field-row"><div class="field"><label>Nº da conta bancária</label><input id="rq-conta" type="text" inputmode="numeric" value="${esc(r?r.fornecedorConta||'':'')}"></div><div class="field"><label>NIB</label><input id="rq-nib" type="text" inputmode="numeric" value="${esc(r?r.fornecedorNib||'':'')}"></div></div>
+      <div class="field-row"><div class="field"><label>Contactos telefónicos</label><input id="rq-tel" type="text" value="${esc(r?r.fornecedorTel||'':'')}"></div><div class="field"><label>E-mail</label><input id="rq-email" type="email" value="${esc(r?r.fornecedorEmail||'':'')}"></div></div>
+      <div class="cell-sub">Constam da requisição impressa, para facilitar a transferência bancária e o contacto com o fornecedor. Não são obrigatórios para pagamentos em numerário.</div></div>
     <div id="rq-itens"></div><button class="btn sm" type="button" onclick="reqAddLinha()">+ Linha</button>
     <div class="field-row" style="margin-top:10px;"><div class="field"><label>Imposto (MZN)</label><input id="rq-imposto" type="number" step="0.01" value="${r?r.imposto:0}" oninput="reqRecalc()"></div><div class="field"><label>Taxa e nº da factura</label><input id="rq-taxa" type="text" value="${esc(r?r.taxaFactura||'':'')}"></div></div>
     <div class="price-chip" id="rq-total">Total da factura: MZN 0,00</div>
@@ -1944,7 +1963,11 @@ async function reqGuardar(id){
   if(!(t.total>0)){ toast('⚠️ O total tem de ser maior que zero.'); return; }
   if(t.imposto<0){ toast('⚠️ Imposto inválido.'); return; }
   if(!prop){ toast('⚠️ Indique o propósito da compra.'); return; }
-  const dados = {fornecedor:forn, fornecedorNuit:el('rq-nuit').value.trim(), fornecedorEndereco:el('rq-end').value.trim(), itens:t.lin.map(i=>({...i, valor:r2(i.qtd*i.preco)})), subtotal:t.subtotal, imposto:t.imposto, total:t.total, taxaFactura:el('rq-taxa').value.trim(),
+  const modalidade = el('rq-modal').value==='fundo' ? 'fundo' : 'institucional';
+  { const nib = el('rq-nib').value.replace(/\s+/g,''); if(nib && !/^\d{10,25}$/.test(nib)){ toast('⚠️ O NIB deve ter apenas dígitos (normalmente 21).'); return; }
+    const em = el('rq-email').value.trim(); if(em && !/^\S+@\S+\.\S+$/.test(em)){ toast('⚠️ E-mail do fornecedor inválido.'); return; } }
+  const dados = {modalidade, fornecedorTitular:el('rq-titular').value.trim(), fornecedorBanco:el('rq-banco').value.trim(), fornecedorConta:el('rq-conta').value.trim(), fornecedorNib:el('rq-nib').value.replace(/\s+/g,''), fornecedorTel:el('rq-tel').value.trim(), fornecedorEmail:el('rq-email').value.trim(),
+    fornecedor:forn, fornecedorNuit:el('rq-nuit').value.trim(), fornecedorEndereco:el('rq-end').value.trim(), itens:t.lin.map(i=>({...i, valor:r2(i.qtd*i.preco)})), subtotal:t.subtotal, imposto:t.imposto, total:t.total, taxaFactura:el('rq-taxa').value.trim(),
     proposito:prop, classificacao:el('rq-class').value, natureza:el('rq-nat').value, fontePagamento:el('rq-fonte').value, chequeNo:el('rq-fonte').value==='Cheque'?el('rq-cheque').value.trim():'', requisitadoPor:el('rq-req').value.trim(), tipo, uge:el('rq-uge').value.trim()};
   el('rq-ok').disabled = true;
   try{
@@ -2136,24 +2159,31 @@ function viewReqFundos(){
 function reqPagar(id){
   const r = reqGet(id); if(!r || r.estado!=='Autorizada' || r.paga || !(ehTesoureiro()||ehDirector()||ehFin2())) return;
   const perfil = ehFin2() ? 'financeira2' : (ehTesoureiro() ? 'tesoureira' : 'director');
+  if(r.modalidade==='fundo' && perfil!=='financeira2'){ toast('⚠️ Requisição do <b>Fundo de maneio</b>: é paga pela Financeira com o fundo (a Tesoureira envia primeiro os fundos).', 7000); return; }
+  if(r.modalidade==='institucional' && perfil==='financeira2'){ toast('⚠️ Requisição <b>institucional</b>: segue o circuito normal (Tesoureira / Director), não o fundo de maneio.', 7000); return; }
   if(perfil==='financeira2'){
     if(fundoSaldo(currentUser.id) < r.total){ toast(`⚠️ Saldo insuficiente (MZN ${num2(fundoSaldo(currentUser.id))}). Peça fundos à tesoureira.`, 6000); return; }
   } else if(r.financiadaTransfId){ toast(`⚠️ Esta requisição já foi financiada à Financeira (${r.financiadaTransfNumero}); é ela quem a paga.`, 6000); return; }
   gmodal('Pagar '+r.numero+' — MZN '+num2(r.total), [
     {id:'data', label:'Data do pagamento', type:'date', val:todayStr()},
     {id:'metodo', label:'Método de pagamento', type:'select', opts:REQ_METODOS, val:REQ_FORMA_METODO[r.pagarPor]||REQ_METODO[r.fontePagamento]||'Numerário'},
+    {id:'fonte', label:'Fonte de financiamento', type:'select', opts:perfil==='financeira2' ? [['Fundo de maneio','Fundo de maneio']] : [['Caixa','Caixa (abate ao saldo do caixa)'],['Numerário enviado','Numerário enviado (envio de fundos em numerário)'],['Banco','Conta bancária / cheque / carteira móvel'],['Fundo externo','Fundo externo']], val:perfil==='financeira2' ? 'Fundo de maneio' : (r.pagarPor==='Caixa'||r.fontePagamento==='Caixa' ? 'Caixa' : (r.pagarPor==='Fundo externo' ? 'Fundo externo' : 'Banco'))},
     {id:'ref', label:'Referência / nº do cheque / nº da transacção', val:r.chequeNo||''},
-    {id:'file', label:'Comprovativo do pagamento (foto ou PDF) *', type:'file'}], 'Registar pagamento', async v=>{
+    {id:'resp', label:'Numerário: entregue a / responsável (obrigatório se for em numerário)', val:''},
+    {id:'file', label:'Comprovativo do pagamento (foto ou PDF) — obrigatório, excepto em numerário', type:'file'}], 'Registar pagamento', async v=>{
       const cur = reqGet(id); if(!cur || cur.paga || cur.estado!=='Autorizada'){ toast('⚠️ Esta requisição já foi paga.'); return false; }
       if(perfil==='financeira2' && fundoSaldo(currentUser.id) < cur.total){ toast('⚠️ Saldo insuficiente.'); return false; }
-      let anexoId; try{ anexoId = await anexoGuardar(v.file, {refTipo:'requisicao', refId:id}); }catch(e){ toast('⚠️ '+e.message); return false; }
+      const numerario = v.metodo==='Numerário';
+      if(numerario && !(v.resp||'').trim()){ toast('⚠️ Em numerário, indique o responsável / a quem foi entregue.'); return false; }
+      if(!numerario && !v.file){ toast('⚠️ Anexe o comprovativo do pagamento (só o numerário dispensa comprovativo).'); return false; }
+      let anexoId = ''; if(v.file){ try{ anexoId = await anexoGuardar(v.file, {refTipo:'requisicao', refId:id}); }catch(e){ toast('⚠️ '+e.message); return false; } }
       const base = cur.subtotal!==undefined ? cur.subtotal : r2(cur.total-(cur.imposto||0)), iva = cur.imposto||0, taxa = base>0 ? r2(iva/base*100) : 0;
       try{ await Store.createOnce('despesas', 'dq_'+id, {numero:await docSeq('DS'), data:v.data||todayStr(), categoria:cur.classificacao, descricao:cur.proposito, desc:cur.proposito, fornecedor:cur.fornecedor, fornecedorNuit:cur.fornecedorNuit||'', docFornecedor:cur.taxaFactura||'', base, ivaTaxa:taxa, ivaValor:iva, total:cur.total, valor:cur.total,
-        estado:'Paga', metodo:v.metodo, refPagamento:v.ref.trim(), pagaEm:v.data||todayStr(), requisicaoId:id, requisicaoNumero:cur.numero, comprovativoId:anexoId, registadoPor:currentUser.nome, criadoEm:new Date().toISOString()}); }
+        estado:'Paga', metodo:v.metodo, refPagamento:v.ref.trim(), pagaEm:v.data||todayStr(), fonteFinanciamento:v.fonte, ...(v.fonte==='Caixa' && numerario ? {saidaCaixa:true} : {}), ...(numerario ? {responsavelNumerario:(v.resp||'').trim()} : {}), requisicaoId:id, requisicaoNumero:cur.numero, comprovativoId:anexoId, registadoPor:currentUser.nome, criadoEm:new Date().toISOString()}); }
       catch(e){ toast('⚠️ Esta requisição já foi paga.'); return false; }
-      await Store.setDoc('requisicoes', id, {paga:true, pagaEm:v.data||todayStr(), pagaPor:currentUser.nome, pagaPorId:currentUser.id, pagaPerfil:perfil, pagaMetodo:v.metodo, pagaRef:v.ref.trim(), comprovativoId:anexoId, despesaId:'dq_'+id});
-      audit('requisicao_paga','Requisição',cur.numero,`${cur.total} MZN · ${v.metodo} · ${perfil==='financeira2'?'do fundo da Financeira':'pagamento directo'}`);
-      toast('✅ Pagamento registado nas despesas, com comprovativo.');
+      await Store.setDoc('requisicoes', id, {paga:true, pagaEm:v.data||todayStr(), pagaPor:currentUser.nome, pagaPorId:currentUser.id, pagaPerfil:perfil, pagaMetodo:v.metodo, pagaRef:v.ref.trim(), comprovativoId:anexoId, despesaId:'dq_'+id, pagaFonte:v.fonte, ...(numerario ? {pagaResponsavel:(v.resp||'').trim()} : {}), historico:[...(cur.historico||[]), {ev:'Pago', por:currentUser.nome, em:new Date().toISOString(), fonte:v.fonte, metodo:v.metodo, valor:cur.total, ...(numerario ? {responsavel:(v.resp||'').trim()} : {})}]});
+      audit('requisicao_paga','Requisição',cur.numero,`${cur.total} MZN · ${v.metodo} · fonte: ${v.fonte} · ${perfil==='financeira2'?'do fundo da Financeira':'pagamento directo'}${v.fonte==='Caixa'&&numerario?' · abatido ao saldo do caixa':''}`);
+      toast(v.fonte==='Caixa'&&numerario ? '✅ Pagamento registado e abatido automaticamente ao saldo do caixa.' : '✅ Pagamento registado nas despesas.');
     }, r.pagarPor ? `<b>Instrução de quem autorizou:</b> pagar por <b>${esc(r.pagarPor)}</b>${r.observacaoAutorizacao?`<br><b>Observação:</b> ${esc(r.observacaoAutorizacao)}`:''}` : '');
 }
 
@@ -2166,7 +2196,7 @@ function reqImprimir(id){
     <table style="width:100%;border-collapse:collapse;"><tr><td style="vertical-align:top;width:52%;"><img class="doc-logo" src="${LOGO_B64}" alt="logo" style="max-height:70px;">
       <div style="font-weight:700;margin-top:8px;">ENDEREÇO: ${esc((c.morada||'Estrada Nacional Nº 1, Bairro do Aeroporto').toUpperCase())}</div><div style="font-weight:700;">TELEFONE: ${esc(c.telefone||'861669146 / 879912776')}</div><div style="font-weight:700;">NUIT: ${esc(c.nuit||'401649093')}</div>
       <div style="margin-top:8px;">REQUISIÇÃO INTERNA DE PAGAMENTO Nº <b>${esc(r.numero)}</b></div>${r.pagarPor?`<div style="margin-top:4px;font-size:11px;">PAGAR POR: <b>${esc(r.pagarPor.toUpperCase())}</b>${r.observacaoAutorizacao?' — '+esc(r.observacaoAutorizacao):''}</div>`:''}</td>
-      <td style="vertical-align:top;"><table style="width:100%;border-collapse:collapse;"><tr><td style="${bx}width:30%;">FORNECEDOR</td><td style="${bx}">${esc(r.fornecedor)}</td></tr><tr><td style="${bx}">NUIT</td><td style="${bx}">${esc(r.fornecedorNuit||'')}</td></tr><tr><td style="${bx}">ENDEREÇO</td><td style="${bx}">${esc(r.fornecedorEndereco||'')}</td></tr></table></td></tr></table>
+      <td style="vertical-align:top;"><table style="width:100%;border-collapse:collapse;"><tr><td style="${bx}width:30%;">FORNECEDOR</td><td style="${bx}">${esc(r.fornecedor)}</td></tr><tr><td style="${bx}">NUIT</td><td style="${bx}">${esc(r.fornecedorNuit||'')}</td></tr><tr><td style="${bx}">ENDEREÇO</td><td style="${bx}">${esc(r.fornecedorEndereco||'')}</td></tr>${[['TITULAR DA CONTA',r.fornecedorTitular],['BANCO',r.fornecedorBanco],['Nº DA CONTA',r.fornecedorConta],['NIB',r.fornecedorNib],['TELEFONE',r.fornecedorTel],['E-MAIL',r.fornecedorEmail]].filter(x=>x[1]).map(x=>`<tr><td style="${bx}">${x[0]}</td><td style="${bx}">${esc(x[1])}</td></tr>`).join('')}</table></td></tr></table>
     ${r.tipo==='medicamentos' ? `<div style="margin-top:12px;font-weight:700;text-align:center;">REQUISIÇÃO INTERNA DE MEDICAMENTOS${r.uge?' · UGE '+esc(r.uge):''}</div>
     <table style="width:100%;border-collapse:collapse;margin-top:6px;font-size:11px;"><thead><tr><th style="${bx}">DESCRIÇÃO DO ITEM</th><th style="${bx}">STOCK EXISTENTE</th><th style="${bx}">VALIDADE</th><th style="${bx}">QTD A REQUISITAR</th><th style="${bx}">QTD AUTORIZADA</th><th style="${bx}">PREÇO UNIT. DE COMPRA</th><th style="${bx}">VALOR TOTAL DE COMPRA</th><th style="${bx}">PREÇO DE VENDA</th></tr></thead><tbody>
       ${ln.map(i=>`<tr><td style="${bx}">${esc(i.descricao)}</td><td style="${bx}text-align:center;">${esc(String(i.stock||''))}</td><td style="${bx}text-align:center;">${i.validade?fmtDate(i.validade):'—'}</td><td style="${bx}text-align:center;">${i.qtd}</td><td style="${bx}text-align:center;"><b>${i.qtdAut!==undefined?i.qtdAut:''}</b></td><td style="${bx}text-align:right;">${num2(i.preco)}</td><td style="${bx}text-align:right;">${num2(i.valor!==undefined?i.valor:i.qtd*i.preco)}</td><td style="${bx}text-align:right;">${i.precoVenda?num2(i.precoVenda):''}</td></tr>`).join('')}
@@ -2206,7 +2236,8 @@ function turnoResumo(){
   const pend = invoices.filter(i=>i.estado==='Pendente').sort((a,b)=>(a.data||'').localeCompare(b.data||'')).map(i=>({paciente:i.pacienteNome||'', nid:i.pacienteNid||'', servico:i.servico||'', valor:valorPacienteDe(i), entidade:(i.pagador&&i.pagador.entidadeNome)||''}));
   const fila = queue.map(q=>{ const p = patientByNid(q.pacienteNid); return {senha:q.senha, paciente:p?p.nome:'', esp:q.especialidadeNome||'', estado:q.estado||''}; });
   const int = internamentos.filter(i=>i.estado==='Internado').map(i=>({paciente:i.pacienteNome||'', cama:i.camaNome||''}));
-  return {desde, subs:subsDesde(desde), nDocs:docs.length, recebido, saldoInicial, esperado:r2(saldoInicial+(recebido['Numerário']||0)), pend, fila, int};
+  const saidasCaixa = r2(despesas.filter(d=>d.saidaCaixa && d.estado!=='Anulada' && ((d.criadoEm||d.pagaEm||'')>desde)).reduce((t,d)=>t+despTotal(d),0));
+  return {desde, subs:subsDesde(desde), nDocs:docs.length, recebido, saldoInicial, saidasCaixa, esperado:r2(saldoInicial+(recebido['Numerário']||0)-saidasCaixa), pend, fila, int};
 }
 function turnoBadge(){
   const n = turnoParaMim() ? 1 : 0;
@@ -2228,7 +2259,7 @@ function viewTurnoRecepcao(){
     ${para.notas?`<div style="margin:6px 0;font-size:13px;"><b>Notas:</b> ${esc(para.notas)}</div>`:''}
     ${meu?`<button class="btn solid" onclick="turnoAceitar('${para.id}')">Conferir o caixa e aceitar o turno</button>`:`<div class="cell-sub">Passe à Recepção (botão «Assumir Recepção e Caixa») para aceitar.</div>`}</div>`:''}
   <div class="card"><h3>Situação do turno actual</h3><div class="csub">Desde ${new Date(r.desde).toLocaleString('pt-PT')} · ${r.nDocs} documento(s) emitido(s)</div>
-    <div style="display:flex;gap:8px;flex-wrap:wrap;margin:8px 0;">${chips(r.recebido)}<div class="price-chip">Saldo inicial (numerário): ${fmtMZN(r.saldoInicial)}</div><div class="price-chip" style="background:var(--ok-tint);color:var(--ok);">Numerário que deve existir: ${fmtMZN(r.esperado)}</div></div>
+    <div style="display:flex;gap:8px;flex-wrap:wrap;margin:8px 0;">${chips(r.recebido)}<div class="price-chip">Saldo inicial (numerário): ${fmtMZN(r.saldoInicial)}</div>${r.saidasCaixa?`<div class="price-chip" style="background:var(--danger-tint);color:var(--danger);">Saídas do caixa (requisições pagas): −${fmtMZN(r.saidasCaixa)}</div>`:''}<div class="price-chip" style="background:var(--ok-tint);color:var(--ok);">Numerário que deve existir: ${fmtMZN(r.esperado)}</div></div>
     <div class="grid-2">
       <div><h4 style="margin:6px 0;">Pendentes no Caixa (${r.pend.length})</h4>${lista(r.pend, p=>`<div style="font-size:13px;margin:3px 0;"><b>${esc(p.paciente)}</b> · ${esc(p.servico)} · ${fmtMZN(p.valor)}${p.entidade?' · '+esc(p.entidade):''}</div>`, 'Nada por confirmar no caixa.')}${subsHtml(r.subs,true)}</div>
       <div><h4 style="margin:6px 0;">Fila de espera (${r.fila.length})</h4>${lista(r.fila, q=>`<div style="font-size:13px;margin:3px 0;">#${esc(String(q.senha))} <b>${esc(q.paciente||'—')}</b> · ${esc(q.esp)} · ${esc(q.estado)}</div>`, 'Fila vazia.')}
@@ -2256,7 +2287,7 @@ async function turnoEntregar(){
   if(Math.abs(dif)>0.004 && !just){ toast(`⚠️ O contado difere do esperado em ${fmtMZN(dif)}. Escreva a justificação.`, 6000); return; }
   const ult = turnoUltimo(); if(ult && ult.estado==='Entregue' && ult.deId===currentUser.id && !confirm('A sua última entrega ainda não foi aceite. Entregar novamente?')) return;
   const tid = await Store.addDoc('turnosRecepcao', {em:new Date().toISOString(), turno:el('tr-turno').value, deId:currentUser.id, deNome:currentUser.nome, paraId:para.id, paraNome:para.nome, desde:r.desde,
-    recebido:r.recebido, saldoInicial:r.saldoInicial, esperado:r.esperado, numerarioContado:conta, diferenca:dif, justificacao:just, notas:el('tr-notas').value.trim(), pendentes:r.pend, subsidios:r.subs, fila:r.fila, internados:r.int, estado:'Entregue'});
+    recebido:r.recebido, saldoInicial:r.saldoInicial, saidasCaixa:r.saidasCaixa||0, esperado:r.esperado, numerarioContado:conta, diferenca:dif, justificacao:just, notas:el('tr-notas').value.trim(), pendentes:r.pend, subsidios:r.subs, fila:r.fila, internados:r.int, estado:'Entregue'});
   audit('turno_recepcao_entregue','Entrega de turno',tid,`${fmtMZN(conta)} a ${para.nome}${Math.abs(dif)>0.004?' · dif. '+dif:''}`);
   toast('✅ Turno entregue. Quem recebe vai ver o aviso e tem de aceitar.', 6000);
 }
@@ -2444,6 +2475,7 @@ function viewAutorizacoes(){
 }
 const autVedado = ()=> !!(configDoc && configDoc.autAdminVedado);
 const VERSOES_LOG = [
+  {v:'v42', em:'2026-12-17 12:25', t:'Correcções pedidas pelo cliente: (1) Caixa — o operador escolhe quais exames cobrar; os não escolhidos ficam registados como «por pagar» (cartão «Exames por pagar», com cobrança posterior ou «não realizado» com motivo) e não aparecem nos sectores até serem pagos. (2) Registo de pacientes — barreira final contra duplicados (mesmo nome e contacto) mesmo com o sistema lento. (3) Resultados laboratoriais escritos numa só linha passam a ser separados por parâmetro (valor, unidade, limites) no ecrã e na impressão. (4) Requisições — dados do fornecedor (titular, banco, conta, NIB, NUIT, telefones, email, endereço), modalidades Institucional / Fundo de maneio, pagamento em numerário sem comprovativo (com responsável), fonte Caixa abate automaticamente ao saldo do caixa e à entrega de turno, histórico de pagamento. (5) RH — folha de pagamento separada para colaboradores internos e externos, subsídios discriminados por colaborador (ficha, mapa e recibo), custo de pessoal inclui subsídios. (6) Menus — Óptica passa a ter entrada própria; «Sala de Investigações»; o Administrador vê sempre Requisições, Óptica e Sala de Investigações.'},
   {v:'v41', em:'2026-12-17 09:25', t:'Despesas: o Financeiro (e o Administrador) pode acrescentar as suas próprias classificações de despesa, em vez de ficar só com "Outras despesas" (botão "Classificações" na página de Despesas). As novas aparecem nas despesas e nas requisições; "Outras despesas" continua sempre disponível.'},
   {v:'v40', em:'2026-12-16 12:48', t:'Requisições: a requisição geral (produtos e serviços) deixa de pedir data de validade e preço de venda. A data de validade passa a existir só na requisição de medicamentos, onde é obrigatória para o Director aprovar.'},
   {v:'v39', em:'2026-12-16 12:06', t:'A receita médica passa a imprimir-se em folha A5 na vertical (148 × 210 mm), com o conteúdo ajustado à largura da folha. A receita de óculos mantém o formato anterior.'},
@@ -2461,7 +2493,7 @@ const VERSOES_LOG = [
   {v:'v27', em:'2026-12-14', t:'Novos perfis: Técnico de Radiologia, Técnico de Óptica e Operador de Equipamentos de Investigação; instrução de pagamento da Financeira ao autorizar requisições.'},
   {v:'v26', em:'2026-12-13', t:'O Financeiro e o Administrador editam e eliminam movimentos do Fundo de maneio.'}
 ];
-const APP_VERSAO = '2026-12-15 · v41 · classificações de despesa personalizadas';
+const APP_VERSAO = '2026-12-17 · v42 · correcções de caixa, requisições, folha e módulos';
 /* reconciliação: autorizações já dadas (também as de versões anteriores) libertam o atendimento que ficou preso no Caixa */
 const _recEmCurso = new Set();
 async function espReconciliar(){
@@ -2998,7 +3030,7 @@ const MENU = [
     {id:"prontuario", label:"Prontuário", icon:"🩺", roles:["admin","medico"]},
     {id:"laboratorio", label:"Laboratório", icon:"🔬", roles:["admin","laboratorio"]},
     {id:"radiologia", label:"Radiologia", icon:"🩻", roles:["admin","radiologia"]},
-    {id:"investigacao", label:"Investigação oftalmológica", icon:"🔭", roles:["admin","investigacao"]},
+    {id:"investigacao", label:"Sala de Investigações", icon:"🔭", roles:["admin","investigacao"]},
     {id:"enfermagem", label:"Enfermagem", icon:"🩺", roles:["admin","enfermeiro"]},
     {id:"internamentos", label:"Internamento", icon:"🛏", roles:["admin","medico","enfermeiro"]},
     {id:"passagem", label:"Passagem de turno", icon:"🔁", roles:["admin","enfermeiro"]},
@@ -3015,7 +3047,8 @@ const MENU = [
     {id:"seguradoras", label:"Seguradoras", icon:"🛡", roles:["admin","financeiro"]},
   ]},
   {sec:"Farmácia & Óptica", items:[
-    {id:"farmacia", label:"Stock & Vendas", icon:"💊", roles:["admin","farmacia","optica"]},
+    {id:"farmacia", label:"Stock & Vendas", icon:"💊", roles:["admin","farmacia"]},
+    {id:"optica", label:"Óptica", icon:"👓", roles:["admin","optica"]},
     {id:"receitas", label:"Receitas pendentes", icon:"📋", roles:["admin","farmacia"]},
   ]},
   {sec:"Gestão", items:[
@@ -3216,11 +3249,11 @@ function bootApp(){
   Store.listen('prontuarios', arr=>{ prontuarios = arr; if(currentUser) render(); });
   Store.listen('receitas', arr=>{ receitas = arr; if(currentUser){ render(); rxAvisarMedico(); } });
   Store.listen('medicamentos', arr=>{ medicamentos = arr.sort((a,b)=>(a.nome||'').localeCompare(b.nome||'')); if(currentUser && currentUser.role==='optica') medicamentos = medicamentos.filter(m=>m.categoria==='Óptica'); if(currentUser) render(); });
-  Store.listen('encomendasOptica', arr=>{ encomendasOptica = arr; if(currentUser && currentView==='farmacia') render(); });
-  Store.listen('ordensOptica', arr=>{ ordensOptica = arr; if(currentUser && currentView==='farmacia') render(); });
+  Store.listen('encomendasOptica', arr=>{ encomendasOptica = arr; if(currentUser && ['farmacia','optica'].includes(currentView)) render(); });
+  Store.listen('ordensOptica', arr=>{ ordensOptica = arr; if(currentUser && ['farmacia','optica'].includes(currentView)) render(); });
   Store.listen('atestados', arr=>{ atestados = arr; if(currentUser) render(); });
   Store.listen('resultadosExternos', arr=>{ resultadosExternos = arr; if(currentUser) render(); });
-  Store.listen('reqMaterial', arr=>{ reqMaterial = arr; if(currentUser && ['enfermagem','farmacia'].includes(currentView)) render(); });
+  Store.listen('reqMaterial', arr=>{ reqMaterial = arr; if(currentUser && ['enfermagem','farmacia','optica'].includes(currentView)) render(); });
   Store.listen('vendas', arr=>{ vendas = arr; if(currentUser) render(); });
   Store.listen('despesas', arr=>{ despesas = arr; if(currentUser) render(); });
   Store.listen('funcionarios', arr=>{ funcionarios = arr; if(currentUser) render(); });
@@ -3255,7 +3288,7 @@ function bootApp(){
   Store.listen('contasInt', arr=>{ contasInt = arr; if(currentUser) render(); });
   Store.listen('tratamentosInt', arr=>{ tratamentosInt = arr; if(currentUser) render(); });
   Store.listen('planos', arr=>{ planos = arr; if(currentUser) render(); });
-  Store.listen('movimentosStock', arr=>{ movimentosStock = arr.sort((a,b)=>(b.em||'').localeCompare(a.em||'')); if(currentUser && currentView==='farmacia') render(); });
+  Store.listen('movimentosStock', arr=>{ movimentosStock = arr.sort((a,b)=>(b.em||'').localeCompare(a.em||'')); if(currentUser && ['farmacia','optica'].includes(currentView)) render(); });
   Store.listen('emails', arr=>{ emails = arr.sort((a,b)=>(b.criadoEm||'').localeCompare(a.criadoEm||'')); });
 }
 /* ================= AUTENTICAÇÃO (utilizador + password) ================= */
@@ -3562,7 +3595,7 @@ async function loginAs(u){
   updateBell();
   migrarPerfilCaixa();
   presencaSinal();
-  go(APP_MODO ? APP_MODO.view : ({medico:'agenda', financeiro:'financeiro', farmacia:'farmacia', rh:'rh', enfermeiro:'internamentos', laboratorio:'laboratorio', radiologia:'radiologia', investigacao:'investigacao', optica:'farmacia'})[u.role] || (home ? home.id : "pacientes"));
+  go(APP_MODO ? (APP_MODO.view==='farmacia' && u.role==='optica' ? 'optica' : APP_MODO.view) : ({medico:'agenda', financeiro:'financeiro', farmacia:'farmacia', rh:'rh', enfermeiro:'internamentos', laboratorio:'laboratorio', radiologia:'radiologia', investigacao:'investigacao', optica:'optica'})[u.role] || (home ? home.id : "pacientes"));
   if(u.mustChange) openChangePassword(true);
 }
 function applyBranding(){ if(!configDoc) return; document.title = APP_MODO ? (configDoc.nome||"Clínica Boa Visão")+' — '+APP_MODO.nome : (configDoc.nome||"Clínica Boa Visão") + " — Sistema de Gestão"; }
@@ -3640,6 +3673,7 @@ function render(){
     case "fila": c.innerHTML = viewFila(); break;
     case "prontuario": c.innerHTML = viewProntuario(); break;
     case "farmacia": c.innerHTML = viewFarmacia(); break;
+    case "optica": c.innerHTML = viewFarmacia(); break;
     case "receitas": c.innerHTML = viewReceitasPendentes(); break;
     case "requisicoes": c.innerHTML = viewRequisicoes(); break;
     case "minhasrx": c.innerHTML = viewMinhasReceitas(); break;
@@ -4275,6 +4309,7 @@ function viewCaixa(){
     return `<div class="card" style="margin-bottom:14px;"><h3>Caixa de hoje</h3><div class="csub">Recebido dos pacientes, por forma de pagamento (${dd.length} documento(s))</div><div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:8px;">${FORMAS_PAG.map(f=>`<div class="price-chip">${f}: ${fmtMZN(tm[f]||0)}</div>`).join('')}<div class="price-chip" style="background:var(--ok-tint);color:var(--ok);">Total: ${fmtMZN(tot)}</div></div></div>`; })()}
   ${ehRecepcao() ? cxRelCard() : ''}
   ${ehRecepcao() ? cardAtestadosCaixa() : ''}
+  ${ehRecepcao() ? cardExamesPorPagar() : ''}
   <div class="grid-2">
     <div class="card">
       <h3>A confirmar no Caixa</h3>
@@ -4323,7 +4358,8 @@ function cxCalcular(inv, pg){
     const tipo = inv.ordemTipo, ordem = ordemLista(tipo).find(o=>o.id===inv.ordemId);
     if(ordem){
       let usado = 0; const avisos = [];
-      const its = (ordem.itens||[]).map(it=>{
+      const selIdx = (cxSt && cxSt.inv && cxSt.inv.id===inv.id && cxSt.sel) ? cxSt.sel : null;
+      const its = (ordem.itens||[]).map((it,k)=>({...it,_k:k})).filter(it=>(tipo==='tratamento' || !it.estadoPag || it.estadoPag==='Pendente') && (tipo==='tratamento' || !selIdx || selIdx.includes(it._k))).map(it=>{
         const {naoCoberto:_nc, ...base} = it, pu = precoContratual(ent, tipo, it.catId, it.precoRef), sub = r2(pu*(Number(it.quantidade)||1)), cv = dividirCobertura(sub, pg, tipo, it.catId, nid, null, usado, inv.id);
         usado += cv.valorEntidade; if(cv.naoCoberto) avisos.push(`${it.nome}: não coberto (${cv.motivoNaoCoberto})`);
         return {...base, precoUnit:pu, subtotal:sub, valorEntidade:cv.valorEntidade, valorPaciente:cv.valorPaciente, ...(cv.naoCoberto ? {naoCoberto:cv.motivoNaoCoberto} : {})};
@@ -4419,16 +4455,69 @@ function cxRecalc(){
   }
   el('pagamento-confirm').textContent = E0.pedir ? 'Pedir autorização' : E0.bloqueado ? 'Aguarda autorização' : E0.aut ? 'Emitir documento autorizado' : ve>0 ? 'Emitir factura em duplicado' : 'Confirmar pagamento e emitir VD';
 }
+/* ---- Caixa: o paciente escolhe quais dos exames solicitados quer pagar agora (os outros ficam registados como "por pagar") ---- */
+function cxExamesElegiveis(inv){
+  if(!inv || !inv.ordemId || inv.ordemTipo==='tratamento') return [];
+  const o = pedidosExame.find(x=>x.id===inv.ordemId); if(!o) return [];
+  return (o.itens||[]).map((it,k)=>({it,k})).filter(x=>!x.it.estadoPag || x.it.estadoPag==='Pendente');
+}
+function cxExamesHtml(inv){
+  const el_ = cxExamesElegiveis(inv); if(el_.length<2 || inv.estado!=='Pendente') return '';
+  return `<div class="card" style="padding:10px;margin:8px 0;"><div style="font-weight:600;margin-bottom:4px;">Exames solicitados — escolha os que o paciente vai realizar agora</div>
+    ${el_.map(({it,k})=>`<label style="display:flex;gap:8px;align-items:center;font-weight:400;padding:3px 0;"><input type="checkbox" class="cx-ex" data-k="${k}" style="width:auto;" checked onchange="cxSelExame()"> <span style="flex:1;">${esc(it.nome)}${(it.quantidade||1)>1?' ×'+it.quantidade:''}</span> <span class="cell-sub">${fmtMZN(it.subtotal||it.precoUnit||0)}</span></label>`).join('')}
+    <div class="cell-sub" style="margin-top:4px;">Os exames não escolhidos <b>não são apagados</b>: ficam registados na solicitação como "por pagar" e podem ser cobrados mais tarde (ou marcados como não realizados).</div></div>`;
+}
+function examesPorPagar(){ return pedidosExame.filter(o=>o.estado!=='Cancelado' && (o.itens||[]).some(i=>i.estadoPag==='Pendente')); }
+function cardExamesPorPagar(){
+  const l = examesPorPagar(); if(!l.length) return '';
+  return `<div class="card" style="margin-bottom:14px;"><h3>Exames por pagar (solicitados mas não escolhidos no Caixa)</h3><div class="csub">Ficam registados na solicitação original. Cobre quando o paciente quiser realizá-los, ou marque como não realizados.</div>
+  <div class="table-wrap"><table><thead><tr><th>Paciente</th><th>Solicitação</th><th>Por pagar</th><th>Valor</th><th></th></tr></thead><tbody>${l.map(o=>{ const pend = (o.itens||[]).filter(i=>i.estadoPag==='Pendente'), tot = r2(pend.reduce((t,i)=>t+(Number(i.subtotal)||0),0));
+    const pagos = (o.itens||[]).filter(i=>i.estadoPag==='Pago').length, nr = (o.itens||[]).filter(i=>i.estadoPag==='Não realizado').length;
+    return `<tr><td class="cell-name">${esc(o.pacienteNome||'—')}<div class="cell-sub">NID ${esc(o.pacienteNid||'—')}</div></td><td>${esc(o.numero||'')}<div class="cell-sub">${fmtDate(o.data)} · ${pagos} paga(s)${nr?' · '+nr+' não realizado(s)':''}</div></td>
+    <td>${pend.map(i=>esc(i.nome)).join(', ')}</td><td><b>${fmtMZN(tot)}</b></td>
+    <td style="white-space:nowrap;"><button class="btn sm solid" onclick="cxCobrarPendentes('${o.id}')">Cobrar agora</button> <button class="btn sm ghost" onclick="cxNaoRealizados('${o.id}')">Não realizado</button></td></tr>`; }).join('')}</tbody></table></div></div>`;
+}
+async function cxCobrarPendentes(ordemId){
+  if(!ehRecepcao()) return;
+  const o = pedidosExame.find(x=>x.id===ordemId); if(!o) return;
+  const jaPend = invoices.find(i=>i.ordemId===ordemId && i.estado==='Pendente');
+  if(jaPend){ openPagamento(jaPend.id); return; }
+  await comTrinco('cobrarPend_'+ordemId, async ()=>{
+    const pend = (o.itens||[]).filter(i=>i.estadoPag==='Pendente'); if(!pend.length) return;
+    const orig = invoices.find(i=>i.ordemId===ordemId) || {}, tot = r2(pend.reduce((t,i)=>t+(Number(i.subtotal)||0),0));
+    const id = await Store.addDoc('invoices', {numero:'', pacienteNid:o.pacienteNid, pacienteNome:o.pacienteNome||'', tipo:'Exame', categoria:'Exame', servico:'Exames: '+pend.map(i=>i.nome+(i.quantidade>1?' ×'+i.quantidade:'')).join(', '),
+      itens:pend.map(i=>({nome:i.nome, quantidade:i.quantidade, precoUnit:i.precoUnit, subtotal:i.subtotal})), valor:tot, precoReferencia:tot, valorEntidade:0, valorPaciente:tot, pagador:o.pagador||{tipo:'individual'},
+      metodo:'', estado:'Pendente', data:todayStr(), ordemTipo:orig.ordemTipo||'exame', ordemId, origemPendentes:true});
+    setTimeout(()=>openPagamento(id), 400);
+  });
+}
+function cxNaoRealizados(ordemId){
+  if(!ehRecepcao()) return;
+  const o = pedidosExame.find(x=>x.id===ordemId); if(!o) return;
+  gmodal('Marcar exames como não realizados', [{id:'m', label:'Motivo (obrigatório)', type:'textarea', rows:2}], 'Confirmar', async v=>{
+    const motivo = (v.m||'').trim(); if(motivo.length<3){ toast('⚠️ Indique o motivo.'); return false; }
+    const agora = new Date().toISOString();
+    await Store.setDoc('pedidosExame', ordemId, {itens:(o.itens||[]).map(i=>i.estadoPag==='Pendente' ? {...i, estadoPag:'Não realizado', naoRealizadoMotivo:motivo, naoRealizadoPor:currentUser.nome, naoRealizadoEm:agora} : i)});
+    audit('Alterar','Exames',o.numero||ordemId,'Exames por pagar marcados como não realizados. Motivo: '+motivo);
+    toast('✅ Exames marcados como não realizados (continuam registados).');
+  }, 'Os exames pendentes desta solicitação deixam de aguardar pagamento. Continuam registados na solicitação original.');
+}
+function cxSelExame(){
+  if(!cxSt) return;
+  const sel = [...document.querySelectorAll('#pagamento-body .cx-ex')].filter(c=>c.checked).map(c=>Number(c.dataset.k));
+  cxSt.sel = sel; cxRecalc();
+}
 function openPagamento(invId){
   if(!ehRecepcao()) return;   // a recepção (Caixa) emite os documentos
   const inv = invoices.find(x=>x.id===invId);
   if(!inv) return;
   const pg0 = inv.pagador || {tipo:'individual'}, podeMudar = !!cxCalcular(inv, pg0).ok && inv.estado==='Pendente';
-  cxSt = {inv, podeMudar, tipo:pg0.tipo, vp:null};
+  cxSt = {inv, podeMudar, tipo:pg0.tipo, vp:null, sel:null};
   el('pagamento-body').innerHTML = `
     <div class="doc-grid" style="font-size:13px;margin-bottom:12px;"><div><b>Paciente:</b> ${esc(inv.pacienteNome||'—')}</div><div><b>Tipo:</b> ${esc(pagLabel(pg0))}</div></div>
     <div style="font-size:13px;margin-bottom:10px;">${esc(inv.servico)}</div>
     ${podeMudar ? cxPagadorHtml() : ''}
+    ${cxExamesHtml(inv)}
     <div id="cx-resumo"></div>
     ${compCaixaHtml(inv)}
     ${espBlocoHtml(inv)}
@@ -4440,6 +4529,8 @@ function openPagamento(invId){
       const pr = cxPagador(false); if(pr.erro){ toast('⚠️ '+pr.erro); return; }
       pg = pr.pagador; c = cxCalcular(inv, pg);
     }
+    const elegiveis = cxExamesElegiveis(inv), selK = cxSt.sel || elegiveis.map(x=>x.k), parcial = elegiveis.length>1 && selK.length<elegiveis.length;
+    if(elegiveis.length>1 && !selK.length){ toast('⚠️ Escolha pelo menos um exame para pagar.'); return; }
     const ve = c.valorEntidade, vp = c.valorPaciente;
     const E = espContexto(vp);
     if(E.bloqueado){ toast('⚠️ Aguarda a autorização do Administrador e o visto do Director.'); return; }
@@ -4463,7 +4554,7 @@ function openPagamento(invId){
     const agora = new Date().toISOString();
     const upd = {numero: (tipoDoc==='Subsídio' && E.aut.numeroAut) ? E.aut.numeroAut : await docSeq(tipoDoc==='Subsídio' ? 'AS' : (tipoDoc==='VD'?'VD':'FT')), tipoDoc, ...(subPuro ? {naoFiscal:true} : {}), estado:'Pago', metodo, pagamentos:pm.pagamentos, refPagamento:refPag, pagoEm:agora, pagoPor:currentUser.nome,
       emitidaEm:agora, emitidaPor:currentUser.nome, valorPaciente:vpPag, valorEntidade:ve, ...(E.aut ? {especial:{tipo:E.aut.tipo, motivo:E.aut.motivo, parceiro:E.aut.parceiro||'', valorDiferido:r2(vp-vpPag), entrada:vpPag, isentosNomes:E.aut.isentosNomes||[], adminNota:E.aut.adminNota||'', parcelas:E.aut.parcelas, adminPor:E.aut.adminPor, adminEm:E.aut.adminEm||'', dirPor:E.aut.dirPor, dirEm:E.aut.dirEm||'', dirNota:E.aut.dirNota||'', pedidoPor:E.aut.pedidoPor, fundamento:E.aut.fundamento||'', anexoId:E.aut.anexoId||'', anexoNome:E.aut.anexoNome||'', valorTotal:vp, numeroAut:E.aut.tipo==='subsidiado' ? (E.aut.numeroAut || (!subPuro ? await docSeq('AS') : '')) : '', cobertura:E.aut.cobertura||null}} : {}), estadoEntidade: ve>0 ? 'Pendente' : '', pagador:pg,
-      ...(mudou ? {valor:c.valor, itens:c.itens, ...(c.precoReferencia!==undefined ? {precoReferencia:c.precoReferencia} : {}), pagadorAlteradoNoCaixa:true} : {})};
+      ...((mudou||parcial) ? {valor:c.valor, itens:c.itens, ...(c.precoReferencia!==undefined ? {precoReferencia:c.precoReferencia} : {}), ...(mudou ? {pagadorAlteradoNoCaixa:true} : {}), ...(parcial ? {servico:'Exames: '+(c.itens||[]).map(i=>i.nome+(i.quantidade>1?' ×'+i.quantidade:'')).join(', '), parcialDeSolicitacao:true} : {})} : {})};
     await Store.setDoc('invoices', inv.id, upd);
     if(inv.apptId){
       const a = appointments.find(x=>x.id===inv.apptId);
@@ -4473,12 +4564,21 @@ function openPagamento(invId){
     }
     const ordLib = inv.ordemId && (inv.ordemTipo==='tratamento' ? tratamentosPrescritos : pedidosExame).find(x=>x.id===inv.ordemId);
     if(inv.ordemId && !(ordLib && ordLib.estado!=='Aguarda pagamento' && ordLib.liberadoSubsidio)){   // tratamento ou exames: a confirmação no Caixa liberta a execução
+      const ordAtual = inv.ordemTipo==='tratamento' ? null : pedidosExame.find(x=>x.id===inv.ordemId);
+      let itensFinal = null;
+      if(ordAtual && c.ordemItens){   // exames: cada linha fica com o seu estado (Pago / Por pagar); nada é apagado
+        const pagos = new Map(c.ordemItens.map(x=>[x._k, x]));
+        itensFinal = (ordAtual.itens||[]).map((it,k)=>{ const x = pagos.get(k);
+          if(x){ const {_k, ...lim} = x; return {...lim, estadoPag:'Pago', pagoEm:agora, factura:upd.numero}; }
+          if(elegiveis.some(e=>e.k===k)) return {...it, estadoPag:'Pendente', pendenteDesde: it.pendenteDesde||agora};
+          return it; });
+      }
       await Store.setDoc(inv.ordemTipo==='tratamento' ? 'tratamentosPrescritos' : 'pedidosExame', inv.ordemId, {estado:"Pago", pagoEm:agora, factura:upd.numero,
-        ...(mudou && c.ordemItens ? {pagador:pg, itens:c.ordemItens, total:c.valor} : {})});
+        ...(itensFinal ? {itens:itensFinal, ...(mudou ? {pagador:pg} : {})} : (mudou && c.ordemItens ? {pagador:pg, itens:c.ordemItens, total:c.valor} : {}))});
     }
     audit('documento_emitido', 'Factura', upd.numero, `${tipoDoc} · ${fmtMZN(c.valor)} · paciente ${fmtMZN(vp)}${ve>0?' · entidade '+fmtMZN(ve)+' ('+pagLabel(pg)+(pg.requisicao?' · requisição '+pg.requisicao:'')+(pg.cartao?' · cartão '+pg.cartao:'')+')':''} · ${metodo}${mudou?' · pagador definido no Caixa':''}`);
     closeModal('modal-pagamento');
-    toast(`✅ ${tipoDoc==='Subsídio'?'Autorização de subsídio':(tipoDoc==='VD'?'VD':'Factura')} ${upd.numero} emitida${ve>0?' e facturada a '+esc(pg.entidadeNome):''}.`);
+    toast(`✅ ${tipoDoc==='Subsídio'?'Autorização de subsídio':(tipoDoc==='VD'?'VD':'Factura')} ${upd.numero} emitida${ve>0?' e facturada a '+esc(pg.entidadeNome):''}.`+(parcial?` ${elegiveis.length-selK.length} exame(s) não escolhido(s) ficam registados como <b>por pagar</b>.`:''), parcial?8000:undefined);
     imprimirDocumentoCaixa({...inv, ...upd}, false);
   };
   openModal('modal-pagamento');
@@ -5432,7 +5532,7 @@ function prodEstado(m){
 let farmTab = 'stock', farmFiltro = {q:'', inativos:false, grupo:''}, vendFiltro = {q:'', de:'', ate:''}, movFiltro = {q:'', tipo:'', de:'', ate:''};
 function farmSetTab(t){ farmTab = t; render(); }
 function viewFarmacia(){
-  const admin = currentUser.role==='admin', optica = currentUser.role==='optica';
+  const admin = currentUser.role==='admin', optica = currentUser.role==='optica' || currentView==='optica';
   const tabs = [['stock','Stock'],['vendas','Histórico de vendas'],['movimentos','Movimentos de stock']];
   if(optica || admin) tabs.push(['encomendas','Encomendas'], ['oficina','Oficina (montagem e reparação)']);
   if(admin || currentUser.role==='farmacia') tabs.push(['reqint','Requisições da enfermagem ('+reqMaterial.filter(r=>r.estado==='Pedida').length+')']);
@@ -6499,7 +6599,7 @@ async function guardarParametros(){
 function podeRH(){ return ['admin','rh'].includes(currentUser.role); }
 let rhVerInativos = false;
 const TIPOS_CONTRATO = ['Tempo indeterminado','A termo certo','A termo incerto'];
-const CAMPOS_FUNC = {nome:'Nome', cargo:'Cargo', departamento:'Departamento', salarioBase:'Salário base', tipoContrato:'Modalidade de contrato', bi:'BI / documento', nuit:'NUIT', morada:'Morada', contacto:'Contacto', dataAdmissao:'Data de admissão'};
+const CAMPOS_FUNC = {categoria:'Categoria (interno/externo)', nome:'Nome', cargo:'Cargo', departamento:'Departamento', salarioBase:'Salário base', tipoContrato:'Modalidade de contrato', bi:'BI / documento', nuit:'NUIT', morada:'Morada', contacto:'Contacto', dataAdmissao:'Data de admissão'};
 
 /* ================= FINANCEIRO + RH alargados: permissões, presença, folha, assiduidade, adiantamentos, férias, disciplinar,
    fundo de maneio, balancete, reconciliação bancária, IVA, IRPS ================= */
@@ -6580,6 +6680,10 @@ function irpsRetencao(R, nDep){
   if(e.taxa===0 || fixo===null) return 0;
   return r2((R-e.min)*e.taxa + fixo);
 }
+const catFunc = f => f && f.categoria==='externo' ? 'externo' : 'interno';
+const folhaId = (mes, cat) => cat==='externo' ? mes+'_ext' : mes;
+function subsLer(txt){ return String(txt||'').split('\n').map(l=>l.trim()).filter(Boolean).map(l=>{ const m = /^(.*?)[:;=]\s*([\d.,]+)\s*$/.exec(l); return m ? {nome:m[1].trim(), valor:r2(Number(m[2].replace(/\./g,'').replace(',','.'))||0)} : null; }).filter(x=>x && x.nome && x.valor>0); }
+function subsTexto(a){ return (a||[]).map(x=>x.nome+': '+x.valor).join('\n'); }
 function funcsDoMes(mes){ return funcionarios.filter(f=>f.ativo!==false && (!f.dataAdmissao || String(f.dataAdmissao).slice(0,7)<=mes)); }
 function assiMes(fid, mes){
   const l = assiduidade.filter(a=>a.funcId===fid && String(a.data||'').startsWith(mes)), c = t => l.filter(a=>a.tipo===t).length;
@@ -6594,18 +6698,24 @@ function folhaLinha(f, mes){
   const inssT = r2(bruto*paramNum('inssTrabalhador',3)/100), inssE = r2(bruto*paramNum('inssEmpregador',4)/100);
   const baseIrps = Math.max(0, r2(bruto - (param('irpsDeduzInss','nao')==='sim' ? inssT : 0) - paramNum('irpsDeducao',0)));
   const nDep = depElegiveis(f).length, irps = irpsRetencao(baseIrps, nDep), irpsBruto = irps, dedDep = 0, ads = adiantParcelas(f.id, mes), adTot = r2(ads.reduce((s,x)=>s+x.valor,0));
-  return {funcId:f.id, nome:f.nome, cargo:f.cargo||'', nuit:f.nuit||'', base, faltas:nf, descFaltas:desc, bruto, inssT, inssE, baseIrps, irpsBruto, nDep, dedDep, irps, adiant:adTot, liquido:r2(bruto-inssT-irps-adTot), parcelas:ads};
+  const ext = catFunc(f)==='externo', subs = (f.subsidios||[]).map(x=>({nome:x.nome, valor:Number(x.valor)||0})), subsTot = r2(subs.reduce((t,x)=>t+x.valor,0));
+  if(ext){   // colaborador externo: sem INSS; retenção na fonte pela percentagem definida na ficha
+    const ret = r2(bruto*(Number(f.retencaoPct)||0)/100);
+    return {funcId:f.id, nome:f.nome, cargo:f.cargo||'', nuit:f.nuit||'', categoria:'externo', base, faltas:nf, descFaltas:desc, bruto, inssT:0, inssE:0, baseIrps:bruto, irpsBruto:ret, nDep:0, dedDep:0, irps:ret, subs, subsidios:subsTot, adiant:adTot, liquido:r2(bruto-ret-adTot+subsTot), parcelas:ads};
+  }
+  return {funcId:f.id, nome:f.nome, cargo:f.cargo||'', nuit:f.nuit||'', categoria:'interno', base, faltas:nf, descFaltas:desc, bruto, inssT, inssE, baseIrps, irpsBruto, nDep, dedDep, irps, subs, subsidios:subsTot, adiant:adTot, liquido:r2(bruto-inssT-irps-adTot+subsTot), parcelas:ads};
 }
-function folhaTotais(l){ const s = k => r2(l.reduce((t,x)=>t+(Number(x[k])||0),0)); return {totBase:s('base'), totBruto:s('bruto'), totInssT:s('inssT'), totInssE:s('inssE'), totIrps:s('irps'), totAdiant:s('adiant'), totLiquido:s('liquido')}; }
-function folhaCalc(mes){
-  const ex = salarios.find(s=>s.id===mes);
-  if(ex) return {...ex, fechada:true};
-  const linhas = funcsDoMes(mes).map(f=>folhaLinha(f, mes));
-  return {id:mes, mes, linhas, ...folhaTotais(linhas), fechada:false};
+function folhaTotais(l){ const s = k => r2(l.reduce((t,x)=>t+(Number(x[k])||0),0)); return {totBase:s('base'), totBruto:s('bruto'), totInssT:s('inssT'), totInssE:s('inssE'), totIrps:s('irps'), totAdiant:s('adiant'), totSubs:s('subsidios'), totLiquido:s('liquido')}; }
+function folhaCalc(mes, cat){
+  cat = cat==='externo' ? 'externo' : (cat||rhFolhaCat||'interno');
+  const ex = salarios.find(s=>s.id===folhaId(mes,cat));
+  if(ex) return {...ex, categoria:cat, fechada:true};
+  const linhas = funcsDoMes(mes).filter(f=>catFunc(f)===cat).map(f=>folhaLinha(f, mes));
+  return {id:folhaId(mes,cat), mes, categoria:cat, linhas, ...folhaTotais(linhas), fechada:false};
 }
 
 /* ---- separadores do RH ---- */
-let rhTab = 'quadro', rhMes = todayStr().slice(0,7), assiData = todayStr(), feriasAno = new Date().getFullYear();
+let rhFolhaCat = 'interno', rhTab = 'quadro', rhMes = todayStr().slice(0,7), assiData = todayStr(), feriasAno = new Date().getFullYear();
 function rhSetTab(t){ rhTab = t; render(); }
 const ASSI_TIPOS = ['Presente','Falta justificada','Falta injustificada','Atraso','Licença paga','Licença sem vencimento','Baixa médica','Férias'];
 function viewRH(){
@@ -6620,14 +6730,15 @@ function mesSelector(v, fn){ return `<div class="field" style="margin:0;"><label
 /* ---- Folha de salários ---- */
 function setRhMes(v){ if(v){ rhMes = v; render(); } }
 function rhFolha(){
-  const c = folhaCalc(rhMes), pagoSal = c.pagoSalariosEm, pagoIrps = c.pagoIrpsEm;
-  return `<div class="card"><h3>Folha de salários</h3>
-    <div class="csub">Salário base − faltas injustificadas e licenças sem vencimento (salário ÷ ${paramNum('diasSalario',30)} dias) − INSS do trabalhador − IRPS − adiantamentos a descontar. Taxas e escalões em <b>Financeiro → Parâmetros fiscais</b> (confirmar com o contabilista).</div>
+  const c = folhaCalc(rhMes), pagoSal = c.pagoSalariosEm, pagoIrps = c.pagoIrpsEm, ext = rhFolhaCat==='externo';
+  return `<div class="tabs" style="margin-bottom:10px;"><div class="tab ${!ext?'active':''}" onclick="rhFolhaCat='interno';render()">Colaboradores internos (${funcsDoMes(rhMes).filter(f=>catFunc(f)==='interno').length})</div><div class="tab ${ext?'active':''}" onclick="rhFolhaCat='externo';render()">Colaboradores externos (${funcsDoMes(rhMes).filter(f=>catFunc(f)==='externo').length})</div></div>
+  <div class="card"><h3>Folha de salários — ${ext?'colaboradores externos':'colaboradores internos'}</h3>
+    <div class="csub">Salário base − faltas injustificadas e licenças sem vencimento (salário ÷ ${paramNum('diasSalario',30)} dias) − INSS do trabalhador − IRPS − adiantamentos a descontar + subsídios (discriminados). Os colaboradores externos têm folha própria, sem INSS, com a retenção na fonte definida na ficha. Taxas e escalões em <b>Financeiro → Parâmetros fiscais</b> (confirmar com o contabilista).</div>
     <div class="toolbar">${mesSelector(rhMes,'setRhMes')}<div style="align-self:flex-end;">${c.fechada?`<span class="tag green">Folha processada em ${fmtDate(c.processadaEm)} por ${esc(c.processadaPor||'')}</span>`:'<span class="tag amber">Pré-visualização — ainda não processada</span>'}</div></div>
-    <div class="table-wrap"><table><thead><tr><th>Funcionário</th><th>Salário base</th><th>Faltas</th><th>Desc. faltas</th><th>Bruto</th><th>INSS (trab.)</th><th>Dep.</th><th>IRPS</th><th>Adiantamentos</th><th>Líquido</th><th></th></tr></thead>
-    <tbody>${c.linhas.map(l=>`<tr><td class="cell-name">${esc(l.nome)}<div class="cell-sub">${esc(l.cargo)}</div></td><td>${fmtMZN(l.base)}</td><td>${l.faltas}</td><td>${fmtMZN(l.descFaltas)}</td><td>${fmtMZN(l.bruto)}</td><td>${fmtMZN(l.inssT)}</td><td>${l.nDep||0}</td><td>${fmtMZN(l.irps)}</td><td>${fmtMZN(l.adiant)}</td><td><b>${fmtMZN(l.liquido)}</b></td><td><button class="btn sm ghost" onclick="folhaRecibo('${l.funcId}')">Recibo</button></td></tr>`).join('') || `<tr><td colspan="10"><div class="empty">Sem funcionários activos neste mês.</div></td></tr>`}</tbody>
-    <tfoot><tr><td><b>Totais</b></td><td>${fmtMZN(c.totBase)}</td><td></td><td></td><td>${fmtMZN(c.totBruto)}</td><td>${fmtMZN(c.totInssT)}</td><td></td><td>${fmtMZN(c.totIrps)}</td><td>${fmtMZN(c.totAdiant)}</td><td><b>${fmtMZN(c.totLiquido)}</b></td><td></td></tr></tfoot></table></div>
-    <div class="csub" style="margin-top:8px;">INSS do empregador (${paramNum('inssEmpregador',4)}%): <b>${fmtMZN(c.totInssE)}</b> · IRPS retido a entregar à AT: <b>${fmtMZN(c.totIrps)}</b> · Custo total da folha para a clínica: <b>${fmtMZN(r2(c.totBruto+c.totInssE))}</b></div>
+    <div class="table-wrap"><table><thead><tr><th>Funcionário</th><th>Salário base</th><th>Faltas</th><th>Desc. faltas</th><th>Bruto</th><th>INSS (trab.)</th><th>Dep.</th><th>IRPS</th><th>Adiantamentos</th><th>Subsídios</th><th>Líquido</th><th></th></tr></thead>
+    <tbody>${c.linhas.map(l=>`<tr><td class="cell-name">${esc(l.nome)}<div class="cell-sub">${esc(l.cargo)}</div></td><td>${fmtMZN(l.base)}</td><td>${l.faltas}</td><td>${fmtMZN(l.descFaltas)}</td><td>${fmtMZN(l.bruto)}</td><td>${fmtMZN(l.inssT)}</td><td>${l.nDep||0}</td><td>${fmtMZN(l.irps)}</td><td>${fmtMZN(l.adiant)}</td><td>${l.subsidios?fmtMZN(l.subsidios)+'<div class="cell-sub">'+(l.subs||[]).map(x=>esc(x.nome)+' '+fmtMZN(x.valor)).join(' · ')+'</div>':'—'}</td><td><b>${fmtMZN(l.liquido)}</b></td><td><button class="btn sm ghost" onclick="folhaRecibo('${l.funcId}')">Recibo</button></td></tr>`).join('') || `<tr><td colspan="11"><div class="empty">Sem funcionários activos neste mês.</div></td></tr>`}</tbody>
+    <tfoot><tr><td><b>Totais</b></td><td>${fmtMZN(c.totBase)}</td><td></td><td></td><td>${fmtMZN(c.totBruto)}</td><td>${fmtMZN(c.totInssT)}</td><td></td><td>${fmtMZN(c.totIrps)}</td><td>${fmtMZN(c.totAdiant)}</td><td>${fmtMZN(c.totSubs||0)}</td><td><b>${fmtMZN(c.totLiquido)}</b></td><td></td></tr></tfoot></table></div>
+    <div class="csub" style="margin-top:8px;">INSS do empregador (${paramNum('inssEmpregador',4)}%): <b>${fmtMZN(c.totInssE)}</b> · IRPS retido a entregar à AT: <b>${fmtMZN(c.totIrps)}</b> · Custo total da folha para a clínica: <b>${fmtMZN(r2(c.totBruto+c.totInssE+(c.totSubs||0)))}</b></div>
     <div class="row-flex" style="margin-top:12px;flex-wrap:wrap;">
       ${c.fechada ? `<button class="btn solid" onclick="folhaPagar('sal')" ${pagoSal?'disabled':''}>${pagoSal?'Salários pagos em '+fmtDate(pagoSal):'Registar pagamento dos salários'}</button>
         <button class="btn" onclick="folhaPagar('irps')" ${pagoIrps||!c.totIrps?'disabled':''}>${pagoIrps?'IRPS entregue em '+fmtDate(pagoIrps):'Registar entrega do IRPS à AT'}</button>
@@ -6640,53 +6751,53 @@ async function folhaProcessar(){
   const mes = rhMes, c = folhaCalc(mes);
   if(c.fechada){ toast('⚠️ Esta folha já foi processada.'); return; }
   if(!c.linhas.length){ toast('⚠️ Não há funcionários activos.'); return; }
-  if(!confirm(`Processar a folha de ${mes}?\n\nLíquido a pagar: ${fmtMZN(c.totLiquido)} · IRPS a entregar: ${fmtMZN(c.totIrps)}\n\nOs adiantamentos deste mês ficam descontados. Só o administrador pode anular.`)) return;
-  const doc = {mes, linhas:c.linhas, ...folhaTotais(c.linhas), processadaEm:new Date().toISOString(), processadaPor:currentUser.nome};
-  try{ await Store.createOnce('salarios', mes, doc); }catch(e){ toast('⚠️ Esta folha já foi processada.'); return; }
+  if(!confirm(`Processar a folha de ${mes} — colaboradores ${c.categoria==='externo'?'externos':'internos'}?\n\nLíquido a pagar: ${fmtMZN(c.totLiquido)} · IRPS a entregar: ${fmtMZN(c.totIrps)}\n\nOs adiantamentos deste mês ficam descontados. Só o administrador pode anular.`)) return;
+  const doc = {mes, categoria:c.categoria, linhas:c.linhas, ...folhaTotais(c.linhas), processadaEm:new Date().toISOString(), processadaPor:currentUser.nome};
+  try{ await Store.createOnce('salarios', folhaId(mes, c.categoria), doc); }catch(e){ toast('⚠️ Esta folha já foi processada.'); return; }
   const porAd = {}; c.linhas.forEach(l=>l.parcelas.forEach(p=>{ porAd[p.adId] = 1; }));
   for(const adId of Object.keys(porAd)){
     const a = adiantamentos.find(x=>x.id===adId); if(!a) continue;
     const plano = (a.plano||[]).map(p=>p.mes===mes ? {...p, descontado:true} : p);
     await Store.setDoc('adiantamentos', adId, {plano, ...(plano.every(p=>p.descontado) ? {estado:'Descontado'} : {})});
   }
-  audit('folha_processada', 'Folha de salários', mes, `líquido ${fmtMZN(c.totLiquido)} · IRPS ${fmtMZN(c.totIrps)} · ${c.linhas.length} funcionário(s)`);
+  audit('folha_processada', 'Folha de salários'+(c.categoria==='externo'?' (externos)':''), mes, `líquido ${fmtMZN(c.totLiquido)} · IRPS ${fmtMZN(c.totIrps)} · ${c.linhas.length} funcionário(s)`);
   toast('✅ Folha processada.');
 }
 async function folhaAnular(){
   if(!currentUser || currentUser.role!=='admin') return;
-  const c = salarios.find(s=>s.id===rhMes); if(!c) return;
+  const c = salarios.find(s=>s.id===folhaId(rhMes, rhFolhaCat)); if(!c) return;
   if(c.pagoSalariosEm || c.pagoIrpsEm){ toast('⚠️ Há pagamentos registados para esta folha. Anule primeiro as despesas respectivas.'); return; }
   if(!confirm(`Anular a folha de ${rhMes}? Os adiantamentos voltam a ficar por descontar.`)) return;
   for(const a of adiantamentos.filter(x=>(x.plano||[]).some(p=>p.mes===rhMes && p.descontado))){
     await Store.setDoc('adiantamentos', a.id, {plano:a.plano.map(p=>p.mes===rhMes ? {...p, descontado:false} : p), estado:'Processado'});
   }
-  await Store.deleteDoc('salarios', rhMes);
-  audit('folha_anulada', 'Folha de salários', rhMes, 'folha anulada pelo administrador');
+  await Store.deleteDoc('salarios', c.id);
+  audit('folha_anulada', 'Folha de salários'+(rhFolhaCat==='externo'?' (externos)':''), rhMes, 'folha anulada pelo administrador');
   toast('Folha anulada.');
 }
 function folhaPagar(tipo){
-  const c = salarios.find(s=>s.id===rhMes); if(!c || !podeRHOper()) return;
-  const valor = tipo==='sal' ? c.totLiquido : c.totIrps;
+  const c = salarios.find(s=>s.id===folhaId(rhMes, rhFolhaCat)); if(!c || !podeRHOper()) return;
+  const valor = tipo==='sal' ? c.totLiquido : c.totIrps, extTxt = rhFolhaCat==='externo' ? ' (externos)' : '';
   gmodal(tipo==='sal' ? 'Pagamento dos salários' : 'Entrega do IRPS à AT', [
     {id:'data', label:'Data do pagamento', type:'date', val:todayStr()},
     {id:'metodo', label:'Método', type:'select', opts:['Transferência bancária','M-Pesa','e-Mola','Numerário','Cheque']},
     {id:'valor', label:'Valor (MZN)', type:'number', step:'0.01', val:valor},
     {id:'ref', label:'Referência / comprovativo'}], 'Registar', async v=>{
       const val = r2(v.valor); if(!(val>0)){ toast('⚠️ Indique o valor.'); return false; }
-      if(salarios.find(s=>s.id===rhMes)[tipo==='sal'?'pagoSalariosEm':'pagoIrpsEm']){ toast('⚠️ Já registado.'); return false; }
-      await Store.addDoc('despesas', {numero: await docSeq('DS'), data:v.data||todayStr(), categoria: tipo==='sal'?'Salários':'Impostos', descricao: tipo==='sal' ? `Salários — ${rhMes}` : `IRPS retido — ${rhMes}`, desc: tipo==='sal' ? `Salários — ${rhMes}` : `IRPS retido — ${rhMes}`,
-        fornecedor: tipo==='sal' ? 'Funcionários' : 'Autoridade Tributária de Moçambique', fornecedorNuit:'', docFornecedor:v.ref.trim(), base:val, ivaTaxa:0, ivaValor:0, total:val, valor:val, estado:'Paga', metodo:v.metodo, refPagamento:v.ref.trim(), pagaEm:v.data||todayStr(),
-        liquidacao:true, folhaMes:rhMes, registadoPor:currentUser.nome, criadoEm:new Date().toISOString()});
-      await Store.setDoc('salarios', rhMes, tipo==='sal' ? {pagoSalariosEm:v.data||todayStr()} : {pagoIrpsEm:v.data||todayStr()});
-      audit(tipo==='sal'?'pagamento_salarios':'pagamento_irps', 'Folha de salários', rhMes, `${fmtMZN(val)} · ${v.metodo}`);
+      if(salarios.find(s=>s.id===c.id)[tipo==='sal'?'pagoSalariosEm':'pagoIrpsEm']){ toast('⚠️ Já registado.'); return false; }
+      await Store.addDoc('despesas', {numero: await docSeq('DS'), data:v.data||todayStr(), categoria: tipo==='sal'?'Salários':'Impostos', descricao: tipo==='sal' ? `Salários${extTxt} — ${rhMes}` : `IRPS retido${extTxt} — ${rhMes}`, desc: tipo==='sal' ? `Salários${extTxt} — ${rhMes}` : `IRPS retido${extTxt} — ${rhMes}`,
+        fornecedor: tipo==='sal' ? (rhFolhaCat==='externo' ? 'Colaboradores externos' : 'Funcionários') : 'Autoridade Tributária de Moçambique', fornecedorNuit:'', docFornecedor:v.ref.trim(), base:val, ivaTaxa:0, ivaValor:0, total:val, valor:val, estado:'Paga', metodo:v.metodo, refPagamento:v.ref.trim(), pagaEm:v.data||todayStr(),
+        liquidacao:true, folhaMes:rhMes, folhaCat:rhFolhaCat, registadoPor:currentUser.nome, criadoEm:new Date().toISOString()});
+      await Store.setDoc('salarios', c.id, tipo==='sal' ? {pagoSalariosEm:v.data||todayStr()} : {pagoIrpsEm:v.data||todayStr()});
+      audit(tipo==='sal'?'pagamento_salarios':'pagamento_irps', 'Folha de salários'+extTxt, rhMes, `${fmtMZN(val)} · ${v.metodo}`);
       toast('✅ Pagamento registado.');
     });
 }
 function folhaImprimir(){
   const c = folhaCalc(rhMes);
-  printDoc(`<div class="doc">${docHeader('Mapa de salários', rhMes)}
-    <table class="doc-table"><thead><tr><th>Funcionário</th><th>NUIT</th><th>Base</th><th>Desc. faltas</th><th>Bruto</th><th>INSS</th><th>IRPS</th><th>Adiant.</th><th style="text-align:right;">Líquido</th></tr></thead><tbody>
-    ${c.linhas.map(l=>`<tr><td>${esc(l.nome)}</td><td>${esc(l.nuit)}</td><td>${fmtMZN(l.base)}</td><td>${fmtMZN(l.descFaltas)}</td><td>${fmtMZN(l.bruto)}</td><td>${fmtMZN(l.inssT)}</td><td>${fmtMZN(l.irps)}</td><td>${fmtMZN(l.adiant)}</td><td style="text-align:right;">${fmtMZN(l.liquido)}</td></tr>`).join('')}</tbody></table>
+  printDoc(`<div class="doc">${docHeader('Mapa de salários — '+(c.categoria==='externo'?'colaboradores externos':'colaboradores internos'), rhMes)}
+    <table class="doc-table"><thead><tr><th>Funcionário</th><th>NUIT</th><th>Base</th><th>Desc. faltas</th><th>Bruto</th><th>INSS</th><th>IRPS</th><th>Adiant.</th><th>Subsídios</th><th style="text-align:right;">Líquido</th></tr></thead><tbody>
+    ${c.linhas.map(l=>`<tr><td>${esc(l.nome)}</td><td>${esc(l.nuit)}</td><td>${fmtMZN(l.base)}</td><td>${fmtMZN(l.descFaltas)}</td><td>${fmtMZN(l.bruto)}</td><td>${fmtMZN(l.inssT)}</td><td>${fmtMZN(l.irps)}</td><td>${fmtMZN(l.adiant)}</td><td>${fmtMZN(l.subsidios||0)}</td><td style="text-align:right;">${fmtMZN(l.liquido)}</td></tr>`).join('')}</tbody></table>
     <div class="doc-totais"><div><span>Total bruto</span><b>${fmtMZN(c.totBruto)}</b></div><div><span>INSS trabalhadores</span><b>${fmtMZN(c.totInssT)}</b></div><div><span>INSS empregador</span><b>${fmtMZN(c.totInssE)}</b></div><div><span>IRPS retido</span><b>${fmtMZN(c.totIrps)}</b></div><div style="font-weight:700;"><span>Total líquido a pagar</span><b>${fmtMZN(c.totLiquido)}</b></div></div>
     <div style="font-size:11.5px;margin-top:10px;">${c.fechada?'Folha processada':'Pré-visualização (não processada)'} · Emitido por ${esc(currentUser.nome)}</div>${docFooter(currentUser.nome)}</div>`);
 }
@@ -6700,6 +6811,7 @@ function folhaRecibo(fid){
     <tr><td>INSS (${paramNum('inssTrabalhador',3)}%)</td><td style="text-align:right;">− ${fmtMZN(l.inssT)}</td></tr>
     <tr><td>IRPS (base ${fmtMZN(l.baseIrps)}${l.nDep?` · ${l.nDep} dependente(s)`:''})</td><td style="text-align:right;">− ${fmtMZN(l.irps)}</td></tr>
     <tr><td>Desconto de adiantamentos</td><td style="text-align:right;">− ${fmtMZN(l.adiant)}</td></tr>
+    ${(l.subs||[]).map(x=>`<tr><td>Subsídio de ${esc(x.nome)}</td><td style="text-align:right;">+ ${fmtMZN(x.valor)}</td></tr>`).join('')}
     <tr><td><b>Salário líquido</b></td><td style="text-align:right;"><b>${fmtMZN(l.liquido)}</b></td></tr></tbody></table>
     <div style="margin-top:40px;display:flex;gap:40px;font-size:12px;"><div style="flex:1;border-top:1px solid #000;padding-top:4px;">A entidade empregadora</div><div style="flex:1;border-top:1px solid #000;padding-top:4px;">O trabalhador</div></div>${docFooter(currentUser.nome)}</div>`);
 }
@@ -7189,7 +7301,7 @@ function balanceteCalc(mes, acum){
   inv.forEach(i=>{ const v = r2(valorPacienteDe(i)+(Number(i.valorEntidade)||0)), t = ivaVendaTaxa(i.tipo), liq = r2(v*t/(100+t)); ivaLiq += liq; rend[i.tipo||'Outros'] = r2((rend[i.tipo||'Outros']||0) + v - liq); });
   const desp = despesas.filter(d=>d.estado!=='Anulada' && !d.liquidacao && d.categoria!=='INSS' && dentro(d.data||'')), gastos = {}; let ivaDed = 0;
   desp.forEach(d=>{ const c = d.categoria||'Outras'; gastos[c] = r2((gastos[c]||0) + (Number(d.base!==undefined?d.base:d.valor)||0)); ivaDed += Number(d.ivaValor)||0; });
-  const fol = salarios.filter(s=>s.mes>=mesDe(de) && s.mes<=mes), pessoal = r2(fol.reduce((t,s)=>t+s.totBruto+s.totInssE,0));
+  const fol = salarios.filter(s=>s.mes>=mesDe(de) && s.mes<=mes), pessoal = r2(fol.reduce((t,s)=>t+s.totBruto+s.totInssE+(s.totSubs||0),0));
   const totRend = r2(Object.values(rend).reduce((a,b)=>a+b,0)), totGastos = r2(Object.values(gastos).reduce((a,b)=>a+b,0)+pessoal);
   const tes = {}; GRUPOS_TES.forEach(g=>{ tes[g] = {ent:0, sai:0}; });
   inv.forEach(i=>pagsDe(i).forEach(x=>{ const g = GRUPO_MET[x.metodo]; if(g) tes[g].ent += x.valor; }));
@@ -7429,6 +7541,7 @@ function openFuncionarioModal(id){
   el('ff-bi').value = f?(f.bi||''):''; el('ff-nuit').value = f?(f.nuit||''):''; el('ff-morada').value = f?(f.morada||''):'';
   el('ff-tipo-contrato').innerHTML = TIPOS_CONTRATO.map(t=>`<option ${f&&f.tipoContrato===t?'selected':''}>${t}</option>`).join('');
   el('ff-salario').value = f?f.salarioBase:''; el('ff-faltas').value = f?(f.faltasMes||0):0;
+  el('ff-cat').value = f && f.categoria==='externo' ? 'externo' : 'interno'; el('ff-ret').value = f?(f.retencaoPct||0):0; el('ff-subs').value = f ? subsTexto(f.subsidios) : '';
   el('ff-deps').innerHTML = ''; ((f&&f.dependentes)||[]).forEach(d=>depAdd(d)); depRes();
   openModal('modal-funcionario');
 }
@@ -7440,7 +7553,7 @@ async function saveFuncionario(){
   const salario = Number(el('ff-salario').value)||0;
   if(salario<0){ toast("⚠️ O salário não pode ser negativo."); return; }
   const data = {nome, cargo:el('ff-cargo').value.trim(), departamento:el('ff-depto').value.trim(), dataAdmissao:el('ff-data').value, contacto:el('ff-contacto').value.trim(),
-    bi:el('ff-bi').value.trim(), nuit:el('ff-nuit').value.trim(), morada:el('ff-morada').value.trim(), tipoContrato:el('ff-tipo-contrato').value, salarioBase:salario, faltasMes:Number(el('ff-faltas').value)||0, dependentes:depLer().filter(d=>d.nome||d.doc)};
+    bi:el('ff-bi').value.trim(), nuit:el('ff-nuit').value.trim(), morada:el('ff-morada').value.trim(), tipoContrato:el('ff-tipo-contrato').value, salarioBase:salario, faltasMes:Number(el('ff-faltas').value)||0, dependentes:depLer().filter(d=>d.nome||d.doc), categoria:el('ff-cat').value==='externo'?'externo':'interno', retencaoPct:Number(el('ff-ret').value)||0, subsidios:subsLer(el('ff-subs').value)};
   const editId = el('modal-funcionario').dataset.editId, atual = editId ? funcionarios.find(x=>x.id===editId) : null, agora = new Date().toISOString();
   if(atual){
     const alt = Object.keys(CAMPOS_FUNC).filter(k=>String(data[k]===undefined?'':data[k])!==String(atual[k]===undefined?'':atual[k]));
@@ -8403,6 +8516,7 @@ function openResultados(id){
   const meus = (o.itens||[]).map((it,i)=>({it,i})).filter(x=>!(meuSetor && exameSetor(x.it)!==meuSetor)), temLab = meus.some(x=>exameSetor(x.it)==='Laboratório');
   const linha = ({it,i})=>{
     const st = exameSetor(it);
+    if(st==='Por pagar' || st==='Não realizado') return `<div class="muted-note" style="margin-bottom:8px;"><b>${esc(it.nome)}</b> — ${st==='Por pagar'?'ainda não pago no Caixa (não é realizado até ser pago)':'não realizado'+(it.naoRealizadoMotivo?': '+esc(it.naoRealizadoMotivo):'')}</div>`;
     if(st==='Radiologia') return `<div class="field"><label style="display:flex;gap:8px;align-items:center;font-weight:600;"><input type="checkbox" id="rx-ok-${i}" style="width:auto;" ${it.resultado?'checked':''}> ${esc(it.nome)} — exame realizado</label><div class="cell-sub">Não precisa de resultado: as chapas de raio X não entram no sistema (entregam-se ao paciente).</div></div>`;
     if(st==='Laboratório'){
       const rf = labRef(it.nome), un = it.resultadoUnidade!==undefined ? it.resultadoUnidade : rf.un, lim = it.resultadoLimites!==undefined ? it.resultadoLimites : rf.lim;
@@ -8463,6 +8577,17 @@ async function saveResultados(){
 }
 /* documento de resultados do laboratório (modelo da clínica: parâmetros, abreviatura, resultado, unidades, limites) */
 function labResultadosPodeVer(o){ return !!currentUser && (['admin','laboratorio','recepcao'].includes(currentUser.role) || (currentUser.role==='medico' && canSeePatient(o.pacienteNid))); }
+/* Resultado escrito "em linha" (ex.: hemograma colado do analisador: WBC 3.4X10/uL RBC 5.33X10^/ul HGB 14.5g/dL …) → tabela de parâmetros */
+function resultadoLinhaParse(txt){
+  const t = String(txt||'').replace(/\s+/g,' ').trim(); if(t.length<12) return null;
+  const re = /([A-Z][A-Za-z]{0,5}[#%]?(?:\s?-\s?[A-Z]{1,3})?)\s*[-+:=]?\s*([+-]?\d+(?:[.,]\d+)?)([A-Za-zµ%\/\^0-9]*)(?:\s(?=%|fL\b|pg\b|g\/dL|mmol\/L|[xX]10)([^\s]+))?/g, linhas = []; let m;
+  while((m = re.exec(t))){ let un = m[3]||m[4]||''; if(/^\d+$/.test(un)) un = ''; linhas.push({param:m[1].replace(/\s*-\s*/,'-').trim(), valor:m[2], un}); }
+  return linhas.length>=3 ? linhas : null;
+}
+function resultadoSepRef(txt){   // "3.34mmol/L Ref: 0.20 - 5.20" → valor + limites
+  const m = /^(.*?)\s*\bRef\.?\s*:?\s*(.+)$/i.exec(String(txt||'').trim());
+  return m && m[1] ? {valor:m[1].trim(), lim:m[2].trim()} : null;
+}
 function renderLabDoc(o){
   const pc = patientByNid(o.pacienteNid) || {nome:o.pacienteNome, ...(o.pacienteDados||{})}, lab = (o.itens||[]).filter(i=>exameSetor(i)==='Laboratório' && i.resultado);
   const grupos = {}; lab.forEach(i=>{ const rf = labRef(i.nome), g = rf.grupo || 'Análises'; (grupos[g] = grupos[g]||[]).push({i, rf}); });
@@ -8472,7 +8597,11 @@ function renderLabDoc(o){
     <div style="display:flex;justify-content:space-between;margin-top:8px;"><div>NOME DO PACIENTE: <b>${esc(o.pacienteNome||pc.nome||'')}</b></div><div>IDADE: <b>${esc(String(idadeDe(pc)||''))}</b> &nbsp;&nbsp; ${esc((pc.sexo||'').slice(0,1).toUpperCase())}</div></div>
     <div style="display:flex;justify-content:space-between;margin:4px 0 12px;"><div>TIPO DE AMOSTRA: <b>${esc((o.amostra||'Sangue').toUpperCase())}</b></div><div>DATA DE ANÁLISE: <b>${dt?fmtDate(dt):''}</b></div><div>${esc(o.horaAnalise||'______')} HORAS</div></div>
     ${Object.keys(grupos).map(g=>`<div style="font-weight:600;margin-top:8px;">${esc(g.toUpperCase())}</div><table style="width:100%;border-collapse:collapse;"><thead><tr><th style="${th}text-align:left;">PARÂMETROS</th><th style="${th}">ABREV.</th><th style="${th}">RESULTADOS</th><th style="${th}">UNIDADES</th><th style="${th}">LIMITES</th></tr></thead><tbody>
-      ${grupos[g].map(({i,rf},k)=>`<tr style="background:${k%2?'#fff':'#e4e6ea'};"><td style="${td}">${esc(i.nome)}</td><td style="${td}text-align:center;">${esc(i.abrev||rf.abrev||'')}</td><td style="${td}text-align:center;"><b>${i.ficheiro&&i.resultado==='Ver ficheiro anexado'?'ver ficheiro':esc(i.resultado)}</b></td><td style="${td}text-align:center;">${esc(i.resultadoUnidade!==undefined?i.resultadoUnidade:rf.un)}</td><td style="${td}text-align:center;">${esc(i.resultadoLimites!==undefined?i.resultadoLimites:rf.lim)}</td></tr>`).join('')}</tbody></table>`).join('') || '<div class="cell-sub" style="margin:12px 0;">Sem resultados de laboratório registados.</div>'}
+      ${(()=>{ let n = 0; const tr = (a,b,c,d2,e)=>`<tr style="background:${(n++)%2?'#fff':'#e4e6ea'};"><td style="${td}">${a}</td><td style="${td}text-align:center;">${b}</td><td style="${td}text-align:center;"><b>${c}</b></td><td style="${td}text-align:center;">${d2}</td><td style="${td}text-align:center;">${e}</td></tr>`;
+        return grupos[g].map(({i,rf})=>{ const ln = (!i.ficheiro || i.resultado!=='Ver ficheiro anexado') ? resultadoLinhaParse(i.resultado) : null;
+          if(ln) return `<tr style="background:#f3f4f6;"><td colspan="5" style="${td}font-weight:600;">${esc(i.nome)}</td></tr>` + ln.map(x=>tr('&nbsp;&nbsp;'+esc(x.param),'',esc(x.valor),esc(x.un),'')).join('');
+          const sr = resultadoSepRef(i.resultado), val = sr ? sr.valor : i.resultado, lim = i.resultadoLimites!==undefined && i.resultadoLimites!=='' ? i.resultadoLimites : (sr ? sr.lim : rf.lim);
+          return tr(esc(i.nome), esc(i.abrev||rf.abrev||''), i.ficheiro&&i.resultado==='Ver ficheiro anexado'?'ver ficheiro':esc(val), esc(i.resultadoUnidade!==undefined?i.resultadoUnidade:rf.un), esc(lim)); }).join(''); })()}</tbody></table>`).join('') || '<div class="cell-sub" style="margin:12px 0;">Sem resultados de laboratório registados.</div>'}
     <div style="text-align:center;margin-top:36px;">O analista clínico<div style="height:34px;"></div><div style="border-top:1px solid #000;width:60%;margin:0 auto;padding-top:2px;font-size:11px;">${esc((lab[0]||{}).resultadoPor||'')}</div></div>
     ${docFooter(currentUser.nome)}</div>`;
 }
@@ -9938,7 +10067,7 @@ function renderOrdemDoc(tipo, o){
   const pago = o.estado && o.estado!=='Aguarda pagamento' && o.estado!=='Cancelado';
   const linhas = o.itens.map(i => isT
     ? `<tr><td>${esc(i.nome)}</td><td>${i.quantidade||1}</td><td>${fmtMZN(i.precoUnit)}</td><td style="text-align:right;">${fmtMZN(i.subtotal)}</td></tr>`
-    : `<tr><td>${esc(i.nome)}</td><td>${fmtMZN(i.precoUnit)}</td><td>${esc(i.resultado)||'—'}</td></tr>`).join("");
+    : `<tr><td>${esc(i.nome)}</td><td>${fmtMZN(i.precoUnit)}</td><td>${(()=>{ if(i.estadoPag==='Pendente') return '<i>por pagar</i>'; if(i.estadoPag==='Não realizado') return '<i>não realizado</i>'; const ln = resultadoLinhaParse(i.resultado); return ln ? '<table style="border-collapse:collapse;font-size:11px;">'+ln.map(x=>`<tr><td style="padding:0 8px 0 0;">${esc(x.param)}</td><td style="padding:0 8px 0 0;"><b>${esc(x.valor)}</b></td><td>${esc(x.un)}</td></tr>`).join('')+'</table>' : (esc(i.resultado)||'—'); })()}</td></tr>`).join("");
   return `<div class="doc">
     ${docHeader(isT?(o.categoria==='Procedimento'?"Requisição de Procedimento":"Prescrição de Tratamento"):"Pedido de Análises Laboratoriais", o.numero||'')}
     <div class="doc-section"><div class="lab">Paciente</div><div class="doc-grid"><div><b>${esc(p.nome)}</b></div><div>NID ${esc(o.pacienteNid)}</div><div>${idadeTxt(p)||'—'} · ${esc(p.sexo||'—')}</div><div>Data: ${fmtDate(o.data)}</div></div></div>
@@ -10245,6 +10374,11 @@ function pacienteVerificar(d, ignoreNid){
   return true;
 }
 async function criarPacienteNid(base){
+  /* última barreira (vale para todos os caminhos de registo): o mesmo nome completo já registado ou criado há instantes não gera outro NID */
+  { const nk = nomeToks(base.nome).join(''), so = x=>String(x||'').replace(/\D/g,'');
+    const rec = _pacRecentes.filter(r=>Date.now()-r._t<180000 && !patients.some(p=>String(p.id)===String(r.id)));
+    const dup = nk && [...patients, ...rec].find(p=>nomeToks(p.nome).join('')===nk && (!so(p.contacto) || !so(base.contacto) || so(p.contacto).slice(-9)===so(base.contacto).slice(-9)));
+    if(dup){ toast(`⚠️ Já existe <b>${esc(dup.nome)}</b> com o NID <b>${esc(String(dup.id))}</b>. Use esse NID: um paciente só pode ter um NID.`, 8000); throw new Error('Paciente já registado (NID '+dup.id+')'); } }
   const n = nextNid();
   for(let k=0;k<60;k++){ const cand = String(n+k); try{ await Store.createOnce('patients', cand, {...base, nid:cand}); lembrarPacienteNovo({id:cand, nome:base.nome, contacto:base.contacto, docNum:base.docNum, docTipo:base.docTipo, nuit:base.nuit}); return cand; }catch(e){} }
   throw new Error('Não foi possível atribuir um NID. Tente de novo.');
