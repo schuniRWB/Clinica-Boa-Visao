@@ -2475,6 +2475,7 @@ function viewAutorizacoes(){
 }
 const autVedado = ()=> !!(configDoc && configDoc.autAdminVedado);
 const VERSOES_LOG = [
+  {v:'v43', em:'2026-12-17 12:58', t:'Pacientes duplicados: novo botão «Pacientes duplicados» (Administrador) que detecta o mesmo nome com contacto igual, mostra que NID fica (o de maior actividade) e funde os repetidos — o histórico passa para o NID mantido, as facturas pendentes repetidas são removidas, o NID repetido é apagado e é descarregada cópia de segurança. Prevenção: cliques repetidos em simultâneo já não criam vários NIDs (bloqueio de registo em curso + verificação final de nome/contacto).'},
   {v:'v42', em:'2026-12-17 12:25', t:'Correcções pedidas pelo cliente: (1) Caixa — o operador escolhe quais exames cobrar; os não escolhidos ficam registados como «por pagar» (cartão «Exames por pagar», com cobrança posterior ou «não realizado» com motivo) e não aparecem nos sectores até serem pagos. (2) Registo de pacientes — barreira final contra duplicados (mesmo nome e contacto) mesmo com o sistema lento. (3) Resultados laboratoriais escritos numa só linha passam a ser separados por parâmetro (valor, unidade, limites) no ecrã e na impressão. (4) Requisições — dados do fornecedor (titular, banco, conta, NIB, NUIT, telefones, email, endereço), modalidades Institucional / Fundo de maneio, pagamento em numerário sem comprovativo (com responsável), fonte Caixa abate automaticamente ao saldo do caixa e à entrega de turno, histórico de pagamento. (5) RH — folha de pagamento separada para colaboradores internos e externos, subsídios discriminados por colaborador (ficha, mapa e recibo), custo de pessoal inclui subsídios. (6) Menus — Óptica passa a ter entrada própria; «Sala de Investigações»; o Administrador vê sempre Requisições, Óptica e Sala de Investigações.'},
   {v:'v41', em:'2026-12-17 09:25', t:'Despesas: o Financeiro (e o Administrador) pode acrescentar as suas próprias classificações de despesa, em vez de ficar só com "Outras despesas" (botão "Classificações" na página de Despesas). As novas aparecem nas despesas e nas requisições; "Outras despesas" continua sempre disponível.'},
   {v:'v40', em:'2026-12-16 12:48', t:'Requisições: a requisição geral (produtos e serviços) deixa de pedir data de validade e preço de venda. A data de validade passa a existir só na requisição de medicamentos, onde é obrigatória para o Director aprovar.'},
@@ -2493,7 +2494,7 @@ const VERSOES_LOG = [
   {v:'v27', em:'2026-12-14', t:'Novos perfis: Técnico de Radiologia, Técnico de Óptica e Operador de Equipamentos de Investigação; instrução de pagamento da Financeira ao autorizar requisições.'},
   {v:'v26', em:'2026-12-13', t:'O Financeiro e o Administrador editam e eliminam movimentos do Fundo de maneio.'}
 ];
-const APP_VERSAO = '2026-12-17 · v42 · correcções de caixa, requisições, folha e módulos';
+const APP_VERSAO = '2026-12-17 · v43 · pacientes duplicados: fundir e prevenir';
 /* reconciliação: autorizações já dadas (também as de versões anteriores) libertam o atendimento que ficou preso no Caixa */
 const _recEmCurso = new Set();
 async function espReconciliar(){
@@ -4599,7 +4600,7 @@ function viewPacientes(){
   <div class="page-head">
     <div><h1>${isMed?'Os meus pacientes':'Pacientes'}</h1><div class="desc">${isMed ? `${lista.length} paciente(s) atribuído(s) pela recepção — pesquisa por nome ou NID` : `${patients.length} pacientes registados · identificados por NID — pesquisável por qualquer utilizador`}</div></div>
     <div class="page-actions">
-      ${currentUser.role==='admin' ? `<button class="btn" onclick="openModal('modal-import')">⭱ Importar lista</button>` : ''}
+      ${currentUser.role==='admin' ? `<button class="btn" onclick="openModal('modal-import')">⭱ Importar lista</button><button class="btn" onclick="dupAbrir()">🧹 Pacientes duplicados${dupGrupos().length?' ('+dupGrupos().length+')':''}</button>` : ''}
       ${canAdd ? `<button class="btn solid" onclick="openPatientModal()">+ Novo paciente</button>` : ''}
     </div>
   </div>
@@ -10373,15 +10374,101 @@ function pacienteVerificar(d, ignoreNid){
   }
   return true;
 }
+
+/* ================= PACIENTES DUPLICADOS: detectar e fundir (só Administrador) =================
+   Mesmo nome completo (sem acentos/maiúsculas) e contacto igual ou em falta = mesmo paciente. Fica o NID com mais actividade
+   (empate: o mais antigo); os restantes são fundidos nele: o histórico passa para o NID mantido, as facturas pendentes
+   repetidas (mesmo serviço e valor) são removidas, e o NID repetido é apagado. É descarregada uma cópia de segurança. */
+function dupGrupos(){
+  const so = x=>String(x||'').replace(/\D/g,'').slice(-9), por = {};
+  patients.forEach(p=>{ const k = nomeToks(p.nome).join(''); if(k) (por[k] = por[k]||[]).push(p); });
+  const grupos = [];
+  Object.values(por).forEach(l=>{
+    if(l.length<2) return;
+    const cl = [];   // sub-grupos por contacto compatível
+    l.forEach(p=>{ const c = so(p.contacto); const g = cl.find(g=>g.some(q=>!c || !so(q.contacto) || so(q.contacto)===c)); if(g) g.push(p); else cl.push([p]); });
+    cl.filter(g=>g.length>1).forEach(g=>grupos.push(g));
+  });
+  return grupos;
+}
+function dupAtividade(p){
+  const n = String(p.id), c = a=>a.filter(x=>String(x.pacienteNid)===n).length;
+  return c(invoices.filter(i=>i.estado==='Pago'))*5 + c(appointments) + c(prontuarios) + c(receitas) + c(pedidosExame.filter(o=>o.estado!=='Cancelado'));
+}
+function dupMantido(g){ return [...g].sort((a,b)=>dupAtividade(b)-dupAtividade(a) || (Number(a.id)||0)-(Number(b.id)||0))[0]; }
+function dupAbrir(){
+  if(currentUser.role!=='admin') return;
+  const gs = dupGrupos();
+  const corpo = gs.length ? gs.map((g,ix)=>{ const k = dupMantido(g); return `<div class="card" style="margin:8px 0;padding:10px;"><b>${esc(k.nome)}</b> — ${g.length} registos
+    <table style="width:100%;font-size:12.5px;margin-top:6px;"><tbody>${g.map(p=>`<tr><td>NID <b>${esc(String(p.id))}</b></td><td>${esc(p.contacto||'—')}</td><td>${dupAtividade(p)?'actividade '+dupAtividade(p):'sem actividade'}</td><td>${p===k?'<span class="tag green">fica</span>':'<span class="tag red">fundir e apagar</span>'}</td></tr>`).join('')}</tbody></table>
+    <button class="btn sm solid" style="margin-top:6px;" onclick="dupFundir(${ix})">Fundir este grupo</button></div>`; }).join('')
+    + `<div style="margin-top:10px;"><button class="btn solid" onclick="dupFundirTodos()">Fundir todos os grupos (${gs.length})</button></div>`
+    : '<div class="empty">Não há pacientes duplicados. ✅</div>';
+  gmodal('Pacientes duplicados', [], 'Fechar', async ()=>true, `<div class="csub">Só se consideram duplicados os que têm o <b>mesmo nome completo</b> e contacto igual (ou em falta num deles). Verifique antes de fundir: a operação apaga os NIDs repetidos e descarrega uma cópia de segurança.</div>${corpo}`);
+}
+async function dupRemoverFacturaPend(inv){
+  if(inv.apptId){ const ap = appointments.find(x=>x.id===inv.apptId); if(ap){ const q = queue.find(x=>x.apptId===ap.id); if(q) await Store.deleteDoc('queue', q.id); await Store.setDoc('appointments', ap.id, {estado:'Cancelada', canceladaMotivo:'Paciente duplicado fundido', canceladaPor:currentUser.nome, canceladaEm:new Date().toISOString()}); } }
+  if(inv.ordemId){ const o = ordemLista(inv.ordemTipo).find(x=>x.id===inv.ordemId); if(o && o.estado==='Aguarda pagamento') await Store.setDoc(ordemCol(inv.ordemTipo), o.id, {estado:'Cancelado', canceladoMotivo:'Paciente duplicado fundido', canceladoPor:currentUser.nome}); }
+  await Store.deleteDoc('invoices', inv.id);
+}
+async function dupFundirGrupo(g){
+  const k = dupMantido(g), outros = g.filter(p=>p!==k), relat = {mantido:k.id, fundidos:[], factRemovidas:0, movidos:0, saltados:[]};
+  const assin = i=>[i.servico||i.tipo||'', i.valor, (i.itens||[]).map(x=>x.nome||x.catId).join('|')].join('#');
+  for(const d of outros){
+    const dn = String(d.id), copia = {paciente:d, registos:{}};
+    const ativ = (await Store.getOnce('internamentos', true)).some(x=>String(x.pacienteNid)===dn) || (await Store.getOnce('internadosAtivos', true)).some(x=>String(x.id)===dn||String(x.pacienteNid)===dn);
+    if(ativ){ relat.saltados.push(dn+' (tem internamento — fundir manualmente)'); continue; }
+    const invsK = (await Store.getOnce('invoices', true)).filter(i=>String(i.pacienteNid)===String(k.id));
+    const vistas = new Set(invsK.map(assin));
+    for(const col of PAC_COLS){
+      const docs = (await Store.getOnce(col, true)).filter(x=>String(x.pacienteNid)===dn);
+      for(const x of docs){
+        (copia.registos[col] = copia.registos[col]||[]).push(x);
+        if(col==='invoices' && x.estado==='Pendente' && !x.numero && vistas.has(assin(x))){ await dupRemoverFacturaPend(x); relat.factRemovidas++; continue; }
+        if(col==='invoices') vistas.add(assin(x));
+        if(col==='queue' && docs.length && x.apptId){ const a = appointments.find(y=>y.id===x.apptId); if(a && a.estado==='Cancelada') continue; }
+        await Store.setDoc(col, x.id, {pacienteNid:String(k.id), ...(x.pacienteNome!==undefined?{pacienteNome:k.nome}:{})}); relat.movidos++;
+      }
+    }
+    const preencher = {}; ['contacto','dataNasc','sexo','morada','docNum','docTipo','nuit','email'].forEach(f=>{ if(!k[f] && d[f]) preencher[f]=d[f]; });
+    if(Object.keys(preencher).length) await Store.setDoc('patients', String(k.id), preencher);
+    baixarFicheiro(`paciente-duplicado-${dn}-fundido-em-${k.id}-${todayStr()}.json`, JSON.stringify(copia));
+    await Store.bulkDelete('patients', [dn]);
+    relat.fundidos.push(dn);
+  }
+  audit('pacientes_fundidos', 'Paciente', k.nome, `mantido NID ${k.id}; fundidos ${relat.fundidos.join(', ')||'—'}; ${relat.movidos} registo(s) movidos; ${relat.factRemovidas} factura(s) pendente(s) repetida(s) removidas${relat.saltados.length?'; saltados: '+relat.saltados.join(', '):''}`);
+  return relat;
+}
+async function dupFundir(ix){
+  const g = dupGrupos()[ix]; if(!g) return;
+  if(!confirm(`Fundir ${g.length} registos de "${g[0].nome}" num só? Os NIDs repetidos serão apagados.`)) return;
+  const r = await dupFundirGrupo(g);
+  toast(`✅ Fundido no NID ${r.mantido}: ${r.fundidos.length} NID(s) apagado(s), ${r.factRemovidas} factura(s) repetida(s) removida(s)${r.saltados.length?' · saltados: '+esc(r.saltados.join(', ')):''}.`, 8000);
+  closeModal('modal-g'); render();
+}
+async function dupFundirTodos(){
+  const gs = dupGrupos(); if(!gs.length) return;
+  if(!confirm(`Fundir ${gs.length} grupo(s) de pacientes duplicados? Os NIDs repetidos serão apagados (cópias de segurança descarregadas).`)) return;
+  let n=0, f=0; const salt = [];
+  for(const g of gs){ const r = await dupFundirGrupo(g); n += r.fundidos.length; f += r.factRemovidas; salt.push(...r.saltados); }
+  toast(`✅ ${n} NID(s) duplicado(s) apagado(s); ${f} factura(s) repetida(s) removida(s)${salt.length?' · saltados: '+esc(salt.join(', ')):''}.`, 9000);
+  closeModal('modal-g'); render();
+}
+
 async function criarPacienteNid(base){
   /* última barreira (vale para todos os caminhos de registo): o mesmo nome completo já registado ou criado há instantes não gera outro NID */
   { const nk = nomeToks(base.nome).join(''), so = x=>String(x||'').replace(/\D/g,'');
     const rec = _pacRecentes.filter(r=>Date.now()-r._t<180000 && !patients.some(p=>String(p.id)===String(r.id)));
     const dup = nk && [...patients, ...rec].find(p=>nomeToks(p.nome).join('')===nk && (!so(p.contacto) || !so(base.contacto) || so(p.contacto).slice(-9)===so(base.contacto).slice(-9)));
     if(dup){ toast(`⚠️ Já existe <b>${esc(dup.nome)}</b> com o NID <b>${esc(String(dup.id))}</b>. Use esse NID: um paciente só pode ter um NID.`, 8000); throw new Error('Paciente já registado (NID '+dup.id+')'); } }
+  const _k = nomeToks(base.nome).join(''); window._pacEmCurso = window._pacEmCurso||new Set();
+  if(_k && window._pacEmCurso.has(_k)){ toast('⚠️ Este paciente já está a ser registado — aguarde, o sistema está a gravar.', 6000); throw new Error('Registo em curso'); }
+  if(_k) window._pacEmCurso.add(_k);
+  try{
   const n = nextNid();
   for(let k=0;k<60;k++){ const cand = String(n+k); try{ await Store.createOnce('patients', cand, {...base, nid:cand}); lembrarPacienteNovo({id:cand, nome:base.nome, contacto:base.contacto, docNum:base.docNum, docTipo:base.docTipo, nuit:base.nuit}); return cand; }catch(e){} }
   throw new Error('Não foi possível atribuir um NID. Tente de novo.');
+  } finally { if(_k) setTimeout(()=>window._pacEmCurso.delete(_k), 4000); }
 }
 
 /* ---- Correcção, anulação e reembolso: só o Administrador autoriza; a Recepção/Caixa pede ---- */
