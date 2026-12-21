@@ -1326,10 +1326,36 @@ function lsSetAll(col, arr){ localStorage.setItem(lsKey(col), JSON.stringify(arr
 /* --- Modo offline: o Firestore guarda tudo no aparelho e sincroniza quando voltar a internet.
    Escritas não esperam pela confirmação do servidor quando não há rede; operações atómicas (transacções) têm alternativa local. --- */
 const TAG_APARELHO = (()=>{ try{ let t = localStorage.getItem('bv_devtag'); if(!t){ t = String(10+Math.floor(Math.random()*90)); localStorage.setItem('bv_devtag', t); } return Number(t); }catch(e){ return 99; } })();
+/* transacção com limite de tempo: se o servidor não responder em 20 s, passa para o modo local em vez de ficar «a gravar» para sempre */
+function fsTx(fn){
+  return Promise.race([fsdb.runTransaction(fn), new Promise((_,rej)=>setTimeout(()=>rej(Object.assign(new Error('deadline'),{code:'deadline-exceeded'})), 20000))]);
+}
 function semRede(){ return typeof navigator!=='undefined' && navigator.onLine===false; }
+/* limite diário gratuito do Firebase esgotado (leituras 50 000 / escritas 20 000 por dia; repõe-se à meia-noite do Pacífico = ~10:00 em Moçambique) */
+let _quotaAviso = 0;
+function erroQuota(e){ return !!e && (e.code==='resource-exhausted' || /quota|resource.exhausted/i.test(e.message||'')); }
+function avisoQuota(){
+  if(Date.now()-_quotaAviso < 60000) return; _quotaAviso = Date.now();
+  let b = document.getElementById('quota-banner');
+  if(!b){ b = document.createElement('div'); b.id = 'quota-banner'; b.style.cssText = 'position:fixed;top:0;left:0;right:0;z-index:99999;background:#b42318;color:#fff;padding:10px 16px;font-size:13.5px;text-align:center;'; document.body.appendChild(b); }
+  b.innerHTML = '⛔ <b>O servidor (Firebase) atingiu o limite diário gratuito</b> e recusa gravar e consultar. Volta a funcionar sozinho por volta das <b>10:00</b> (hora de Moçambique). Solução definitiva: passar o projecto Firebase ao plano <b>Blaze</b> (paga só o que exceder o limite gratuito). <button onclick="this.parentNode.remove()" style="margin-left:10px;">✕</button>';
+}
+function erroGravacaoMsg(e){
+  const c = (e && e.code) || '';
+  if(erroQuota(e)) return 'O servidor atingiu o limite diário do Firebase — não aceita gravar até às ~10:00 (ou passe ao plano Blaze).';
+  if(c==='permission-denied') return 'O servidor recusou a gravação (permissões/regras do Firebase).';
+  if(c==='unavailable' || c==='deadline-exceeded' || /offline|network/i.test((e&&e.message)||'')) return 'Sem ligação estável ao servidor.';
+  if(c==='aborted') return 'O servidor estava ocupado — tente de novo.';
+  return null;
+}
+window.addEventListener('unhandledrejection', ev=>{
+  const e = ev.reason, m = erroGravacaoMsg(e);
+  if(erroQuota(e)) avisoQuota();
+  if(m){ try{ toast('⚠️ Não foi possível gravar: '+m+' ['+((e&&e.code)||'?')+']', 7000); }catch(x){} }
+});
 function erroRede(e){ return !!e && (['unavailable','deadline-exceeded'].includes(e.code) || /offline|network|Failed to get document from cache/i.test(e.message||'')); }
 function fsAck(p){
-  p.catch(e=>{ console.warn('escrita pendente:', e); if(e && e.code==='permission-denied') toast('⚠️ O servidor recusou uma alteração (permissões).'); });
+  p.catch(e=>{ console.warn('escrita pendente:', e); if(erroQuota(e)) avisoQuota(); if(e && e.code==='permission-denied') toast('⚠️ O servidor recusou uma alteração (permissões).'); });
   return semRede() ? Promise.resolve() : Promise.race([p, new Promise(r=>setTimeout(r, 8000))]);
 }
 async function lerCache(ref){ try{ const sn = await ref.get({source:'cache'}); return sn.exists ? sn : null; }catch(e){ return null; } }
@@ -1342,7 +1368,7 @@ const Store = {
     if(USE_FIREBASE){
       opts = opts || {};
       const onNext = snap=>{ cb(snap.docs.map(d=>({id:d.id, ...d.data()})), snap.metadata.fromCache); };
-      const onErr = err=>{ console.error(col, err); if(opts.onError) opts.onError(err); else toast("⚠️ Erro de ligação ao Firebase ("+col+")."); };
+      const onErr = err=>{ console.error(col, err); if(erroQuota(err)) avisoQuota(); if(opts.onError) opts.onError(err); else toast("⚠️ Erro de ligação ao Firebase ("+col+")."); };
       let q = fsdb.collection(col);
       if(opts.orderBy) q = q.orderBy(opts.orderBy, opts.dir||'asc');
       if(opts.limit) q = q.limit(opts.limit);
@@ -1427,7 +1453,7 @@ const Store = {
   async incrementCapped(col, id, field, delta, capField){
     const calc = d=>{ const novo = Math.round(((Number(d[field])||0)+delta)*100)/100; if(novo > (Number(d[capField])||0)+0.001) throw new Error('excede'); return novo; };
     if(USE_FIREBASE){
-      if(!semRede()){ try{ return await fsdb.runTransaction(async tx=>{ const ref = fsdb.collection(col).doc(String(id)), sn = await tx.get(ref); if(!sn.exists) throw new Error('nao-existe'); const novo = calc(sn.data()); tx.update(ref, {[field]:novo}); return novo; }); }catch(e){ if(!erroRede(e)) throw e; } }
+      if(!semRede()){ try{ return await fsTx(async tx=>{ const ref = fsdb.collection(col).doc(String(id)), sn = await tx.get(ref); if(!sn.exists) throw new Error('nao-existe'); const novo = calc(sn.data()); tx.update(ref, {[field]:novo}); return novo; }); }catch(e){ if(!erroRede(e)) throw e; } }
       const ref = fsdb.collection(col).doc(String(id)), sn = await lerCache(ref); if(!sn) throw new Error('nao-existe');
       const novo = calc(sn.data()); await fsAck(ref.update({[field]:novo})); return novo;
     }
@@ -1439,7 +1465,7 @@ const Store = {
   async nextSeq(chave, n){
     n = n||1;
     if(USE_FIREBASE){
-      if(!semRede()){ try{ return await fsdb.runTransaction(async tx=>{ const ref = fsdb.collection('contadores').doc(String(chave)), sn = await tx.get(ref); const atual = sn.exists ? (Number(sn.data().ultimo)||0) : 0; tx.set(ref, {ultimo: atual+n}); return atual+1; }); }catch(e){ if(!erroRede(e)) throw e; } }
+      if(!semRede()){ try{ return await fsTx(async tx=>{ const ref = fsdb.collection('contadores').doc(String(chave)), sn = await tx.get(ref); const atual = sn.exists ? (Number(sn.data().ultimo)||0) : 0; tx.set(ref, {ultimo: atual+n}); return atual+1; }); }catch(e){ if(!erroRede(e)) throw e; } }
       return seqOffline(chave, n);   // sem rede: número provisório único deste aparelho (ex.: 470001), nunca repete o de outro posto
     }
     const arr = lsGetAll('contadores'); let d = arr.find(x=>x.id===String(chave)); const atual = d ? (Number(d.ultimo)||0) : 0;
@@ -1450,7 +1476,7 @@ const Store = {
   async createOnce(col, id, data){
     if(USE_FIREBASE){
       let feito = false;
-      if(!semRede()){ try{ await fsdb.runTransaction(async tx=>{ const ref = fsdb.collection(col).doc(String(id)), sn = await tx.get(ref); if(sn.exists) throw new Error('existe'); tx.set(ref, data); }); feito = true; }catch(e){ if(!erroRede(e)) throw e; } }
+      if(!semRede()){ try{ await fsTx(async tx=>{ const ref = fsdb.collection(col).doc(String(id)), sn = await tx.get(ref); if(sn.exists) throw new Error('existe'); tx.set(ref, data); }); feito = true; }catch(e){ if(!erroRede(e)) throw e; } }
       if(!feito){ const ref = fsdb.collection(col).doc(String(id)); if(await lerCache(ref)) throw new Error('existe'); await fsAck(ref.set(data)); }
     } else {
       const arr = lsGetAll(col);
@@ -1462,7 +1488,7 @@ const Store = {
   async claim(col, id, field, from, to){
     if(USE_FIREBASE){
       let feito = false;
-      if(!semRede()){ try{ await fsdb.runTransaction(async tx=>{
+      if(!semRede()){ try{ await fsTx(async tx=>{
         const ref = fsdb.collection(col).doc(String(id)), sn = await tx.get(ref);
         if(!sn.exists || sn.data()[field]!==from) throw new Error('claim');
         tx.update(ref, {[field]: to});
@@ -1484,7 +1510,7 @@ const Store = {
     const mov = (m, saldo)=>({produtoId:m, produto:nomes[m]||'', tipo:ctx.tipo, delta:-need[m], saldoApos:saldo, motivo:ctx.motivo||'', ref:ctx.ref||'', por, porId, em:agora});
     if(USE_FIREBASE){
       let feito = false;
-      if(!semRede()){ try{ await fsdb.runTransaction(async tx=>{
+      if(!semRede()){ try{ await fsTx(async tx=>{
         const refs = ids.map(id=>fsdb.collection('medicamentos').doc(id));
         const snaps = await Promise.all(refs.map(r=>tx.get(r)));
         snaps.forEach((sn,i)=>{ const cur = sn.exists ? (Number(sn.data().stock)||0) : 0; if(!sn.exists || cur<need[ids[i]]) throw falta(sn.exists ? sn.data().nome : ids[i], cur); });
@@ -1512,7 +1538,7 @@ const Store = {
     const upd = saldo=>{ const u = {stock:saldo}; if(delta>0 && tipo==='Entrada'){ if(lote) u.lote = lote; if(validade) u.validade = validade; if(precoCompra!==undefined && precoCompra!=='' && !isNaN(Number(precoCompra))) u.precoCompra = Number(precoCompra); } return u; };
     const mov = (nome, saldo)=>({produtoId:id, produto:nome, tipo, delta, saldoApos:saldo, motivo:motivo||'', lote:lote||'', validade:validade||'', precoCompra:precoCompra!==undefined&&precoCompra!==''?Number(precoCompra):null, ref:ref||'', por, porId, em:agora});
     if(USE_FIREBASE){
-      if(!semRede()){ try{ return await fsdb.runTransaction(async tx=>{
+      if(!semRede()){ try{ return await fsTx(async tx=>{
         const r = fsdb.collection('medicamentos').doc(String(id)), sn = await tx.get(r);
         if(!sn.exists) throw new Error('nao-existe');
         const saldo = aplicar(sn.data()); tx.update(r, upd(saldo)); tx.set(fsdb.collection('movimentosStock').doc(), mov(sn.data().nome, saldo)); return saldo;
@@ -1898,7 +1924,7 @@ function reqAcoes(r){
   if(ehDirector() && pend){ b.push(`<button class="btn sm solid" onclick="reqAutorizar('${r.id}')">Autorizar</button><button class="btn sm danger" onclick="reqRejeitar('${r.id}')">Rejeitar</button>`); }
   if(ehDirector() && r.estado==='Autorizada' && ['tesoureira','clinica'].includes(r.autorizadoNivel) && !r.vistoDirector){ b.push(`<button class="btn sm solid" onclick="reqVisto('${r.id}')">Dar visto</button>`); }
   if(r.estado==='Autorizada' && !r.paga){
-    if(ehFin2()) b.push(`<button class="btn sm solid" onclick="reqPagar('${r.id}')">Pagar (do fundo)</button>`);
+    if(ehFin2() || (ehFin() && r.modalidade==='fundo')) b.push(`<button class="btn sm solid" onclick="reqPagar('${r.id}')">Pagar (do fundo)</button>`);
     else if(ehTesoureiro() || ehDirector()) b.push(r.financiadaTransfId ? `<span class="tag blue">Financiada ${esc(r.financiadaTransfNumero||'')}</span>` : `<button class="btn sm solid" onclick="reqPagar('${r.id}')">Pagar directamente</button>`);
   }
   if(r.paga && r.comprovativoId){ b.push(`<button class="btn sm ghost" onclick="anexoVer('${r.comprovativoId}')">📎 Comprovativo</button>`); }
@@ -2117,7 +2143,7 @@ async function anexoVer(id){
 /* ---- saldo de cada Financeiro nível 2 ---- */
 const fin2Lista = ()=> users.filter(u=>u.role==='financeiro' && nivelDe(u)==='2' && u.ativo!==false);
 function fundoRecebido(uid){ return r2(transferencias.filter(t=>t.destinatarioId===uid && t.estado==='Recebida').reduce((s,t)=>s+(Number(t.valor)||0),0)); }
-function fundoPago(uid){ return r2(requisicoes.filter(r=>r.paga && r.pagaPerfil==='financeira2' && r.pagaPorId===uid).reduce((s,r)=>s+(Number(r.total)||0),0)); }
+function fundoPago(uid){ return r2(requisicoes.filter(r=>r.paga && r.pagaPerfil==='financeira2' && r.pagaPorId===uid && r.fundoOrigem!=='fm').reduce((s,r)=>s+(Number(r.total)||0),0)); }
 function fundoSaldo(uid){ return r2(fundoRecebido(uid)-fundoPago(uid)); }
 /* ---- tesoureira envia fundos à Financeira 2 ---- */
 function fundosEnviar(){
@@ -2186,31 +2212,39 @@ function viewReqFundos(){
 }
 /* ---- pagamento da requisição (tesoureira/director directamente; Financeira 2 a partir do seu saldo) — comprovativo obrigatório ---- */
 function reqPagar(id){
-  const r = reqGet(id); if(!r || r.estado!=='Autorizada' || r.paga || !(ehTesoureiro()||ehDirector()||ehFin2())) return;
-  const perfil = ehFin2() ? 'financeira2' : (ehTesoureiro() ? 'tesoureira' : 'director');
+  const r = reqGet(id); if(!r || r.estado!=='Autorizada' || r.paga || !(ehTesoureiro()||ehDirector()||ehFin2()||(ehFin()&&r.modalidade==='fundo'))) return;
+  const perfil = (ehFin2()||(ehFin()&&r.modalidade==='fundo')) ? 'financeira2' : (ehTesoureiro() ? 'tesoureira' : 'director');
+  const fmSup = m => m==='M-Pesa'?'M-Pesa':(m==='e-Mola'?'e-Mola':'Numerário');
   if(r.modalidade==='fundo' && perfil!=='financeira2'){ toast('⚠️ Requisição do <b>Fundo de maneio</b>: é paga pela Financeira com o fundo (a Tesoureira envia primeiro os fundos).', 7000); return; }
   if(r.modalidade==='institucional' && perfil==='financeira2'){ toast('⚠️ Requisição <b>institucional</b>: segue o circuito normal (Tesoureira / Director), não o fundo de maneio.', 7000); return; }
   if(perfil==='financeira2'){
-    if(fundoSaldo(currentUser.id) < r.total){ toast(`⚠️ Saldo insuficiente (MZN ${num2(fundoSaldo(currentUser.id))}). Peça fundos à tesoureira.`, 6000); return; }
+    const sf = fmSaldos(), tf = fundoSaldo(currentUser.id), max = Math.max(tf, ...FM_SUP.map(x=>sf[x]));
+    if(max < r.total){ toast(`⚠️ Saldo insuficiente para MZN ${num2(r.total)}. Fundo de maneio: ${FM_SUP.map(x=>x+' '+num2(sf[x])).join(' · ')}; fundos enviados pela tesoureira: ${num2(tf)}. Reforce o fundo ou peça fundos à tesoureira.`, 9000); return; }
   } else if(r.financiadaTransfId){ toast(`⚠️ Esta requisição já foi financiada à Financeira (${r.financiadaTransfNumero}); é ela quem a paga.`, 6000); return; }
   gmodal('Pagar '+r.numero+' — MZN '+num2(r.total), [
     {id:'data', label:'Data do pagamento', type:'date', val:todayStr()},
     {id:'metodo', label:'Método de pagamento', type:'select', opts:REQ_METODOS, val:REQ_FORMA_METODO[r.pagarPor]||REQ_METODO[r.fontePagamento]||'Numerário'},
     {id:'fonte', label:'Fonte de financiamento', type:'select', opts:perfil==='financeira2' ? [['Fundo de maneio','Fundo de maneio']] : [['Caixa','Caixa (abate ao saldo do caixa)'],['Numerário enviado','Numerário enviado (envio de fundos em numerário)'],['Banco','Conta bancária / cheque / carteira móvel'],['Fundo externo','Fundo externo']], val:perfil==='financeira2' ? 'Fundo de maneio' : (r.pagarPor==='Caixa'||r.fontePagamento==='Caixa' ? 'Caixa' : (r.pagarPor==='Fundo externo' ? 'Fundo externo' : 'Banco'))},
+    ...(perfil==='financeira2' ? [{id:'origem', label:'Descontar do saldo de', type:'select', opts:[...FM_SUP.map(x=>['fm:'+x, 'Fundo de maneio — '+x+' (disponível MZN '+num2(fmSaldos()[x])+')']), ['transf','Fundos enviados pela Tesoureira (disponível MZN '+num2(fundoSaldo(currentUser.id))+')']], val:(()=>{ const sf=fmSaldos(), m=fmSup(REQ_FORMA_METODO[r.pagarPor]||REQ_METODO[r.fontePagamento]); return sf[m]>=r.total ? 'fm:'+m : (FM_SUP.find(x=>sf[x]>=r.total) ? 'fm:'+FM_SUP.find(x=>sf[x]>=r.total) : 'transf'); })()}] : []),
     {id:'ref', label:'Referência / nº do cheque / nº da transacção', val:r.chequeNo||''},
     {id:'resp', label:'Numerário: entregue a / responsável (obrigatório se for em numerário)', val:''},
     {id:'file', label:'Comprovativo do pagamento (foto ou PDF) — obrigatório, excepto em numerário', type:'file'}], 'Registar pagamento', async v=>{
       const cur = reqGet(id); if(!cur || cur.paga || cur.estado!=='Autorizada'){ toast('⚠️ Esta requisição já foi paga.'); return false; }
-      if(perfil==='financeira2' && fundoSaldo(currentUser.id) < cur.total){ toast('⚠️ Saldo insuficiente.'); return false; }
+      const origemFm = perfil==='financeira2' && String(v.origem||'').startsWith('fm:') ? v.origem.slice(3) : '';
+      if(perfil==='financeira2'){
+        if(origemFm){ if(r2(fmSaldos()[origemFm]) < cur.total){ toast(`⚠️ Saldo insuficiente em ${origemFm} (MZN ${num2(fmSaldos()[origemFm])}).`); return false; } }
+        else if(fundoSaldo(currentUser.id) < cur.total){ toast('⚠️ Saldo insuficiente nos fundos enviados pela tesoureira.'); return false; }
+      }
       const numerario = v.metodo==='Numerário';
       if(numerario && !(v.resp||'').trim()){ toast('⚠️ Em numerário, indique o responsável / a quem foi entregue.'); return false; }
       if(!numerario && !v.file){ toast('⚠️ Anexe o comprovativo do pagamento (só o numerário dispensa comprovativo).'); return false; }
       let anexoId = ''; if(v.file){ try{ anexoId = await anexoGuardar(v.file, {refTipo:'requisicao', refId:id}); }catch(e){ toast('⚠️ '+e.message); return false; } }
       const base = cur.subtotal!==undefined ? cur.subtotal : r2(cur.total-(cur.imposto||0)), iva = cur.imposto||0, taxa = base>0 ? r2(iva/base*100) : 0;
       try{ await Store.createOnce('despesas', 'dq_'+id, {numero:await docSeq('DS'), data:v.data||todayStr(), categoria:cur.classificacao, descricao:cur.proposito, desc:cur.proposito, fornecedor:cur.fornecedor, fornecedorNuit:cur.fornecedorNuit||'', docFornecedor:cur.taxaFactura||'', base, ivaTaxa:taxa, ivaValor:iva, total:cur.total, valor:cur.total,
-        estado:'Paga', metodo:v.metodo, refPagamento:v.ref.trim(), pagaEm:v.data||todayStr(), fonteFinanciamento:v.fonte, ...(v.fonte==='Caixa' && numerario ? {saidaCaixa:true} : {}), ...(numerario ? {responsavelNumerario:(v.resp||'').trim()} : {}), requisicaoId:id, requisicaoNumero:cur.numero, comprovativoId:anexoId, registadoPor:currentUser.nome, criadoEm:new Date().toISOString()}); }
+        estado:'Paga', metodo:v.metodo, refPagamento:v.ref.trim(), pagaEm:v.data||todayStr(), fonteFinanciamento:v.fonte, ...(v.fonte==='Caixa' && numerario ? {saidaCaixa:true} : {}), ...(numerario ? {responsavelNumerario:(v.resp||'').trim()} : {}), requisicaoId:id, requisicaoNumero:cur.numero, ...(origemFm ? {fundoManeio:true, suporteFundo:origemFm} : {}), comprovativoId:anexoId, registadoPor:currentUser.nome, criadoEm:new Date().toISOString()}); }
       catch(e){ toast('⚠️ Esta requisição já foi paga.'); return false; }
-      await Store.setDoc('requisicoes', id, {paga:true, pagaEm:v.data||todayStr(), pagaPor:currentUser.nome, pagaPorId:currentUser.id, pagaPerfil:perfil, pagaMetodo:v.metodo, pagaRef:v.ref.trim(), comprovativoId:anexoId, despesaId:'dq_'+id, pagaFonte:v.fonte, ...(numerario ? {pagaResponsavel:(v.resp||'').trim()} : {}), historico:[...(cur.historico||[]), {ev:'Pago', por:currentUser.nome, em:new Date().toISOString(), fonte:v.fonte, metodo:v.metodo, valor:cur.total, ...(numerario ? {responsavel:(v.resp||'').trim()} : {})}]});
+      if(origemFm){ try{ await Store.createOnce('fundoManeio', 'fmq_'+id, {data:v.data||todayStr(), tipo:'Despesa', suporte:origemFm, valor:r2(cur.total), descricao:`${cur.classificacao||'Despesa'}: ${cur.proposito||cur.fornecedor||''} (Req. ${cur.numero})`, ref:v.ref.trim(), despesaId:'dq_'+id, requisicaoId:id, requisicaoNumero:cur.numero, classificacao:cur.classificacao||'', por:currentUser.nome, criadoEm:new Date().toISOString()}); }catch(e){} }
+      await Store.setDoc('requisicoes', id, {paga:true, pagaEm:v.data||todayStr(), pagaPor:currentUser.nome, pagaPorId:currentUser.id, pagaPerfil:perfil, pagaMetodo:v.metodo, pagaRef:v.ref.trim(), comprovativoId:anexoId, despesaId:'dq_'+id, pagaFonte:v.fonte, fundoOrigem:(origemFm?'fm':(perfil==='financeira2'?'transf':'')), ...(origemFm?{fundoSuporte:origemFm}:{}), ...(numerario ? {pagaResponsavel:(v.resp||'').trim()} : {}), historico:[...(cur.historico||[]), {ev:'Pago', por:currentUser.nome, em:new Date().toISOString(), fonte:v.fonte, metodo:v.metodo, valor:cur.total, ...(numerario ? {responsavel:(v.resp||'').trim()} : {})}]});
       audit('requisicao_paga','Requisição',cur.numero,`${cur.total} MZN · ${v.metodo} · fonte: ${v.fonte} · ${perfil==='financeira2'?'do fundo da Financeira':'pagamento directo'}${v.fonte==='Caixa'&&numerario?' · abatido ao saldo do caixa':''}`);
       toast(v.fonte==='Caixa'&&numerario ? '✅ Pagamento registado e abatido automaticamente ao saldo do caixa.' : '✅ Pagamento registado nas despesas.');
     }, r.pagarPor ? `<b>Instrução de quem autorizou:</b> pagar por <b>${esc(r.pagarPor)}</b>${r.observacaoAutorizacao?`<br><b>Observação:</b> ${esc(r.observacaoAutorizacao)}`:''}` : '');
@@ -2504,6 +2538,8 @@ function viewAutorizacoes(){
 }
 const autVedado = ()=> !!(configDoc && configDoc.autAdminVedado);
 const VERSOES_LOG = [
+  {v:'v48', em:'2026-12-21 09:50', t:'Requisições pagas pelo Fundo de maneio passam a descontar o saldo do fundo (movimento «Despesa» com a referência da requisição, sem duplicar); o saldo é validado em separado da autorização (fundo de maneio OU fundos enviados pela Tesoureira) e a mensagem indica os saldos reais; o Financeiro/Administrador pode pagar requisições de fundo. Prontuário: consultas finalizadas podem ser reabertas para actualizar o diagnóstico (resultados de exames), mantendo o original, autor, data/hora e versões anteriores. Novas classificações de despesa de base.'},
+  {v:'v47', em:'2026-12-19 10:10', t:'Fila: o médico pode chamar qualquer paciente da fila, na ordem que quiser (o paciente passa a ser atendido por quem o chamou); trocar de escolha devolve o anterior à fila. Travas de gravação: gravações presas já não bloqueiam o posto (limite de tempo de 20 s), erros do servidor passam a ser mostrados com a causa, aviso claro quando o limite diário gratuito do Firebase se esgota (repõe-se ~10:00) e novo «Diagnóstico de ligação» em Configurações.'},
   {v:'v46', em:'2026-12-18 08:10', t:'Folha de salários no modelo da instituição: nome, NUIT, departamento/função, salário base, subsídios discriminados (cada um com opção Tributável / Valor-hora), horas extras (horas × valor-hora), total bruto, INSS, IRPS, adiantamentos, faltas em horas, outros descontos, ajustes e líquido; mapa A4 horizontal com Elaborado/Verificado/Aprovado, recibo discriminado e exportação para Excel (CSV). Correcção: INSS e IRPS passam a incidir sobre o total bruto (base + subsídios + horas extras) e não só sobre o salário base; componentes isentas ficam fora da base do IRPS. Parâmetros novos: horas mensais (192), multiplicador das horas extras, retenção dos externos (20%) e tabela do IRPS actualizável.'},
   {v:'v45', em:'2026-12-18 07:05', t:'Prontuário e fila: (1) Diagnóstico e registos clínicos reorganizado em formulário estruturado — QP, HDA, HPP, HPF, EO; sinais vitais (TA, FC, FR, peso, altura, SpO₂, temperatura, SR/outro, IMC automático) preenchidos só se avaliados; campo próprio de Exame físico; diagnóstico e plano. Ligado ao paciente, consulta e médico; edições guardam a versão anterior; aparece no prontuário impresso. Registos antigos mantêm-se. (2) Fila — a alta já não chama ninguém: botão CHAMAR PRÓXIMO PACIENTE (acção manual do médico), estados Aguardando / Chamado / Em atendimento / Atendimento concluído / Cancelado, devolver à fila, lista dos atendimentos de hoje; cada mudança afecta só o paciente em causa.'},
   {v:'v44', em:'2026-12-17 13:45', t:'Recursos Humanos: o perfil Financeiro (Tesoureira e Financeira) passa a ter acesso total ao módulo RH — criar, editar, desactivar/reactivar funcionários, histórico, contratos, processar e anular folhas, e dar parecer de Gestor nos pedidos de RH.'},
@@ -2526,7 +2562,7 @@ const VERSOES_LOG = [
   {v:'v27', em:'2026-12-14', t:'Novos perfis: Técnico de Radiologia, Técnico de Óptica e Operador de Equipamentos de Investigação; instrução de pagamento da Financeira ao autorizar requisições.'},
   {v:'v26', em:'2026-12-13', t:'O Financeiro e o Administrador editam e eliminam movimentos do Fundo de maneio.'}
 ];
-const APP_VERSAO = '2026-12-18 · v46 · folha de salários no modelo da instituição';
+const APP_VERSAO = '2026-12-21 · v48 · fundo de maneio nas requisições e reabertura do prontuário';
 /* reconciliação: autorizações já dadas (também as de versões anteriores) libertam o atendimento que ficou preso no Caixa */
 const _recEmCurso = new Set();
 async function espReconciliar(){
@@ -4995,10 +5031,12 @@ async function deleteApptHard(apptId){
 }
 
 /* ================= FILA ================= */
+let filaSoMeus = false;
 const FILA_ROTULO = {'A aguardar':'Aguardando', 'Chamado':'Chamado', 'Em atendimento':'Em atendimento'};
 function viewFila(){
   const isMed = currentUser.role==='medico';
-  const fq = filaOrdenar(isMed ? queue.filter(q=>q.medicoId===currentUser.id) : queue);
+  const soMeus = isMed && filaSoMeus;
+  const fq = filaOrdenar(soMeus ? queue.filter(q=>q.medicoId===currentUser.id) : queue);
   const emAtendimento = fq.filter(q=>q.estado==='Em atendimento');
   const chamados = fq.filter(q=>q.estado==='Chamado');
   const aguardam = fq.filter(q=>q.estado==='A aguardar');
@@ -5006,8 +5044,8 @@ function viewFila(){
   const feitos = appointments.filter(a=>a.data===hoje && ['Finalizada','Cancelada','Não compareceu'].includes(a.estado) && (!isMed || a.medicoId===currentUser.id));
   const tagCls = e => e==='Em atendimento' ? 'blue' : e==='Chamado' ? 'green' : 'amber';
   return `
-  <div class="page-head"><div><h1>Fila de espera</h1><div class="desc">${isMed ? 'Os seus pacientes em espera — a chamada é sempre manual: dar alta NÃO chama o paciente seguinte' : 'Cada médico chama e atende o seu próprio paciente — a fila é partilhada por todas as especialidades'}</div></div>
-    ${isMed ? `<div class="page-actions"><button class="btn solid" onclick="callProximo()">🔔 CHAMAR PRÓXIMO PACIENTE${aguardam.length?' ('+aguardam.length+' a aguardar)':''}</button></div>` : ''}</div>
+  <div class="page-head"><div><h1>Fila de espera</h1><div class="desc">${isMed ? 'Pode chamar qualquer paciente da fila, quando quiser — dar alta NÃO chama o paciente seguinte' : 'Cada médico chama e atende o seu próprio paciente — a fila é partilhada por todas as especialidades'}</div></div>
+    ${isMed ? `<div class="page-actions"><button class="btn" onclick="filaSoMeus=!filaSoMeus;render()">${filaSoMeus?'Ver todos os pacientes':'Ver só os meus pacientes'}</button><button class="btn solid" onclick="callProximo()">🔔 CHAMAR PRÓXIMO PACIENTE${aguardam.length?' ('+aguardam.length+' a aguardar)':''}</button></div>` : ''}</div>
   <div class="grid-2">
     <div class="card"><h3>Pacientes na fila</h3>
       <div class="queue-list">
@@ -5015,7 +5053,7 @@ function viewFila(){
           <div class="qinfo"><div class="n">${p?p.nome:'—'}</div><div class="s">${q.especialidadeNome}${q.medicoNome?' · '+q.medicoNome:''}</div></div>
           <div class="row-flex"><span class="tag ${tagCls(q.estado)}">${FILA_ROTULO[q.estado]||q.estado}</span>
           ${q.estado==='A aguardar' && proximoDaFila(q) && proximoDaFila(q).id===q.id ? '<span class="tag green">Próximo</span>' : ''}
-          ${q.estado==='A aguardar' ? `<button class="btn sm" onclick="callQueue('${q.id}')">Chamar</button>` : ''}
+          ${q.estado==='A aguardar' ? `<button class="btn sm ${isMed?'solid':''}" onclick="callQueue('${q.id}')">Chamar</button>` : ''}
           ${q.estado==='Chamado' ? `<button class="btn sm solid" onclick="iniciarAtendimento('${q.apptId}')">▶ Iniciar atendimento</button><button class="btn sm ghost" onclick="devolverFila('${q.id}')">Devolver à fila</button>` : ''}
           ${isMed || q.estado==='Em atendimento' ? '' : `<button class="btn sm ghost" onclick="removeFromQueue('${q.id}')">Cancelar</button>`}</div></div>`;}).join("") || `<div class="empty">Fila vazia.</div>`}
       </div>
@@ -5038,16 +5076,29 @@ function medicoOcupadoCom(medicoId, exceptApptId){ return medicoId ? appointment
 async function callQueue(id){
   const q = queue.find(x=>x.id===id);
   if(!q || q.estado!=='A aguardar') return;
-  { const px = proximoDaFila(q); if(px && px.id!==q.id && !confirm(`A ordem de chamada é ${px.senha} (${nomeAt({pacienteNid:px.pacienteNid})}) antes de ${q.senha}. Chamar ${q.senha} fora de ordem?`)) return; }
-  { const oc = medicoOcupadoCom(q.medicoId, q.apptId); if(oc){ toast(`⚠️ ${esc(oc.medicoNome||'O médico')} ainda está a atender ${esc(nomeAt(oc))}. Só pode chamar outro paciente depois de finalizar essa consulta.`, 7000); return; } }
-  { const ch = queue.find(x=>x.id!==q.id && x.estado==='Chamado' && (x.medicoId||'')===(q.medicoId||'')); if(ch){ toast(`⚠️ A senha ${ch.senha} já está chamada. Inicie esse atendimento ou devolva-a à fila antes de chamar outro paciente.`, 7000); return; } }
-  await Store.setDoc('queue', id, {estado:'Chamado', chamadoEm:new Date().toISOString()});   // só este paciente muda de estado
+  const med = currentUser.role==='medico';
+  // o médico chama QUALQUER paciente da fila, na ordem que quiser (não há confirmação de ordem nem restrição ao «seu» paciente)
+  if(!med){ const px = proximoDaFila(q); if(px && px.id!==q.id && !confirm(`A ordem de chamada é ${px.senha} (${nomeAt({pacienteNid:px.pacienteNid})}) antes de ${q.senha}. Chamar ${q.senha} fora de ordem?`)) return; }
+  const medId = med ? currentUser.id : q.medicoId;
+  { const oc = medicoOcupadoCom(medId, q.apptId); if(oc){ toast(`⚠️ ${esc(oc.medicoNome||'O médico')} ainda está a atender ${esc(nomeAt(oc))}. Só pode chamar outro paciente depois de finalizar essa consulta.`, 7000); return; } }
+  const ch = queue.filter(x=>x.id!==q.id && x.estado==='Chamado' && (x.medicoId||'')===(medId||''));
+  if(ch.length && !med){ toast(`⚠️ A senha ${ch[0].senha} já está chamada. Inicie esse atendimento ou devolva-a à fila antes de chamar outro paciente.`, 7000); return; }
+  for(const c of ch) await Store.setDoc('queue', c.id, {estado:'A aguardar'});   // médico: trocar de escolha devolve o anterior à fila
+  const upd = {estado:'Chamado', chamadoEm:new Date().toISOString()};
+  if(med && q.medicoId!==currentUser.id){   // o paciente passa a ser atendido por quem o chamou (a consulta acompanha)
+    upd.medicoId = currentUser.id; upd.medicoNome = currentUser.nome; upd.medicoOriginalId = q.medicoOriginalId || q.medicoId || ''; upd.medicoOriginalNome = q.medicoOriginalNome || q.medicoNome || '';
+    const a = appointments.find(x=>x.id===q.apptId);
+    if(a) await Store.setDoc('appointments', a.id, {medicoId:currentUser.id, medicoNome:currentUser.nome, medicoOriginalId:a.medicoOriginalId||a.medicoId||'', medicoOriginalNome:a.medicoOriginalNome||a.medicoNome||''});
+    audit('fila_chamada_outro_medico', 'Fila', q.senha, `${currentUser.nome} chamou o paciente de ${q.medicoNome||'—'}`);
+  }
+  await Store.setDoc('queue', id, upd);   // só este paciente muda de estado
   toast(`🔔 Senha <b>${q.senha}</b> chamada — inicie o atendimento quando estiver pronta.`);
 }
 /* CHAMAR PRÓXIMO PACIENTE: acção manual do médico; nunca é accionada pela alta */
 async function callProximo(){
   const meu = currentUser.role==='medico' ? currentUser.id : null;
-  const q = proximoDaFila({medicoId: meu||'', data: todayStr()});
+  let q = proximoDaFila({medicoId: meu||'', data: todayStr()});
+  if(!q && meu) q = filaOrdenar(queue.filter(x=>x.estado==='A aguardar'))[0];   // sem pacientes seus: chama o primeiro da fila geral
   if(!q){ toast("ℹ️ Não há pacientes a aguardar."); return; }
   await callQueue(q.id);
 }
@@ -5128,6 +5179,12 @@ function viewProntuario(){
     </div>
   </div>
 
+  ${(()=>{ const fin = appointments.filter(a=>a.pacienteNid===p.id && a.estado==='Finalizada' && meu(a)).sort((a,b)=>(b.data||'').localeCompare(a.data||'')).slice(0,6);
+    if(!fin.length) return '';
+    return `<div class="card" style="margin-bottom:14px;"><h3>Consultas finalizadas — reabrir para actualizar</h3><div class="csub">Finalizar uma consulta não bloqueia o prontuário: pode reabri-la quando o paciente regressa com resultados de exames. O registo original e cada alteração (quem, quando e o que mudou) ficam guardados.</div>
+      <div class="table-wrap"><table><thead><tr><th>Data</th><th>Diagnóstico</th><th>Estado</th><th></th></tr></thead><tbody>${fin.map(a=>{ const e = prontuarios.find(x=>x.apptId===a.id), n = e && e.actualizacoes ? e.actualizacoes.length : 0;
+        return `<tr><td class="cell-sub">${fmtDate(a.data)}</td><td>${esc(e?e.diagnostico||'—':'sem registo')}</td><td>${n?`<span class="tag amber">Actualizada ${n}×</span><div class="cell-sub">última: ${esc(e.actualizacoes[n-1].por)} · ${fmtDate((e.actualizacoes[n-1].em||'').slice(0,10))}</div>`:'<span class="tag green">Finalizada</span>'}</td>
+        <td><button class="btn sm solid" onclick="reabrirConsulta('${a.id}','${p.id}')">🔓 Reabrir / actualizar</button></td></tr>`; }).join('')}</tbody></table></div></div>`; })()}
   ${cardModelosEsp(p, consultaAberta)}
   <div class="grid-2">
     <div class="card">
@@ -5171,8 +5228,19 @@ function historialComposto(d){
   if(d.extra) L.push(d.extra);
   return L.join('\n');
 }
-function openConsultaNota(apptId, pacienteNid){
-  selectedConsultaCtx = {apptId, pacienteNid};
+/* Reabrir uma consulta já finalizada para complementar/actualizar o diagnóstico (ex.: resultados de exames). Mantém o original e regista o histórico. */
+function reabrirConsulta(apptId, nid){
+  const a = appointments.find(x=>x.id===apptId);
+  if(!a || a.estado!=='Finalizada' || !(currentUser.role==='admin' || a.medicoId===currentUser.id)){ toast('⚠️ Só o médico da consulta (ou o Administrador) pode reabrir uma consulta finalizada.'); return; }
+  gmodal('Reabrir consulta finalizada', [{id:'motivo', label:'Motivo da actualização *', type:'select', opts:['Resultados de exames laboratoriais','Resultados de imagiologia / outros exames','Reavaliação clínica','Correcção / informação complementar'], val:'Resultados de exames laboratoriais'}, {id:'obs', label:'Observação (opcional)'}], 'Abrir prontuário', async v=>{
+    selectedConsultaCtx = {apptId, pacienteNid:nid, reaberta:true, motivo:v.motivo+(v.obs&&v.obs.trim()?' — '+v.obs.trim():'')};
+    await Store.setDoc('appointments', apptId, {reabertaEm:new Date().toISOString(), reabertaPor:currentUser.nome});
+    audit('consulta_reaberta','Prontuário',a.pacienteNome||nid,`${v.motivo}`);
+    openConsultaNota(apptId, nid, true);
+  }, 'O registo original é mantido; cada alteração fica com o seu autor, data/hora e a versão anterior.');
+}
+function openConsultaNota(apptId, pacienteNid, reabrir){
+  selectedConsultaCtx = reabrir && selectedConsultaCtx && selectedConsultaCtx.apptId===apptId ? selectedConsultaCtx : {apptId, pacienteNid};
   const e = prontuarios.find(x=>x.apptId===apptId), estr = e && (e.qp!==undefined || e.hda!==undefined || e.sv || e.exameFisico!==undefined);
   Object.entries(CN_CAMPOS).forEach(([k,id])=>{ el(id).value = e && e[k] ? e[k] : ''; });
   CN_SV.forEach(([k,,,id])=>{ el(id).value = e && e.sv && e.sv[k]!==undefined ? e.sv[k] : ''; });
@@ -5204,6 +5272,10 @@ async function saveConsultaNota(){
     ...campos, sv, extra, historial: hist, queixa: campos.qp || hist, exame: campos.eo || '', diagnostico, notas: el('cn-notas').value,
     atualizadoEm: agora, atualizadoPor: currentUser.nome
   };
+  if(e && a && a.estado==='Finalizada'){   // actualização depois de finalizar: diferenciada da consulta original
+    data.posFinal = true;
+    data.actualizacoes = [...(e.actualizacoes||[]), {em:agora, por:currentUser.nome, motivo:(selectedConsultaCtx.motivo||'Actualização clínica'), diagAntes:e.diagnostico||'', diagDepois:diagnostico}].slice(-30);
+  }
   if(e){   // edição: guarda a versão anterior (histórico das alterações)
     data.edicoes = [...(e.edicoes||[]), {em: e.atualizadoEm||e.data||agora, por: e.atualizadoPor||e.medicoNome||'', historial: histClin(e), diagnostico: e.diagnostico||'', notas: e.notas||''}].slice(-30);
     await Store.setDoc('prontuarios', e.id, data);
@@ -6279,7 +6351,7 @@ function despCatsGerir(){
 }
 function param(k, def){ const v = configDoc && configDoc[k]; return (v===undefined || v===null || v==='') ? def : v; }
 function ivaTaxas(){ const t = String(param('ivaTaxas','16,0')).split(',').map(x=>Number(x.trim())).filter(x=>!isNaN(x)); return t.length ? t : [0]; }
-const DESP_CATS_BASE = ['Medicamentos','Material médico','Material de escritório','Serviços','Manutenção','Salários','INSS','Impostos','Energia, água e internet','Renda','Outras despesas'];
+const DESP_CATS_BASE = ['Medicamentos','Material médico','Material clínico e hospitalar','Material de escritório','Serviços','Serviços de terceiros','Manutenção','Manutenção e reparação','Transporte e combustível','Alimentação','Equipamentos','Despesas administrativas','Salários','INSS','Impostos','Energia, água e internet','Renda','Outras despesas'];
 let finTab = 'resumo', finPer = {tipo:'mes', de:'', ate:''};
 function finSetTab(t){ finTab = t; render(); }
 function diaMais(str, n){ const [y,m,d] = str.split('-').map(Number); return new Date(Date.UTC(y, m-1, d+n)).toISOString().slice(0,10); }
@@ -6681,6 +6753,22 @@ function finParametros(){
 async function irpsTabRestaurar(){
   if(!['admin','financeiro'].includes(currentUser.role) || !confirm('Repor a tabela legal inicial do IRPS?')) return;
   await Store.setDoc('config','main', {irpsTab:null}); audit('parametros_fiscais','Configuração','','tabela do IRPS reposta'); toast('✅ Tabela reposta.'); render();
+}
+async function diagLigacao(){
+  const r = el('diag-res'); if(!r) return;
+  const L = [], ok = (t,v)=>L.push(`<div>${v?'✅':'❌'} ${t}</div>`);
+  r.innerHTML = 'A testar…';
+  ok('Internet do aparelho: '+(navigator.onLine?'ligada':'SEM ligação'), navigator.onLine);
+  if(!USE_FIREBASE){ L.push('<div>ℹ️ Modo local (sem Firebase): os dados estão só neste aparelho.</div>'); r.innerHTML = L.join(''); return; }
+  const id = 'diag_'+TAG_APARELHO;
+  let t0 = Date.now();
+  try{ await Promise.race([fsdb.collection('diagnostico').doc(id).set({em:new Date().toISOString(), por:currentUser.nome}), new Promise((_,j)=>setTimeout(()=>j(Object.assign(new Error('sem resposta em 10 s'),{code:'deadline-exceeded'})),10000))]); ok('Gravação no servidor: '+(Date.now()-t0)+' ms', true); }
+  catch(e){ ok('Gravação no servidor FALHOU — '+(erroGravacaoMsg(e)||esc(e.message||''))+' ['+(e.code||'?')+']', false); if(erroQuota(e)) avisoQuota(); }
+  t0 = Date.now();
+  try{ await Promise.race([fsdb.collection('diagnostico').doc(id).get({source:'server'}), new Promise((_,j)=>setTimeout(()=>j(Object.assign(new Error('sem resposta em 10 s'),{code:'deadline-exceeded'})),10000))]); ok('Leitura do servidor: '+(Date.now()-t0)+' ms', true); }
+  catch(e){ ok('Leitura do servidor FALHOU — '+(erroGravacaoMsg(e)||esc(e.message||''))+' ['+(e.code||'?')+']', false); if(erroQuota(e)) avisoQuota(); }
+  L.push(`<div class="cell-sub" style="margin-top:6px;">Hora no aparelho: ${new Date().toLocaleString('pt-PT')} · versão ${esc(APP_VERSAO)}. Se aparecer «resource-exhausted», é o limite diário gratuito do Firebase (repõe-se por volta das 10:00 em Moçambique) — veja Firebase → Usage; a solução definitiva é o plano Blaze.</div>`);
+  r.innerHTML = L.join('');
 }
 async function guardarParametros(){
   if(!['admin','financeiro'].includes(currentUser.role)) return;
@@ -7376,6 +7464,7 @@ function fmNegativo(lista){ const s = fmSaldosDe(lista); return FM_SUP.find(x=>r
 /* O Financeiro (e o Administrador) corrige movimentos do fundo; fica o histórico da alteração e a auditoria */
 function fmEditar(id){
   const m = fundoManeio.find(x=>x.id===id); if(!m || !ehFin()) return;
+  if(m.requisicaoId){ toast(`⚠️ Este movimento foi gerado pelo pagamento da requisição ${esc(m.requisicaoNumero||'')}; não pode ser editado aqui.`, 6000); return; }
   const campos = [{id:'data', label:'Data', type:'date', val:m.data||todayStr()}];
   if(m.tipo==='Transferência interna'){ campos.push({id:'sup', label:'De', type:'select', opts:FM_SUP, val:m.suporte}, {id:'dest', label:'Para', type:'select', opts:FM_SUP, val:m.destino}); }
   else {
@@ -7409,6 +7498,7 @@ function fmEditar(id){
 }
 async function fmEliminar(id){
   const m = fundoManeio.find(x=>x.id===id); if(!m || !ehFin()) return;
+  if(m.requisicaoId){ toast(`⚠️ Este movimento foi gerado pelo pagamento da requisição ${esc(m.requisicaoNumero||'')}; não pode ser eliminado aqui.`, 6000); return; }
   const neg = fmNegativo(fundoManeio.filter(x=>x.id!==id));
   if(neg){ toast(`⚠️ Não é possível eliminar: o saldo em ${neg} ficaria negativo. Corrija primeiro os movimentos seguintes.`, 6500); return; }
   const dsp = m.tipo==='Despesa' && m.despesaId ? despesas.find(x=>x.id===m.despesaId) : null;
@@ -8104,6 +8194,7 @@ function viewConfig(){
   const c = configDoc || {};
   return `
   <div class="page-head"><div><h1>Configurações</h1><div class="desc">Dados da clínica e preferências do sistema</div></div></div>
+  ${currentUser.role==='admin' ? `<div class="card" style="margin-bottom:14px;"><h3>Diagnóstico de ligação</h3><div class="csub">Se o sistema deixar de gravar ou de aceitar pacientes a certas horas, carregue aqui <b>nessa altura</b>: mostra se o problema é a internet, o limite diário do Firebase ou as regras do servidor.</div><button class="btn solid" onclick="diagLigacao()">Testar agora</button><div id="diag-res" style="margin-top:10px;font-size:13px;"></div></div>` : ''}
   <div class="card" style="margin-bottom:14px;"><h3>Histórico de versões</h3><div class="csub">Cada actualização do sistema, com a data e hora e o que mudou. Versão actual: <b>${esc(APP_VERSAO)}</b></div>
     <div class="table-wrap"><table><thead><tr><th>Versão</th><th>Data e hora</th><th>O que foi actualizado</th></tr></thead><tbody>${VERSOES_LOG.map(x=>`<tr><td><b>${esc(x.v)}</b></td><td class="cell-sub" style="white-space:nowrap;">${esc(x.em)}</td><td>${esc(x.t)}</td></tr>`).join('')}</tbody></table></div></div>
   ${currentUser.role==='admin' ? (ehDirector() ? cardLimparTeste()+cardApagarConsultas() : '')+cardTabela2026()+cardTabelaFarmacia()+cardImportExcel() : ''}
@@ -10508,9 +10599,10 @@ const docOk = n => !String(n||'').trim() || docValido(n);
 /* Trinco: ignora cliques repetidos enquanto uma gravação está a decorrer (sistema lento) */
 const _trincos = {};
 async function comTrinco(chave, fn){
-  if(_trincos[chave]) { toast('⏳ A guardar… aguarde, não clique outra vez.'); return; }
-  _trincos[chave] = true;
-  try{ return await fn(); } finally{ _trincos[chave] = false; }
+  // o trinco só vale 20 s: se uma gravação ficar presa (rede lenta/servidor sem resposta) não bloqueia o posto para sempre
+  if(_trincos[chave] && Date.now()-_trincos[chave] < 20000) { toast('⏳ A guardar… aguarde, não clique outra vez.'); return; }
+  const meu = _trincos[chave] = Date.now();
+  try{ return await fn(); } finally{ if(_trincos[chave]===meu) _trincos[chave] = 0; }
 }
 /* Pacientes criados há instantes por este computador (a lista ainda pode não ter chegado do servidor) */
 const _pacRecentes = [];
