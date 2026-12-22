@@ -2538,6 +2538,7 @@ function viewAutorizacoes(){
 }
 const autVedado = ()=> !!(configDoc && configDoc.autAdminVedado);
 const VERSOES_LOG = [
+  {v:'v49', em:'2026-12-22 09:55', t:'Fila: o médico pode devolver à lista de espera um paciente já em atendimento (por exemplo, enviado a fazer exames), com motivo; o registo clínico fica guardado e o paciente volta a poder ser chamado por qualquer médico.'},
   {v:'v48', em:'2026-12-21 09:50', t:'Requisições pagas pelo Fundo de maneio passam a descontar o saldo do fundo (movimento «Despesa» com a referência da requisição, sem duplicar); o saldo é validado em separado da autorização (fundo de maneio OU fundos enviados pela Tesoureira) e a mensagem indica os saldos reais; o Financeiro/Administrador pode pagar requisições de fundo. Prontuário: consultas finalizadas podem ser reabertas para actualizar o diagnóstico (resultados de exames), mantendo o original, autor, data/hora e versões anteriores. Novas classificações de despesa de base.'},
   {v:'v47', em:'2026-12-19 10:10', t:'Fila: o médico pode chamar qualquer paciente da fila, na ordem que quiser (o paciente passa a ser atendido por quem o chamou); trocar de escolha devolve o anterior à fila. Travas de gravação: gravações presas já não bloqueiam o posto (limite de tempo de 20 s), erros do servidor passam a ser mostrados com a causa, aviso claro quando o limite diário gratuito do Firebase se esgota (repõe-se ~10:00) e novo «Diagnóstico de ligação» em Configurações.'},
   {v:'v46', em:'2026-12-18 08:10', t:'Folha de salários no modelo da instituição: nome, NUIT, departamento/função, salário base, subsídios discriminados (cada um com opção Tributável / Valor-hora), horas extras (horas × valor-hora), total bruto, INSS, IRPS, adiantamentos, faltas em horas, outros descontos, ajustes e líquido; mapa A4 horizontal com Elaborado/Verificado/Aprovado, recibo discriminado e exportação para Excel (CSV). Correcção: INSS e IRPS passam a incidir sobre o total bruto (base + subsídios + horas extras) e não só sobre o salário base; componentes isentas ficam fora da base do IRPS. Parâmetros novos: horas mensais (192), multiplicador das horas extras, retenção dos externos (20%) e tabela do IRPS actualizável.'},
@@ -2562,7 +2563,7 @@ const VERSOES_LOG = [
   {v:'v27', em:'2026-12-14', t:'Novos perfis: Técnico de Radiologia, Técnico de Óptica e Operador de Equipamentos de Investigação; instrução de pagamento da Financeira ao autorizar requisições.'},
   {v:'v26', em:'2026-12-13', t:'O Financeiro e o Administrador editam e eliminam movimentos do Fundo de maneio.'}
 ];
-const APP_VERSAO = '2026-12-21 · v48 · fundo de maneio nas requisições e reabertura do prontuário';
+const APP_VERSAO = '2026-12-22 · v49 · devolver paciente em atendimento à lista de espera';
 /* reconciliação: autorizações já dadas (também as de versões anteriores) libertam o atendimento que ficou preso no Caixa */
 const _recEmCurso = new Set();
 async function espReconciliar(){
@@ -5055,6 +5056,7 @@ function viewFila(){
           ${q.estado==='A aguardar' && proximoDaFila(q) && proximoDaFila(q).id===q.id ? '<span class="tag green">Próximo</span>' : ''}
           ${q.estado==='A aguardar' ? `<button class="btn sm ${isMed?'solid':''}" onclick="callQueue('${q.id}')">Chamar</button>` : ''}
           ${q.estado==='Chamado' ? `<button class="btn sm solid" onclick="iniciarAtendimento('${q.apptId}')">▶ Iniciar atendimento</button><button class="btn sm ghost" onclick="devolverFila('${q.id}')">Devolver à fila</button>` : ''}
+          ${q.estado==='Em atendimento' && (!isMed || q.medicoId===currentUser.id) ? `<button class="btn sm ghost" onclick="devolverFila('${q.id}')">↩ Devolver à lista de espera</button>` : ''}
           ${isMed || q.estado==='Em atendimento' ? '' : `<button class="btn sm ghost" onclick="removeFromQueue('${q.id}')">Cancelar</button>`}</div></div>`;}).join("") || `<div class="empty">Fila vazia.</div>`}
       </div>
     </div>
@@ -5102,8 +5104,20 @@ async function callProximo(){
   if(!q){ toast("ℹ️ Não há pacientes a aguardar."); return; }
   await callQueue(q.id);
 }
+/* O médico devolve à lista de espera um paciente chamado OU já em atendimento (ex.: foi fazer exames e regressa depois). O registo clínico fica guardado. */
 async function devolverFila(id){
-  const q = queue.find(x=>x.id===id); if(!q || q.estado!=='Chamado') return;
+  const q = queue.find(x=>x.id===id); if(!q || !['Chamado','Em atendimento'].includes(q.estado)) return;
+  const a = appointments.find(x=>x.id===q.apptId);
+  if(currentUser.role==='medico' && q.medicoId && q.medicoId!==currentUser.id && !(a && a.medicoId===currentUser.id)){ toast('⚠️ Este paciente está com outro médico.'); return; }
+  if(q.estado==='Em atendimento'){
+    const motivo = (prompt('Devolver o paciente à lista de espera. Motivo (ex.: foi fazer exames):','Aguarda exames / avaliação complementar')||'').trim();
+    if(!motivo){ toast('Cancelado — o paciente continua em atendimento.'); return; }
+    if(a) await Store.setDoc('appointments', a.id, {estado:'Em espera', devolvidoFilaEm:new Date().toISOString(), devolvidoFilaMotivo:motivo});
+    await Store.setDoc('queue', id, {estado:'A aguardar', devolvidoMotivo:motivo, devolvidoEm:new Date().toISOString()});
+    audit('devolvido_fila','Fila',q.senha,`${currentUser.nome}: ${motivo}`);
+    toast("↩ Paciente devolvido à lista de espera (o registo clínico fica guardado). Chame-o de novo quando regressar.");
+    return;
+  }
   await Store.setDoc('queue', id, {estado:'A aguardar'});
   toast("↩ Paciente devolvido à fila.");
 }
@@ -5162,6 +5176,7 @@ function viewProntuario(){
         <button class="btn sm" onclick="openOrdem('tratamento','${p.id}','${consultaAberta.id}','','Procedimento')">+ Procedimento</button>
         <button class="btn sm" onclick="openOrdem('exame','${p.id}','${consultaAberta.id}')">+ Exames</button>
         <button class="btn sm accentb" onclick="finalizarConsulta('${consultaAberta.id}')">✔ Finalizar consulta</button>
+        ${queue.find(q=>q.apptId===consultaAberta.id) ? `<button class="btn sm ghost" onclick="devolverFila('${queue.find(q=>q.apptId===consultaAberta.id).id}')">↩ Devolver à lista de espera</button>` : ''}
       </div>` : consultaPronta ? `<div class="row-flex" style="flex-wrap:wrap;">
         <button class="btn sm solid" onclick="iniciarAtendimento('${consultaPronta.id}')">▶ Iniciar atendimento</button>
         <button class="btn sm" onclick="openRxModal('${p.id}','')">+ Prescrever</button>
